@@ -38,12 +38,20 @@ No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu 
 - `hold_menu` (`Hold MENU` → Inicio), marquesinas `menu_scroll`, `perf_fixes`, `lcd_serialization`.
 - `i18n` — localización completa `esES` (`81` cadenas traducidas, `0` glifos faltantes).
 
-## Instalación (macOS, Linux y Windows — sin necesitar Windows)
+## Cómo instalar
 
 > [!WARNING]
 > Flashear firmware puede dejar el dispositivo inutilizable. Guardá tu volcado original, cargá la batería a ≥ 50% y no desconectes el iPod durante la escritura.
 
-Requiere Python 3.9+ (solo biblioteca estándar) e [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) de Rockbox.
+Necesitás tres cosas: **tu propio volcado de firmware**, **una forma de aplicar el parche** (elegí una abajo) e [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox) para leer/escribir el iPod. No hace falta compilador. Aquí no se distribuye nada de Apple: el parche solo contiene nuestro código y registros de edición, y tu firmware nunca sale de tu computadora.
+
+**Formas de aplicar el parche (paso 3):**
+
+| Opción | Ideal para | Cómo |
+|---|---|---|
+| **A. Parcheador en el navegador** | Cualquiera; sin instalar nada | Abrí **https://rosselman.github.io/ipod-mini-pixo-plus/web/**, soltá tu archivo de firmware y descargá el resultado. Se ejecuta localmente en la página. |
+| **B. Aplicación precompilada** | Sin Python | Descargá `pixo141plus-patcher-<windows-x64.exe / macos / linux-x64>` de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), hacé doble clic (o arrastrá tu archivo encima) y elegí tu firmware. |
+| **C. Script de Python** | Desarrolladores | `python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch ENTRADA SALIDA` (Python 3.9+, solo biblioteca estándar). |
 
 1. Poné el iPod en **Disk Mode** (`Menu + Select` para reiniciar, luego `Select + Play/Pause`).
 2. Volcá tu firmware original (y guardá una copia):
@@ -52,7 +60,7 @@ Requiere Python 3.9+ (solo biblioteca estándar) e [`ipodpatcher`](https://www.r
    # o crudo: MacPod = partición 2 (Apple_MDFW), WinPod = partición 1
    sudo dd if=/dev/sdX2 of=stock_mdfw.bin bs=1M           # Linux (macOS: /dev/rdiskXs2, bs=1m)
    ```
-3. Aplicá el parche:
+3. Aplicá el parche con la opción A, B o C. Para la opción C:
    ```sh
    python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
    ```
@@ -95,7 +103,9 @@ Salida canónica congelada (entrada MacPod original):
 | Ruta | Contenido |
 |---|---|
 | `patches/enhanced_141/` | fuentes C / ASM y linker script por módulo |
-| `scripts/` | constructor, verificadores, `make_ipepatch.py`, `apply_patch.py`, `verify_ipepatch.py` |
+| `scripts/` | constructor, verificadores, `make_ipepatch.py`, `apply_patch.py`, `pixo_patcher.py` (fuente de la app de un clic), `verify_ipepatch.py` |
+| `web/` | parcheador en el navegador (página estática + Pyodide; se ejecuta localmente) |
+| `.github/workflows/` | genera los ejecutables de un clic al publicar una versión |
 | `dist/` | `.ipepatch` redistribuible (sin bytes de Apple) |
 | `docs/` | manuales (ES/EN) y referencia de arquitectura |
 | `baselines/`, `build/`, `extracted/` | locales, ignorados por git |

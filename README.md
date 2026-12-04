@@ -38,12 +38,20 @@ Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your o
 - `hold_menu` (`Hold MENU` → Home), `menu_scroll` marquees, `perf_fixes`, `lcd_serialization`.
 - `i18n` — full `esES` Spanish localization (`81` translated UI strings, `0` missing glyphs).
 
-## Install (macOS, Linux, Windows — no Windows required)
+## How to install
 
 > [!WARNING]
 > Flashing firmware can brick a device, forcing you to restore it to fix it. Keep your original dump, charge to ≥ 50%, and keep the iPod connected during the write.
 
-Requires Python 3.9+ (standard library only). Get [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox).
+You need three things: **your own firmware dump**, **a way to apply the patch** (pick one below), and [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox) to read/write the iPod. No compiler is needed. Nothing from Apple is distributed here: the patch only holds our code and edit records, and your firmware never leaves your computer.
+
+**Ways to apply the patch (step 3):**
+
+| Option | Best for | How |
+|---|---|---|
+| **A. Browser patcher** | Anyone; nothing to install | Open **https://rosselman.github.io/ipod-mini-pixo-plus/web/**, drop your firmware file, download the result. Runs locally in the page. |
+| **B. Prebuilt app** | No Python | Download `pixo141plus-patcher-<windows-x64.exe / macos / linux-x64>` from the [latest release](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), double-click it (or drag your file onto it) and pick your firmware. |
+| **C. Python script** | Developers | `python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch IN OUT` (Python 3.9+, standard library only). |
 
 1. Put the iPod in **Disk Mode** (hold `Menu + Select` to reset, then `Select + Play/Pause`).
 2. Dump your own stock firmware (keep a backup copy):
@@ -52,7 +60,7 @@ Requires Python 3.9+ (standard library only). Get [`ipodpatcher`](https://www.ro
    # or raw: MacPod = partition 2 (Apple_MDFW), WinPod = partition 1
    sudo dd if=/dev/sdX2 of=stock_mdfw.bin bs=1M           # Linux (macOS: /dev/rdiskXs2, bs=1m)
    ```
-3. Patch it:
+3. Patch it with option A, B or C. For option C:
    ```sh
    python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
    ```
@@ -95,7 +103,9 @@ Frozen canonical output (stock MacPod input):
 | Path | Contents |
 |---|---|
 | `patches/enhanced_141/` | C / ASM sources and linker script per module |
-| `scripts/` | builder, verifiers, `make_ipepatch.py`, `apply_patch.py`, `verify_ipepatch.py` |
+| `scripts/` | builder, verifiers, `make_ipepatch.py`, `apply_patch.py`, `pixo_patcher.py` (one-click app source), `verify_ipepatch.py` |
+| `web/` | in-browser patcher (static page + Pyodide; runs locally) |
+| `.github/workflows/` | builds the one-click executables on release |
 | `dist/` | redistributable `.ipepatch` (no Apple bytes) |
 | `docs/` | manuals (EN/ES) and architecture reference |
 | `baselines/`, `build/`, `extracted/` | local, git-ignored |
