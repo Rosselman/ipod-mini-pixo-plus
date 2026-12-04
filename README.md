@@ -1,0 +1,112 @@
+# Pixo OS 1.4.1 Plus — Enhanced Firmware for the iPod mini 2nd Generation
+
+[Español](README.es.md) · [User Manual](docs/USER_MANUAL.md) · [Manual de Usuario](docs/MANUAL_DE_USUARIO.md) · [Architecture](docs/ARCHITECTURE.md) · [Release notes](RELEASE_NOTES.md)
+
+38 hardware-verified enhancements for Apple's final `1.4.1` firmware on the **iPod mini 2G** (PortalPlayer `PP5022`, model `A1051`). Works on Mac-formatted (`HFS+`), Windows-formatted (`FAT32`) and CompactFlash / SD / iFlash / Microdrive iPod minis.
+
+Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your own** stock firmware; no compiler and no Windows are required.
+
+## Features (38)
+
+### Audio, gapless & hardware DSP
+- `gapless` — sample-accurate AAC / MP3 / ALAC gapless playback, with an asynchronous `-3.5 s` CF-to-SD / iFlash / Microdrive pre-wake and a COP-safe handoff.
+- `hw_tone` — Bass / Treble as a `PP5022` COP `Q2.30` Direct Form I shelving biquad plus a `130 Hz` adaptive loudness contour; bypasses Apple's clipping software EQ.
+- `iem_audio` — `WM8711LG` `-79..+6 dB` hybrid `0.5 dB` IEM curve, 13-step L/R hardware balance, BIBO non-clipping Mono mix, Dock Line-Out unity auto-bypass.
+- `volume_limit` — hardware volume ceiling applied after trim in the `WM8711LG`.
+
+### Queue, navigation & library
+- `play_next`, `queue_actions` — track / album *Play Next* and *Play Last* across Music and On-The-Go.
+- `up_next` — live `Playing Queue` viewer: in-place jump, `Move to Play Next`, `Remove`, `Clear Upcoming`.
+- `browse_actions`, `browse_backstack` — `MAX_DEPTH = 1` Hold-Select `View Album` / `View Artist` detours from Playlists, Songs, Albums, OTG and Now Playing, with exact scroll/query restoration and same-view focus preservation (`0x0D59B0`).
+- `artist_chrono` — album sorting by `Title` / `Year+` / `Year-`.
+- `media_filter` (with `media_actions`) — Music, Podcasts and `.m4b`/`.aa` Audiobooks kept separate.
+- `quick_scroll` (`letters_scroll`, `scroll_hotpaths`, `artists_comp`) — `#` + `A–Z` overlay with European diacritics; `disc_headings` — `Disc N` dividers.
+- `np_actions`, `otg_actions`, `sleep_shortcut` — Hold-Select action sheets.
+
+### Playback UX & spoken word
+- `album_view` — Album title on Now Playing line 3.
+- `np_spoken_meta` — Podcast show / release date; live `.m4b`/`.aa` chapter titles and counters.
+- `skip_guard` — configurable Podcast / Audiobook skip intervals.
+- `media_restart` — `Start Over` on spoken-word sheets.
+- `sleep_eot` — `End of Track` sleep timer.
+- `jack_resume` — headphone-jack `Pause` / `Resume` / `Off`.
+- `smart_scrobble` — play count and timestamp commit at `50%` or `4 min` (scrub-proof) + `|<<` Run-It-Back.
+
+### System, power & localization
+- `header_battery`, `about_battery` — calibrated `Q4` voltage curve, Microdrive spin-up blanker, top-right `XX%` with upright Battery / Bolt / Plug icons, automatic `About` row de-duplication.
+- `pomodoro`, `timer_recovery`, `alarm_light`, `alarm_pattern`, `clock_shortcuts`.
+- `hold_menu` (`Hold MENU` → Home), `menu_scroll` marquees, `perf_fixes`, `lcd_serialization`.
+- `i18n` — full `esES` Spanish localization (`81` translated UI strings, `0` missing glyphs).
+
+## Install (macOS, Linux, Windows — no Windows required)
+
+> [!WARNING]
+> Flashing firmware can brick a device. Keep your original dump, charge to ≥ 50%, and keep the iPod connected during the write.
+
+Requires Python 3.9+ (standard library only). Get [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox).
+
+1. Put the iPod in **Disk Mode** (hold `Menu + Select` to reset, then `Select + Play/Pause`).
+2. Dump your own stock firmware (keep a backup copy):
+   ```sh
+   ipodpatcher -r stock_mdfw.bin                          # full firmware partition
+   # or raw: MacPod = partition 2 (Apple_MDFW), WinPod = partition 1
+   sudo dd if=/dev/sdX2 of=stock_mdfw.bin bs=1M           # Linux (macOS: /dev/rdiskXs2, bs=1m)
+   ```
+3. Patch it:
+   ```sh
+   python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
+   ```
+   Accepted inputs: 32 MiB MacPod dump · 39.19 MiB (`41,094,144` B) WinPod dump · compact `!ATA` image · Apple `.ipsw` · raw `osos` (`ipodpatcher -rb`). Stock `1.4.1` and `miniwithAlbumV2-2G` inputs give a bit-identical `osos`. The output is hash-checked before it is written and existing files are never overwritten.
+4. Flash the same kind of file you dumped:
+   ```sh
+   ipodpatcher -w pixo141plus_mdfw.bin                    # full partition
+   ipodpatcher -wb pixo141plus_osos.bin                   # raw osos only
+   sudo dd if=pixo141plus_mdfw.bin of=/dev/sdX2 bs=1M conv=fsync   # raw alternative
+   ```
+
+Check your result: a MacPod stock dump must produce `112a618c…a021` (below).
+
+## Build from source
+
+Needs `arm-none-eabi-gcc` + binutils and Python with `pyelftools`.
+
+```sh
+sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi   # or: brew install arm-none-eabi-gcc
+cp /path/to/your/stock_mdfw.bin baselines/stock_mdfw.bin    # see baselines/README.md
+python3 scripts/build_enhanced_141.py
+python3 scripts/verify_build_141.py
+python3 scripts/verify_battery_precision.py
+python3 scripts/make_ipepatch.py && python3 scripts/verify_ipepatch.py
+```
+
+Frozen canonical output (stock MacPod input):
+
+| File | SHA-256 |
+|---|---|
+| `mini2g_141_enhanced_mdfw.bin` | `112a618c1ea1a1d891dbdb976b9ec5c486168d71f2b04285514b1009de02a021` |
+| `mini2g_141_enhanced_osos.bin` | `3dda370209092ebcccc3ebe12d867005600939a44187c22e872d7121df695459` |
+| `enhanced_141.elf` | `e1dd30f1b5dac5bed7138da63a431634ba38914ea77e5fc3c16e57e44d6f2311` |
+| `pixo141plus-v1.0.0.ipepatch` | `dd78d8d029616464fc8bc6da748979526329ad09b247079bc33f6f74e862d71e` |
+
+`osos` grows `3,402,816` → `3,584,832` B (`.text` `80,724` B, `150,720` B headroom left).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `patches/enhanced_141/` | C / ASM sources and linker script per module |
+| `scripts/` | builder, verifiers, `make_ipepatch.py`, `apply_patch.py`, `verify_ipepatch.py` |
+| `dist/` | redistributable `.ipepatch` (no Apple bytes) |
+| `docs/` | manuals (EN/ES) and architecture reference |
+| `baselines/`, `build/`, `extracted/` | local, git-ignored |
+
+## Credits
+
+- **sd-zhang** — [ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced) (MIT): gapless playback and the Pixo patch architecture.
+- **rea.tools** — the `.ipepatch` ecosystem this release format follows.
+- **`miniwithAlbumV2-2G`** — the 32-byte Album View layout behind `album_view`.
+- Rockbox `ipodpatcher` — firmware read/write tool.
+
+## License & legal
+
+Code is under the [MIT License](LICENSE). Apple, iPod and iPod mini are trademarks of Apple Inc.; this project is unaffiliated. The `.ipepatch` contains only our code, resources and edit records; you must supply your own firmware.

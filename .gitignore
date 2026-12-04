@@ -1,0 +1,35 @@
+# Local workspace material (never commit proprietary Apple data)
+/baselines/*
+!/baselines/README.md
+/build/
+/extracted/
+/upstream/
+/AGENTS.md
+
+# Binary / firmware artifacts
+*.bin
+*.ipsw
+*.ipod
+*.img
+*.dmg
+*.rom
+*.osos
+*.mdfw
+*.elf
+*.o
+*.a
+*.map
+*.dis
+*.dump
+
+# Redistributable patch (contains no Apple bytes) is explicitly tracked
+!/dist/
+!/dist/*.ipepatch
+!/dist/*.sha256
+
+# Python / OS / IDE noise
+__pycache__/
+*.py[cod]
+.DS_Store
+.vscode/
+.idea/
