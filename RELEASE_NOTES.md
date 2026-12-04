@@ -29,7 +29,14 @@ Contains no Apple ROM bytes. Bring your own stock firmware.
 - Podcast / Audiobook separation, chapters, skip guard, Start Over, smart scrobble.
 - Calibrated battery % in the header, `End of Track` sleep, Pomodoro, `esES` localization.
 
-### Quick flash
+### Easiest install (no dump, no `ipodpatcher`)
+1. Download Apple's original `iPod_7.1.4.1.ipsw` from Apple ([link](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw), SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
+2. Patch it with the [browser patcher](https://rosselman.github.io/ipod-mini-pixo-plus/web/) or a patcher app from the assets.
+3. In iTunes/Finder, Option-click (Mac) / Shift-click (Windows) **Update** (keeps music) or **Restore** (erases) and pick the patched `.ipsw`.
+
+No iTunes? Use the `pixo141plus-flasher-*` app (needs Rockbox `ipodpatcher` beside it; run as admin/`sudo`). The apps are not code-signed, so macOS/Windows may warn on first launch.
+
+### Quick flash (classic)
 ```sh
 ipodpatcher -r stock_mdfw.bin                 # Disk Mode; keep this backup
 python3 apply_patch.py pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo_mdfw.bin
@@ -66,7 +73,14 @@ No contiene bytes de ROM de Apple. Usá tu propio firmware original.
 - Separación de Podcasts / Audiolibros, capítulos, skip guard, Start Over, scrobble inteligente.
 - % de batería calibrado en el encabezado, sueño `End of Track`, Pomodoro, localización `esES`.
 
-### Flasheo rápido
+### Instalación más fácil (sin volcado ni `ipodpatcher`)
+1. Descargá el `iPod_7.1.4.1.ipsw` original de Apple ([enlace](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw), SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
+2. Parchealo con el [parcheador en el navegador](https://rosselman.github.io/ipod-mini-pixo-plus/web/) o una app parcheadora de los archivos.
+3. En iTunes/Finder, Option+clic (Mac) / Shift+clic (Windows) en **Actualizar** (conserva la música) o **Restaurar** (borra) y elegí el `.ipsw` parcheado.
+
+¿Sin iTunes? Usá la app `pixo141plus-flasher-*` (necesita `ipodpatcher` de Rockbox al lado; ejecutala como administrador/`sudo`). Las apps no están firmadas, así que macOS/Windows pueden mostrar una advertencia la primera vez.
+
+### Flasheo rápido (clásico)
 ```sh
 ipodpatcher -r stock_mdfw.bin                 # Disk Mode; guardá este respaldo
 python3 apply_patch.py pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo_mdfw.bin

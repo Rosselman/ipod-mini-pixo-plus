@@ -44,6 +44,17 @@ Technical reference for firmware developers and porters. End-user behavior is in
 
 `dist/pixo141plus-v1.0.0.ipepatch` (built by `scripts/make_ipepatch.py`, applied by the stdlib-only `scripts/apply_patch.py`, verified by `scripts/verify_ipepatch.py`) rebuilds the final `osos` from the user's own firmware as an op stream: `["c", src, len]` copies from the user's input and `["d", off, len]` takes literal bytes from our `lzma` payload (hook/edit records and the `0x33EC3C..0x36B340` code/resource tail). The 32 Album View byte positions are always literal, so stock `1.4.1` and `miniwithAlbumV2-2G` inputs normalize to a bit-identical `osos`. Stock Apple bytes are never stored (audit: `0` spans `>= 64` B of stock `0x000000..0x33EC3C` in the payload). `apply_patch.py` embeds the same `!ATA` repack logic as the builder (`soso` length + additive checksum, `dpua` shift `+0x2C800` on MacPod, `hibe` removal + `dpua`/`osbk` shift on WinPod) and accepts MacPod, WinPod, compact `!ATA`, `.ipsw` and raw `osos` inputs; every output is hash-checked before it is written.
 
+### 2.2 Distribution channels (all share `scripts/apply_patch.py`)
+
+| Channel | Source | Notes |
+|---|---|---|
+| Browser patcher | `web/index.html` + `web/glue.py` | Pyodide (CPython in WASM, `lzma` package) runs `apply_patch.py` unchanged; the file never leaves the browser. Served by GitHub Pages from `main` at `/web/`. |
+| One-click app | `scripts/pixo_patcher.py` | File dialogs, drag-and-drop or `INPUT [OUTPUT]`; writes a new file, never overwrites. |
+| Flasher app | `scripts/pixo_flasher.py` | Wraps Rockbox `ipodpatcher` (`-r`/`-w`, not bundled): backup → verify stock → patch → type `YES` → write → read-back compare; `--restore BACKUP.bin`; `--self-test` is the CI smoke test. Tested against a simulated `ipodpatcher`; not yet exercised on real hardware. |
+| CI executables | `.github/workflows/release-binaries.yml` | PyInstaller `--onefile` for linux-x64, windows-x64, macos; the `.ipepatch` is bundled with `--add-data`. Runs on release publish, or `workflow_dispatch` with a `tag` input to attach to an existing release. Binaries are not code-signed. |
+
+**Apple IPSW input (hardware-confirmed).** Apple's official `iPod_7.1.4.1.ipsw` (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`, from `secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/`) contains `manifest.plist` and a `Firmware-7.2.6.1` member: a `compact_ata` image of `4,508,672` B. `apply_patch.py` patches it to a `4,690,944` B member with the same final `osos` (`3dda3702…695459`); the patched `.ipsw` was restored on a mini 2G via iTunes/Finder Option/Shift-click Update/Restore.
+
 ## 3. OSOS Memory Map, Linker Contract & Payload Layout
 
 Canonical 38-feature build (`build/build_manifest.json`):

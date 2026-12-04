@@ -71,6 +71,8 @@ Apple's last firmware for the iPod mini (2nd Generation) is a polished but minim
 - **Built for a real 16-bit / 44.1 kHz library.** The audio improvements are designed around the Wolfson `WM8731L` / `WM8711LG` DAC and headphone stage and the dual-core 80 MHz PortalPlayer `PP5022` inside your iPod mini.
 - **Made for Mac and Windows.** Pixo OS 1.4.1 Plus works identically on Mac-formatted (`HFS+`) and Windows-formatted (`FAT32`) iPod mini (2nd Generation) players, including players upgraded with flash CompactFlash or SD storage.
 
+**How to install it.** See the [install guide in the README](../README.md#how-to-install) (patch Apple's own `.ipsw` in your browser, or use the patcher/flasher apps).
+
 **How to confirm it is installed.** Go to `Settings → About`. The version line reads **`1.4.1 Plus`**. On the same screen the `Battery` row shows your live battery percentage whenever the header percentage is not already showing it (see [8.1](#81-precision-battery-percentage-header-and-about)).
 
 #### Credits and Lineage

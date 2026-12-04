@@ -77,6 +77,8 @@ You need three things: **your own firmware dump**, **a way to apply the patch** 
 | **B. Prebuilt app** | No Python | Download `pixo141plus-patcher-<windows-x64.exe / macos / linux-x64>` from the [latest release](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), double-click it (or drag your file onto it) and pick your firmware. |
 | **C. Python script** | Developers | `python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch IN OUT` (Python 3.9+, standard library only). |
 
+The prebuilt apps are not code-signed: macOS may ask you to allow them in System Settings → Privacy & Security, and Windows SmartScreen may show "More info → Run anyway". You can always run `scripts/apply_patch.py` instead.
+
 1. Put the iPod in **Disk Mode** (hold `Menu + Select` to reset, then `Select + Play/Pause`).
 2. Dump your own stock firmware (keep a backup copy):
    ```sh
