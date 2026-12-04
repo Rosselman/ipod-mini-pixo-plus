@@ -1,0 +1,48 @@
+name: Build patcher executables
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64, ext: "", sep: ":" }
+          - { os: windows-latest, name: windows-x64, ext: ".exe", sep: ";" }
+          - { os: macos-latest, name: macos, ext: "", sep: ":" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller
+      - name: Build one-file patcher
+        run: >
+          pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild --name pixo141plus-patcher-${{ matrix.name }}
+          --add-data "../dist/pixo141plus-v1.0.0.ipepatch${{ matrix.sep }}."
+          --paths scripts scripts/pixo_patcher.py
+      - name: Smoke test (--help-less refusal path)
+        shell: bash
+        run: |
+          out=$(./out/pixo141plus-patcher-${{ matrix.name }}${{ matrix.ext }} does-not-exist.bin 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -qi "patch refused"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixo141plus-patcher-${{ matrix.name }}
+          path: out/pixo141plus-patcher-${{ matrix.name }}${{ matrix.ext }}
+      - name: Attach to GitHub Release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "out/pixo141plus-patcher-${{ matrix.name }}${{ matrix.ext }}" --clobber
