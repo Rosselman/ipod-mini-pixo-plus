@@ -10,6 +10,7 @@ First public release: 38 hardware-QA-passed enhancements for Apple's `1.4.1` fir
 | `pixo141plus-v1.0.0.ipepatch` | `dd78d8d029616464fc8bc6da748979526329ad09b247079bc33f6f74e862d71e` |
 | `apply_patch.py` | attach `scripts/apply_patch.py` (stdlib-only Python 3.9+) |
 | `pixo141plus-patcher-windows-x64.exe`, `-macos`, `-linux-x64` | one-click apps built by the *Build patcher executables* workflow (no Python needed) |
+| `pixo141plus-flasher-windows-x64.exe`, `-macos`, `-linux-x64` | guided "Flash my iPod" app (needs Rockbox `ipodpatcher` beside it) |
 
 No install at all: use the in-browser patcher at https://rosselman.github.io/ipod-mini-pixo-plus/web/ (runs locally).
 
@@ -46,6 +47,7 @@ Primera versión pública: 38 mejoras aprobadas en pruebas de hardware para el f
 | `pixo141plus-v1.0.0.ipepatch` | `dd78d8d029616464fc8bc6da748979526329ad09b247079bc33f6f74e862d71e` |
 | `apply_patch.py` | adjuntar `scripts/apply_patch.py` (Python 3.9+, solo biblioteca estándar) |
 | `pixo141plus-patcher-windows-x64.exe`, `-macos`, `-linux-x64` | aplicaciones de un clic generadas por el workflow *Build patcher executables* (sin Python) |
+| `pixo141plus-flasher-windows-x64.exe`, `-macos`, `-linux-x64` | app guiada «Flash my iPod» (requiere `ipodpatcher` de Rockbox al lado) |
 
 Sin instalar nada: usá el parcheador en el navegador https://rosselman.github.io/ipod-mini-pixo-plus/web/ (se ejecuta localmente).
 

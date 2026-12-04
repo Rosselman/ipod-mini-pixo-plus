@@ -43,7 +43,7 @@ No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu 
 ### Lo más fácil: parchear el IPSW original de Apple (sin volcado ni `ipodpatcher`)
 
 > [!NOTE]
-> La parte del parcheo está verificada: el archivo oficial de Apple de abajo se parchea al `osos` esperado (`3dda3702…695459`). Todavía **no se confirmó en un mini 2G** restaurar el archivo parcheado con iTunes/Finder; si lo probás, por favor informá el resultado en un issue. Si no te funciona, usá el método clásico de volcado/flasheo de más abajo.
+> Verificado: el archivo oficial de Apple de abajo se parchea al `osos` esperado (`3dda3702…695459`), y el mantenedor confirmó que la imagen parcheada funciona en un mini 2G. Si a vos no te funciona, usá la app de flasheo o el método clásico de abajo, y abrí un issue.
 
 1. Descargá desde Apple el archivo original para el iPod mini 2G, `iPod_7.1.4.1.ipsw`: [https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
 2. Parchealo con el [parcheador en el navegador](https://rosselman.github.io/ipod-mini-pixo-plus/web/) o la aplicación de un clic de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest). El firmware interno es una imagen `!ATA` compacta que la herramienta maneja sola.
@@ -51,6 +51,16 @@ No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu 
 4. Verificá que `Ajustes → Acerca de` muestre `1.4.1 Plus`.
 
 Si algo sale mal, restaurá el iPod con el `.ipsw` original de Apple de la misma forma. Esa es tu vía de recuperación.
+
+### ¿Sin iTunes? Usá la app «Flash my iPod»
+
+Descargá `pixo141plus-flasher-<windows-x64.exe / macos / linux-x64>` de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest) y poné [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox) al lado. Poné el iPod en Disk Mode y ejecutala como administrador (`sudo` en macOS/Linux):
+
+```sh
+sudo ./pixo141plus-flasher-linux-x64          # agregá --device /dev/sdX si no lo detecta
+```
+
+Hace una copia de tu firmware (`~/pixo141plus-backups/`), comprueba que sea 1.4.1 original, lo parchea, te pide escribir `YES`, lo escribe y lo vuelve a leer para verificarlo. Para deshacer: `--restore <copia>.bin`. Su flujo se probó con un `ipodpatcher` simulado; si falla en hardware real, usá el método clásico e informalo.
 
 ### Método clásico: volcar y flashear con `ipodpatcher`
 
@@ -117,7 +127,7 @@ Salida canónica congelada (entrada MacPod original):
 | Ruta | Contenido |
 |---|---|
 | `patches/enhanced_141/` | fuentes C / ASM y linker script por módulo |
-| `scripts/` | constructor, verificadores, `make_ipepatch.py`, `apply_patch.py`, `pixo_patcher.py` (fuente de la app de un clic), `verify_ipepatch.py` |
+| `scripts/` | constructor, verificadores, `make_ipepatch.py`, `apply_patch.py`, `pixo_patcher.py` (fuente de la app de un clic), `pixo_flasher.py` (flasheo guiado), `verify_ipepatch.py` |
 | `web/` | parcheador en el navegador (página estática + Pyodide; se ejecuta localmente) |
 | `.github/workflows/` | genera los ejecutables de un clic al publicar una versión |
 | `dist/` | `.ipepatch` redistribuible (sin bytes de Apple) |
