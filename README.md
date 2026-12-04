@@ -41,7 +41,7 @@ Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your o
 ## Install (macOS, Linux, Windows — no Windows required)
 
 > [!WARNING]
-> Flashing firmware can brick a device. Keep your original dump, charge to ≥ 50%, and keep the iPod connected during the write.
+> Flashing firmware can brick a device, forcing you to restore it to fix it. Keep your original dump, charge to ≥ 50%, and keep the iPod connected during the write.
 
 Requires Python 3.9+ (standard library only). Get [`ipodpatcher`](https://www.rockbox.org/wiki/IpodPatcher) (Rockbox).
 
