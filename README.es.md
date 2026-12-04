@@ -40,6 +40,20 @@ No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu 
 
 ## Cómo instalar
 
+### Lo más fácil: parchear el IPSW original de Apple (sin volcado ni `ipodpatcher`)
+
+> [!NOTE]
+> La parte del parcheo está verificada: el archivo oficial de Apple de abajo se parchea al `osos` esperado (`3dda3702…695459`). Todavía **no se confirmó en un mini 2G** restaurar el archivo parcheado con iTunes/Finder; si lo probás, por favor informá el resultado en un issue. Si no te funciona, usá el método clásico de volcado/flasheo de más abajo.
+
+1. Descargá desde Apple el archivo original para el iPod mini 2G, `iPod_7.1.4.1.ipsw`: [https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
+2. Parchealo con el [parcheador en el navegador](https://rosselman.github.io/ipod-mini-pixo-plus/web/) o la aplicación de un clic de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest). El firmware interno es una imagen `!ATA` compacta que la herramienta maneja sola.
+3. Conectá el iPod, abrí iTunes (o el Finder en macOS), mantené **Option** (Mac) o **Shift** (Windows) y hacé clic en **Actualizar** (conserva tu música) o **Restaurar** (borra el iPod); elegí el `.ipsw` parcheado. En ambos casos, hacé antes una copia de tu música.
+4. Verificá que `Ajustes → Acerca de` muestre `1.4.1 Plus`.
+
+Si algo sale mal, restaurá el iPod con el `.ipsw` original de Apple de la misma forma. Esa es tu vía de recuperación.
+
+### Método clásico: volcar y flashear con `ipodpatcher`
+
 > [!WARNING]
 > Flashear firmware puede dejar el dispositivo inutilizable. Guardá tu volcado original, cargá la batería a ≥ 50% y no desconectes el iPod durante la escritura.
 

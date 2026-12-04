@@ -40,6 +40,20 @@ Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your o
 
 ## How to install
 
+### Easiest: patch Apple's own IPSW (no dump, no `ipodpatcher`)
+
+> [!NOTE]
+> The patching half is verified: Apple's official file below patches to the expected `osos` (`3dda3702…695459`). Restoring the patched file through iTunes/Finder has **not yet been confirmed on a mini 2G** by the maintainer — if you try it, please report the result in an issue. If it does not work for you, use the classic dump/flash method further down.
+
+1. Download Apple's original file for the iPod mini 2G, `iPod_7.1.4.1.ipsw`, straight from Apple: [https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
+2. Patch it with the [browser patcher](https://rosselman.github.io/ipod-mini-pixo-plus/web/) or the one-click app from the [latest release](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest). Inside, the firmware is a compact `!ATA` image that the tool handles automatically.
+3. Connect the iPod, open iTunes (or Finder on macOS), hold **Option** (Mac) or **Shift** (Windows) and click **Update** (keeps your music) or **Restore** (erases the iPod), then choose the patched `.ipsw`. Back up your music first either way.
+4. Check `Settings → About` shows `1.4.1 Plus`.
+
+If anything goes wrong, restore the iPod with Apple's original `.ipsw` the same way. That is your recovery path.
+
+### Classic method: dump and flash with `ipodpatcher`
+
 > [!WARNING]
 > Flashing firmware can brick a device, forcing you to restore it to fix it. Keep your original dump, charge to ≥ 50%, and keep the iPod connected during the write.
 
