@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -14,7 +15,7 @@ iem_audio_wm8711_vol_hook:
     cmp r1, #2
     beq .Liem_vol_mode2
     push {r2, r3, r4, r5, r6, lr}
-    ldr pc, =0x00146444
+    ldr pc, =FW_A_00146444
 .Liem_vol_mode2:
     mov r1, r2
     b iem_audio_wm8711_vol
@@ -37,39 +38,39 @@ iem_audio_pcm_hook:
     ldr r12, =g_iem_desired_cfg
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x00020C90
+    ldreq pc, =FW_A_00020C90
     push {r0-r3, r12, lr}
     mov r1, r5
     mov r2, r12
     bl iem_audio_process_pcm
     pop {r0-r3, r12, lr}
-    ldr pc, =0x00020C90
+    ldr pc, =FW_A_00020C90
 .Liem_pcm_bt:
     ldr r12, =g_bt_lo_cfg
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x00020C90
+    ldreq pc, =FW_A_00020C90
     push {r0-r3, r12, lr}
     mov r1, r5
     mov r2, r12
     bl bt_acc_process_pcm
     pop {r0-r3, r12, lr}
-    ldr pc, =0x00020C90
+    ldr pc, =FW_A_00020C90
 #else
     ldr r12, =g_iem_desired_cfg
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x00020C90
+    ldreq pc, =FW_A_00020C90
     ldr r3, =g_iem_hp_plugged
     ldr r3, [r3]
     tst r3, #1
-    ldreq pc, =0x00020C90
+    ldreq pc, =FW_A_00020C90
     push {r0-r3, r12, lr}
     mov r1, r5
     mov r2, r12
     bl iem_audio_process_pcm
     pop {r0-r3, r12, lr}
-    ldr pc, =0x00020C90
+    ldr pc, =FW_A_00020C90
 #endif
 .ltorg
 .size iem_audio_pcm_hook, .-iem_audio_pcm_hook
@@ -163,22 +164,22 @@ iem_audio_settings_get_hook:
     beq .Liem_sget_dyn
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x000709DC
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Liem_sget_dyn:
     ldr r12, =0x53747220
     cmp r1, r12
     bne .Liem_sget_prid
     mov r0, r2
-    ldr pc, =0x00070A20
+    ldr pc, =FW_A_00070A20
 .Liem_sget_prid:
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_00070440
+    ldr pc, =FW_A_00070A28
 .Liem_sget_next:
 #if defined(IEM_NEXT_ARTIST_CHRONO)
     b artist_chrono_settings_get_hook
@@ -196,7 +197,7 @@ iem_audio_settings_get_hook:
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x00070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .ltorg
 .size iem_audio_settings_get_hook, .-iem_audio_settings_get_hook
@@ -218,7 +219,7 @@ iem_audio_settings_set_hook:
     bl iem_audio_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Liem_sset_next:
 #if defined(IEM_NEXT_ARTIST_CHRONO)
     b artist_chrono_settings_set_hook
@@ -236,7 +237,7 @@ iem_audio_settings_set_hook:
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .ltorg
 .size iem_audio_settings_set_hook, .-iem_audio_settings_set_hook

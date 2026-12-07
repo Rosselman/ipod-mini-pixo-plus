@@ -2,6 +2,7 @@
  * Hooked at MusicUI::sel_EE (0x1C7EDC, stock 0x000ABD98).
  * Single 4-byte .bss slot (g_play_next_ctx), zero .data, zero .rodata, zero *div*.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -27,54 +28,54 @@ extern int artist_chrono_is_all_songs(u8 *query, u8 *src_pl, u32 sort_order);
 extern u8 *artist_chrono_nth_song(u8 *query, u8 *src_pl, u32 filter_flag, u32 n);
 #endif
 
-#define FW_ADD_OTG_SONG        CALL(0x000ABD98, int (*)(u8 *, int))
-#define FW_ADD_OTG_AUDIOBOOK   CALL(0x000AB96C, int (*)(u8 *, int))
-#define FW_REMOVE_OTG_ROW      CALL(0x000B6D40, int (*)(u8 *, int))
-#define FW_OTG_ROW_VALID       CALL(0x0008DDDC, int (*)(u8 *, int))
-#define FW_DB_LOCK             CALL(0x00093A78, void (*)(u8 *))
-#define FW_DB_UNLOCK           CALL(0x000D8170, void (*)(u8 *))
-#define FW_QUERY_CUR_PL        CALL(0x000693D0, u8 *(*)(u8 *))
-#define FW_QUERY_SORT_ORDER    CALL(0x0007593C, u32 (*)(u8 *))
-#define FW_ITEM_AT             CALL(0x0006B614, u8 *(*)(u8 *, u32, u32, u32))
-#define FW_QUERY_ITEM_MATCHES  CALL(0x0004C5EC, int (*)(u8 *, u8 *))
-#define FW_CLONE_ITEM          CALL(0x00046FAC, u8 *(*)(u8 *, u8 *, u32 *, u32))
-#define FW_DESTROY_EPHEM_QUEUE CALL(0x000514C8, void (*)(u8 *))
-#define FW_DESTROY_PLAYLIST    CALL(0x000514F8, void (*)(u8 *, u32))
-#define FW_CREATE_EPHEM_QUEUE  CALL(0x000985C0, int (*)(u8 *, u8 **))
-#define FW_SET_REPEAT          CALL(0x000C4BC0, void (*)(u8 *, u32))
-#define FW_SET_SHUFFLE         CALL(0x000C4C20, void (*)(u8 *, u32))
-#define FW_BUILD_SHUFFLE       CALL(0x000C996C, int (*)(u8 *, u8 *, u32))
-#define FW_INVALIDATE_SLOT     CALL(0x00051AB8, void (*)(u8 *, u32))
-#define FW_MSND_UNREGISTER     CALL(0x000D7E90, void (*)(u8 *, u8 *))
-#define FW_MSND_REGISTER       CALL(0x00092664, void (*)(u8 *, u8 *))
-#define FW_AUDIO_ACTIVE_REQ    CALL(0x00061E20, u8 *(*)(u8 *))
-#define FW_AUDIO_START_ITEM    CALL(0x000A2EC0, int (*)(u8 *, u8 *, u32))
-#define FW_PLAYLIST_CHANGED    CALL(0x000A4768, void (*)(u8 *))
-#define FW_AUDIO_NOTIFY_STATE  CALL(0x000DA658, void (*)(u8 *))
-#define FW_MUSIC_UI_REFRESH    CALL(0x000D9478, void (*)(u8 *))
+#define FW_ADD_OTG_SONG        CALL(FW_A_000ABD98, int (*)(u8 *, int))
+#define FW_ADD_OTG_AUDIOBOOK   CALL(FW_A_000AB96C, int (*)(u8 *, int))
+#define FW_REMOVE_OTG_ROW      CALL(FW_A_000B6D40, int (*)(u8 *, int))
+#define FW_OTG_ROW_VALID       CALL(FW_A_0008DDDC, int (*)(u8 *, int))
+#define FW_DB_LOCK             CALL(FW_A_00093A78, void (*)(u8 *))
+#define FW_DB_UNLOCK           CALL(FW_A_000D8170, void (*)(u8 *))
+#define FW_QUERY_CUR_PL        CALL(FW_A_000693D0, u8 *(*)(u8 *))
+#define FW_QUERY_SORT_ORDER    CALL(FW_A_0007593C, u32 (*)(u8 *))
+#define FW_ITEM_AT             CALL(FW_A_0006B614, u8 *(*)(u8 *, u32, u32, u32))
+#define FW_QUERY_ITEM_MATCHES  CALL(FW_A_0004C5EC, int (*)(u8 *, u8 *))
+#define FW_CLONE_ITEM          CALL(FW_A_00046FAC, u8 *(*)(u8 *, u8 *, u32 *, u32))
+#define FW_DESTROY_EPHEM_QUEUE CALL(FW_A_000514C8, void (*)(u8 *))
+#define FW_DESTROY_PLAYLIST    CALL(FW_A_000514F8, void (*)(u8 *, u32))
+#define FW_CREATE_EPHEM_QUEUE  CALL(FW_A_000985C0, int (*)(u8 *, u8 **))
+#define FW_SET_REPEAT          CALL(FW_A_000C4BC0, void (*)(u8 *, u32))
+#define FW_SET_SHUFFLE         CALL(FW_A_000C4C20, void (*)(u8 *, u32))
+#define FW_BUILD_SHUFFLE       CALL(FW_A_000C996C, int (*)(u8 *, u8 *, u32))
+#define FW_INVALIDATE_SLOT     CALL(FW_A_00051AB8, void (*)(u8 *, u32))
+#define FW_MSND_UNREGISTER     CALL(FW_A_000D7E90, void (*)(u8 *, u8 *))
+#define FW_MSND_REGISTER       CALL(FW_A_00092664, void (*)(u8 *, u8 *))
+#define FW_AUDIO_ACTIVE_REQ    CALL(FW_A_00061E20, u8 *(*)(u8 *))
+#define FW_AUDIO_START_ITEM    CALL(FW_A_000A2EC0, int (*)(u8 *, u8 *, u32))
+#define FW_PLAYLIST_CHANGED    CALL(FW_A_000A4768, void (*)(u8 *))
+#define FW_AUDIO_NOTIFY_STATE  CALL(FW_A_000DA658, void (*)(u8 *))
+#define FW_MUSIC_UI_REFRESH    CALL(FW_A_000D9478, void (*)(u8 *))
 #ifdef PLAY_NEXT_WITH_QUEUE_ACTIONS
-#define FW_SELECT_ALBUM        CALL(0x000BE920, int (*)(u8 *, int))
-#define FW_QUERY_ALBUM_COUNT   CALL(0x0006E3D0, u32 (*)(u8 *))
-#define FW_REMOVE_ITEM         CALL(0x0004F610, int (*)(u8 *))
+#define FW_SELECT_ALBUM        CALL(FW_A_000BE920, int (*)(u8 *, int))
+#define FW_QUERY_ALBUM_COUNT   CALL(FW_A_0006E3D0, u32 (*)(u8 *))
+#define FW_REMOVE_ITEM         CALL(FW_A_0004F610, int (*)(u8 *))
 #ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
 #define PLAY_NEXT_MAX_OTG 1000u
-#define FW_EVAL_SMART_PL  CALL(0x000DAB64, int (*)(u8 *, int))
+#define FW_EVAL_SMART_PL  CALL(FW_A_000DAB64, int (*)(u8 *, int))
 #endif
 #ifdef PLAY_NEXT_WITH_BROWSE_ACTIONS
 #ifdef PLAY_NEXT_WITH_BROWSE_BACKSTACK
 #include "../browse_backstack/browse_backstack.h"
 #endif
 #define BA_CTX_RESOLVED        0x40000000u
-#define FW_QUERY_RESET         CALL(0x000BFC14, int (*)(u8 *, int))
-#define FW_MUSIC_SET_SORT_CTX  CALL(0x000DB440, void (*)(u8 *, int))
-#define FW_TRK_ALBUM_PTR       CALL(0x00074ADC, int (*)(u8 *, u16 **, u32 *))
-#define FW_TRK_ARTIST_PTR      CALL(0x00074B28, int (*)(u8 *, u16 **, u32 *))
-#define FW_UTF16_ICMP          CALL(0x00040CDC, int (*)(u8 *, const u16 *, u32, const u16 *, u32))
-#define FW_QUERY_ALBUM_NAME    CALL(0x0006B7E4, int (*)(u8 *, int, u16 *))
+#define FW_QUERY_RESET         CALL(FW_A_000BFC14, int (*)(u8 *, int))
+#define FW_MUSIC_SET_SORT_CTX  CALL(FW_A_000DB440, void (*)(u8 *, int))
+#define FW_TRK_ALBUM_PTR       CALL(FW_A_00074ADC, int (*)(u8 *, u16 **, u32 *))
+#define FW_TRK_ARTIST_PTR      CALL(FW_A_00074B28, int (*)(u8 *, u16 **, u32 *))
+#define FW_UTF16_ICMP          CALL(FW_A_00040CDC, int (*)(u8 *, const u16 *, u32, const u16 *, u32))
+#define FW_QUERY_ALBUM_NAME    CALL(FW_A_0006B7E4, int (*)(u8 *, int, u16 *))
 #ifndef PLAY_NEXT_WITH_MEDIA_FILTER
-#define FW_IS_AUDIBLE_TRK      CALL(0x000A6D2C, int (*)(u8 *, int))
-#define FW_BUILD_TRK_PATH      CALL(0x000D57E8, int (*)(u8 *, char *))
-#define FW_IS_AUDIOBOOK_PATH   CALL(0x0008CF08, int (*)(const char *))
+#define FW_IS_AUDIBLE_TRK      CALL(FW_A_000A6D2C, int (*)(u8 *, int))
+#define FW_BUILD_TRK_PATH      CALL(FW_A_000D57E8, int (*)(u8 *, char *))
+#define FW_IS_AUDIOBOOK_PATH   CALL(FW_A_0008CF08, int (*)(const char *))
 #endif
 #endif
 #endif

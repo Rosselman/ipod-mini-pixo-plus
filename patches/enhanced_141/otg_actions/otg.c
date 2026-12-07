@@ -2,6 +2,7 @@
  * -5 chooses the contextual view; -6 adds; -7 removes. Other selector inputs
  * chain directly to actions_album() via C symbol. Menu labels cannot reverse a stale operation.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -49,17 +50,17 @@ int otg_album(u8 *ui, int operation) {
         /* Same lock and append primitive as native 0x0463F8; reread the live
          * selection after acquiring it. Allocation failure must not mark dirty.
          */
-        CALL(0x00093a78, void (*)(u8 *))(lock);
+        CALL(FW_A_00093A78, void (*)(u8 *))(lock);
         int success = 0;
         if (current(ui, &c) && !c.playing_otg && WORD(c.query, 0xa70) == (u32)lock &&
             HALF((u8 *)WORD(c.otg, 0x24), 0x2e) < 1000 &&
-            CALL(0x00046fac, u8 *(*)(u8 *, u8 *, int, int))(c.item, c.otg, 0, 0)) {
+            CALL(FW_A_00046FAC, u8 *(*)(u8 *, u8 *, int, int))(c.item, c.otg, 0, 0)) {
             c.prefs[0xb46] = 1;
             success = 1;
         }
-        CALL(0x000d8170, void (*)(u8 *))(lock);
+        CALL(FW_A_000D8170, void (*)(u8 *))(lock);
         if (success)
-            CALL(0x000d9478, void (*)(u8 *))(ui);
+            CALL(FW_A_000D9478, void (*)(u8 *))(ui);
         return success;
     }
     /* Exact wrapper identity matters when the same song occurs twice.
@@ -67,12 +68,12 @@ int otg_album(u8 *ui, int operation) {
      * and detaches the current item. Never dereference c.item after this call.
      * These are the remaining native 0x04EF28 / 0x0B6D40 refresh operations.
      */
-    if (CALL(0x0004f610, int (*)(u8 *))(c.item))
+    if (CALL(FW_A_0004F610, int (*)(u8 *))(c.item))
         return 0;
-    CALL(0x000a4768, void (*)(u8 *))(c.otg);
-    CALL(0x0008c4fc, void (*)(u8 *))(c.query);
-    CALL(0x0008c524, void (*)(u8 *))(c.query);
+    CALL(FW_A_000A4768, void (*)(u8 *))(c.otg);
+    CALL(FW_A_0008C4FC, void (*)(u8 *))(c.query);
+    CALL(FW_A_0008C524, void (*)(u8 *))(c.query);
     c.prefs[0xb46] = 1;
-    CALL(0x000db3d4, void (*)(u8 *))(ui);
+    CALL(FW_A_000DB3D4, void (*)(u8 *))(ui);
     return 1;
 }

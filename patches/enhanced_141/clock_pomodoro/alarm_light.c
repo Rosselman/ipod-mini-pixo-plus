@@ -1,5 +1,6 @@
 /* Shared native alarm illumination and one persisted preference. No new state,
  * timers, files or audio path. The only wake callers are the two RTC sites. */
+#include "../common/fw_addrs.h"
 typedef unsigned int u32;
 typedef unsigned char u8;
 #define FN(a, t) ((t)(a))
@@ -10,12 +11,12 @@ typedef unsigned char u8;
 void alarm_wake(u32 wake) {
     /* Retain every native wake side effect, including LCD restoration. Stock
      * wake can leave an already-awake LCD's timed-out backlight off. */
-    FN(0x094A28, void (*)(u32))(wake);
+    FN(FW_A_00094A28, void (*)(u32))(wake);
     if (!wake) return;
-    void *app = FN(0x06D27C, void *(*)(void))();
+    void *app = FN(FW_A_0006D27C, void *(*)(void))();
     void *prefs = app ? PTR(app, 0x124) : (void *)0;
     if (prefs && !(WORD(prefs, 0xB34) & DISABLED))
-        FN(0x033D28, void (*)(void *, void *))((u8 *)app + 0x11C, app);
+        FN(FW_A_00033D28, void (*)(void *, void *))((u8 *)app + 0x11C, app);
 }
 
 /* Called from the native Settings property's existing default branch. */
@@ -31,7 +32,7 @@ u32 alarm_set(void *settings, u32 tag, const unsigned short *value) {
     case 0x283F: mask ^= DISABLED; break; /* native cycle/toggle operation */
     default: return 0;
     }
-    FN(0x0C4358, void (*)(void *, u32))(bridge, mask);
+    FN(FW_A_000C4358, void (*)(void *, u32))(bridge, mask);
     return 1;
 }
 
@@ -39,6 +40,6 @@ void alarm_home_reset(void *settings) {
     void *bridge = PTR(settings, 0x58);
     void *prefs = bridge ? PTR(bridge, 0) : (void *)0;
     if (prefs)
-        FN(0x0C4358, void (*)(void *, u32))(
+        FN(FW_A_000C4358, void (*)(void *, u32))(
             bridge, 0x81201u | (WORD(prefs, 0xB34) & DISABLED));
 }

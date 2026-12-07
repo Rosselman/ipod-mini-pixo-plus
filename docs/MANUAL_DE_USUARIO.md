@@ -1,8 +1,8 @@
-# iPod mini (2.ª generación) — Manual de usuario de Pixo OS 1.4.1 Plus
+# iPod mini (1.ª y 2.ª generación) — Manual de usuario de Pixo OS 1.4.1 Plus
 
 > **English:** [Read the User Manual in English →](USER_MANUAL.md)
 
-Te damos la bienvenida a **Pixo OS 1.4.1 Plus**, una versión mejorada del último firmware de Apple para el iPod mini (2.ª generación). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad, una cola en directo, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
+Te damos la bienvenida a **Pixo OS 1.4.1 Plus**, una versión mejorada del último firmware `1.4.1` de Apple tanto para el **iPod mini 2.ª generación** (probado en hardware) como para el **iPod mini 1.ª generación** (`[Experimental / Pruebas comunitarias en hardware]`). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad, una cola en directo, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
 
 Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada función empieza explicando cómo se comporta el iPod mini sin ella, después qué cambia y, por último, qué botones debes pulsar.
 
@@ -64,16 +64,23 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
 
 ### 1.1 ¿Qué es Pixo OS 1.4.1 Plus?
 
-El último firmware de Apple para el iPod mini (2.ª generación) es un reproductor pulido pero minimalista: no tiene cola en directo ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo OS 1.4.1 Plus** conserva el firmware de Apple como base y mejora la escucha diaria sin cambiar el aspecto ni el tacto del iPod.
+El último firmware de Apple para el iPod mini es un reproductor pulido pero minimalista: no tiene cola en directo ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo OS 1.4.1 Plus** conserva el firmware `1.4.1` de Apple como base y mejora la escucha diaria con `40` mejoras y `5` idiomas de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`) sin cambiar el aspecto ni el tacto del iPod.
+
+**Generaciones compatibles (`A1051`)**
+
+Ambas generaciones comparten la referencia **`A1051`** en la carcasa trasera:
+
+- **iPod mini 2.ª generación (`2005`, `PP5022`, `7.1.4.1`) — Probado en hardware:** `4GB` o `6GB` grabados atrás e iconos de la Click Wheel del color de la carcasa. (Nota: en Mini 2G, `v1.2.0` es funcionalmente idéntica a `v1.1.0` salvo por renombrar `Ajustes → Desplaz.` a `Ajustes → Vel. texto`, por lo que quienes ya usan `v1.1.0` solo necesitan volver a flashear si quieren el nombre actualizado en Ajustes).
+- **iPod mini 1.ª generación (`2004`, `PP5020`, Apple `3.1.4.1` y HP `6.1.4.1`) — `[Experimental / Pruebas comunitarias en hardware]`:** solo de 4 GB sin capacidad grabada atrás e iconos de la Click Wheel en gris. Las `40` funciones y los `5` idiomas están compilados y verificados sin conexión (auditoría estática, emulación y contenedores); agradecemos las pruebas comunitarias en hardware real.
 
 **Filosofía de diseño**
 
 - **Lo familiar, primero.** Los menús, las fuentes, los iconos y la Click Wheel se comportan como siempre. Las novedades aparecen como filas, hojas de acciones y ajustes adicionales, nunca como una interfaz distinta.
 - **Nada se impone.** Cada comportamiento opcional tiene su ajuste, y los valores de fábrica reproducen el comportamiento de Apple siempre que un cambio pudiera sorprenderte (por ejemplo, `Conector` sale de fábrica en `Pausar`, y `Retroceso` y `Avance` en `No`).
-- **Pensado para una biblioteca real de 16 bits y 44,1 kHz.** Las mejoras de audio se han diseñado en torno al convertidor y la etapa de auriculares Wolfson `WM8731L` / `WM8711LG`, y al `PP5022` de PortalPlayer, de doble núcleo a 80 MHz, que lleva tu iPod mini.
-- **Hecho para Mac y Windows.** Pixo OS 1.4.1 Plus funciona exactamente igual en iPod mini (2.ª generación) con formato de Mac (`HFS+`) y con formato de Windows (`FAT32`), incluidos los reproductores actualizados con almacenamiento flash CompactFlash o SD.
+- **Pensado para una biblioteca real de 16 bits y 44,1 kHz.** Las mejoras de audio se han diseñado en torno al convertidor y la etapa de auriculares Wolfson `WM8731L` / `WM8711LG`, y al `PP5022` (2G) / `PP5020` (1G) de PortalPlayer, de doble núcleo a 80 MHz, que lleva tu iPod mini.
+- **Hecho para Mac, Windows y con autodetección segura.** Pixo OS 1.4.1 Plus funciona exactamente igual en iPod mini con formato de Mac (`HFS+`) y de Windows (`FAT32`), incluidos modelos Apple/HP de 1.ª gen. y almacenamiento CompactFlash / SD / iFlash. El parcheador en el navegador, la app de escritorio y el flasheador guiado detectan automáticamente 1.ª vs 2.ª gen. y rechazan parches cruzados.
 
-**Cómo instalarlo.** Consulta la [guía de instalación del README](../README.es.md#cómo-instalar) (parchea el `.ipsw` original de Apple en tu navegador, o usa las apps de parcheo/flasheo).
+**Cómo instalarlo.** Consulta la [guía de instalación del README](../README.es.md#cómo-instalar) (parchea el `.ipsw` original `iPod_7.1.4.1.ipsw`, `iPod_3.1.4.1.ipsw` o HP `iPod_6.1.4.1.ipsw` en tu navegador, o usa las apps de parcheo/flasheo con autodetección).
 
 **Cómo comprobar que está instalado.** Ve a `Ajustes → Acerca de`. La línea de versión muestra **`1.4.1 Plus`**. En esa misma pantalla, la fila `Batería` muestra el porcentaje de batería en directo siempre que la barra superior no lo esté mostrando ya (consulta el apartado [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de)).
 
@@ -81,12 +88,12 @@ El último firmware de Apple para el iPod mini (2.ª generación) es un reproduc
 
 Pixo OS 1.4.1 Plus se apoya en el trabajo de otras personas. A cada cual lo suyo:
 
-- **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)), de **sd-zhang**, con licencia MIT. Es el creador original de los **18 parches de funciones fundamentales** escritos para el iPod de 4.ª generación monocromo (OS 3.1.1), entre ellos la reproducción continua sin pausas, el desplazamiento de letrero, el atajo de mantener MENU, los menús de acciones de Ahora suena y de On-The-Go, el desplazamiento rápido, los encabezados de varios discos, Pomodoro y los accesos directos del reloj, las correcciones de alarma, LCD, temporizador y rueda, y la pantalla de límite de volumen. Este proyecto los portó a la arquitectura del iPod mini (2.ª generación, OS 1.4.1), a su geometría de pantalla de 138 × 110 y a su hardware Wolfson / PP5022.
+- **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)), de **sd-zhang**, con licencia MIT. Es el creador original de los **18 parches de funciones fundamentales** escritos para el iPod de 4.ª generación monocromo (OS 3.1.1), entre ellos la reproducción continua sin pausas, el desplazamiento de letrero, el atajo de mantener MENU, los menús de acciones de Ahora suena y de On-The-Go, el desplazamiento rápido, los encabezados de varios discos, Pomodoro y los accesos directos del reloj, las correcciones de alarma, LCD, temporizador y rueda, y la pantalla de límite de volumen. Este proyecto los portó a la arquitectura del iPod mini (OS 1.4.1, tanto `PP5022` 2G como `PP5020` 1G), a su geometría de pantalla de 138 × 110 y a su hardware Wolfson.
 - **miniwithAlbumV2-2G**, modificación comunitaria de la disposición de pantalla. Fue la inspiración para la geometría de tres líneas de Ahora suena (título, artista y álbum) (`album_view`), reimplementada desde cero como un módulo de recursos estructurado.
-- **Aportaciones originales de Pixo OS 1.4.1 Plus para el Mini 2G.** Los 21 módulos nuevos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen, y el compilador universal de firmware para Mac (`HFS+`) y Windows (`FAT32`).
+- **Aportaciones originales de Pixo OS 1.4.1 Plus.** Los 21 módulos nuevos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen, y el compilador universal de firmware para ambas generaciones.
 
 > [!NOTE]
-> Este manual describe el iPod mini (2.ª generación). Los nombres de menús y valores se citan tal y como aparecen en la pantalla del iPod con el idioma `Español` seleccionado.
+> Este manual cubre tanto el iPod mini de 2.ª generación como el de 1.ª generación (`[Experimental]`). Los nombres de menús y valores se citan tal y como aparecen en la pantalla del iPod con el idioma `Español` seleccionado.
 
 ### 1.2 Click Wheel y gestos de pulsación prolongada
 
@@ -123,9 +130,9 @@ Sin esta función, un título largo en una fila resaltada se corta en el borde d
 - Funciona en la fila resaltada de las listas de la biblioteca (canciones, artistas, álbumes, géneros, autores y listas similares), en las hojas de acciones y en `Cola actual`.
 - El texto se detiene un instante al principio, avanza hasta el final, se detiene de nuevo y vuelve a empezar. Si mueves el resaltado a otra fila, el desplazamiento se detiene al instante.
 - Las filas que ya caben en la pantalla nunca se desplazan.
-- La pantalla Ahora suena conserva el ritmo propio de desplazamiento de Apple al margen de `Desplaz.`.
+- La pantalla Ahora suena conserva el ritmo propio de desplazamiento de Apple al margen de `Vel. texto`.
 
-**Ajuste:** `Ajustes → Desplaz.` — pulsa el botón central para alternar entre cinco velocidades de desplazamiento:
+**Ajuste:** `Ajustes → Vel. texto` — pulsa el botón central para alternar entre cinco velocidades de desplazamiento horizontal del texto en los menús:
 
 | Valor | Comportamiento |
 | --- | --- |
@@ -380,7 +387,7 @@ La pantalla de destino se titula `Canciones álbum` (para un álbum) o `Álbumes
 
 ### 5.1 Ecualizador de shelving y protección contra saturación
 
-El menú `Ajustes → EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo OS 1.4.1 Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `Ajustes → EQ` por filtros de shelving de alta precisión que se ejecutan en el coprocesador de audio dedicado `PP5022`.
+El menú `Ajustes → EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo OS 1.4.1 Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `Ajustes → EQ` por filtros de shelving de alta precisión que se ejecutan en el coprocesador de audio dedicado `PP5022` (2G) / `PP5020` (1G).
 
 **Navegación:** `Ajustes → EQ`
 
@@ -451,7 +458,7 @@ El límite de volumen de Apple (cuando existe) es un tope regional fijo. `Ajuste
 
 ### 5.4 Modo del conector de auriculares
 
-El iPod de Apple se pausa en el instante en que desconectas los auriculares y nunca se reanuda solo. `Ajustes → Conector` te permite elegir qué ocurre.
+El iPod de Apple se pausa en el instante en que desconectas los auriculares y nunca se reanuda solo (y en el **iPod mini 1.ª gen.**, el firmware `1.4.1` original de Apple desactivaba por completo la pausa automática al desconectar, aunque el hardware de detección esté presente). `Ajustes → Conector` desbloquea el comportamiento completo (`Pausar` / `Reanudar` / `No`) en **ambas** generaciones del iPod mini.
 
 **Navegación:** `Ajustes → Conector` — pulsa el botón central para alternar.
 
@@ -464,14 +471,15 @@ El iPod de Apple se pausa en el instante en que desconectas los auriculares y nu
 - **`Reanudar` nunca anula una pausa manual.** Si pausaste la canción tú antes de desconectar, volver a conectar la deja en pausa.
 - La reanudación única se cancela cuando los auriculares vuelven a estar conectados, de modo que nunca se dispara en un momento inesperado.
 - `Pausar` y `No` nunca reanudan automáticamente.
-- **Antirrebote ágil y estado autorreparable:** al desconectar se aplica un antirrebote rápido de `60 ms` para pausar, mientras que al volver a conectar espera `280 ms` para estabilizarse frente a contactos desgastados del conector. Si estás desplazándote por la canción con el rombo cuando desconectas los auriculares, esa posición se confirma limpiamente antes de pausar, y una reconciliación en segundo plano mantiene el estado del GPIO sincronizado tras flancos perdidos o ciclos de reposo y despertar.
+- **Antirrebote ágil y estado autorreparable:** al desconectar se aplica un antirrebote rápido de `60 ms` para pausar, mientras que al volver a conectar espera `280 ms` para estabilizarse frente a contactos desgastados del conector. Si estás desplazándote por la canción con el rombo cuando desconectas los auriculares, esa posición se confirma limpiamente antes de pausar, y una reconciliación en segundo plano mantiene el estado de `GPIO A7` sincronizado tras flancos perdidos o ciclos de reposo y despertar.
+- **Desbloqueo en iPod mini 1.ª gen.:** como el Mini 1G comparte exactamente el mismo hardware de detección de auriculares activa en alto en `GPIO A7`, `Conector` (`Pausar`, `Reanudar`, `No`) lleva también la pausa y reanudación automáticas a la 1.ª generación (`[Experimental]`).
 
 ### 5.5 Compatibilidad con adaptadores Bluetooth de 30 patillas [Experimental]
 
 > [!WARNING]
 > **Aviso `[Experimental]`:** esta función **todavía no se ha probado en hardware físico de dongle Bluetooth**; agradecemos los comentarios y reportes de errores mediante GitHub Issues.
 
-El firmware de Apple solo alimenta el Pin 18 del conector dock de 30 patillas cuando un accesorio reconocido completa un protocolo de identificación, y nunca permite que la Click Wheel ajuste el volumen de la salida de línea de 30 patillas. `Ajustes → Adaptador BT` añade ambos controles para transmisores Bluetooth de 30 patillas sin batería.
+El firmware de Apple solo alimenta el Pin 18 del conector dock de 30 patillas cuando un accesorio reconocido completa un protocolo de identificación, y nunca permite que la Click Wheel ajuste el volumen de la salida de línea de 30 patillas. `Ajustes → Adaptador BT` añade ambos controles tanto en Mini 1G como en Mini 2G (`PCF50606` `D2REGC1` Pin 18 `3,3 V`) para transmisores Bluetooth de 30 patillas sin batería.
 
 **Navegación:** `Ajustes → Adaptador BT`. La fila de la lista de Ajustes muestra un resumen en directo: `No`, `3.3V` (solo Pin 18), `Vol` (solo Vol. rueda) o `Sí` (ambos activados).
 
@@ -671,7 +679,7 @@ El icono de batería de Apple solo muestra un nivel de llenado. Pixo OS 1.4.1 Pl
 - **Con batería:** `XX%` acompañado de un mini icono de batería de estilo Pixo. El porcentaje nunca sube de golpe cuando disminuye la carga de la luz de fondo o del disco.
 - **Cargando (`1%–99%`):** `XX%` acompañado de un rayo tanto con cargador de pared USB como por USB del ordenador o FireWire; se mantiene en `99%` durante el remate final.
 - **Carga completa (`100%`):** `100%` acompañado de un icono clásico de enchufe de dos clavijas en el instante exacto en que termina la carga.
-- **Resolución real del 1 %:** el iPod interpola con suavidad la tensión en directo a lo largo de la curva de descarga de ion de litio calibrada por Apple para el iPod mini, con suavizado EMA y omisión de lecturas durante el arranque del disco duro.
+- **Resolución real del 1 %:** el iPod interpola con suavidad la tensión en directo a lo largo de la curva de descarga de ion de litio calibrada por Apple para cada generación de iPod mini (1.ª o 2.ª gen.), con suavizado EMA, detección por FireWire y USB, y omisión de lecturas durante el arranque del disco duro.
 
 > [!NOTE]
 > **¿Por qué puede quedarse en `99%` con un `[Rayo]`?** Muchos cargadores de pared USB de 5 V modernos no se enumeran con el iPod, por lo que el cargador `LTC4055` del Mini 2G se mantiene en modo de bajo consumo de `100 mA` (`HPWR` bajo) con un temporizador de finalización proporcionalmente más lento. `99%` + `[Rayo]` significa entonces que la celda ya alcanzó los `4,20 V` de tensión de flotación y espera a que el temporizador `/CHRG` termine la carga. Los puertos USB de ordenador enumerados, los cargadores FireWire de `12 V` y los adaptadores USB-A con `D+/D-` polarizados al estilo Apple activan el modo de alta potencia y pasan limpiamente a `100%` + `[Enchufe]`.
@@ -687,7 +695,7 @@ El icono de batería de Apple solo muestra un nivel de llenado. Pixo OS 1.4.1 Pl
 
 **Navegación:** `Ajustes → Reset All Settings` y después `Reset` (o `Cancel`). Este menú de Apple no tiene traducción en el firmware, por lo que aparece en inglés.
 
-- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Álbumes art.` vuelve a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Desplaz.` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`) y `% batería` a `No`.
+- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Álbumes art.` vuelve a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`) y `% batería` a `No`.
 - **`Límite de volumen` se conserva a propósito.** Tu techo de protección auditiva nunca se levanta con un restablecimiento.
 - Tu música, tus listas de reproducción, tus contadores de reproducciones y tus marcadores nunca se tocan.
 - `Restaurar menú` es independiente: solo restablece la distribución del menú principal (con las opciones `Cancelar` y `Restaurar`).
@@ -730,7 +738,7 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 7 | `Temporiz. luz` | `Desactivada`, `2 segundos`, `5 segundos`, `10 segundos`, `20 segundos`, `Siempre activada` | Ajuste de Apple | — |
 | 8 | `Luz de alarma` | `Sí`, `No` | `Sí` | [7.4](#74-mejoras-de-la-alarma-y-fiabilidad-del-despertar-del-reposo-profundo) |
 | 9 | `Ahora suena` | `3 lín.`, `2 lín.` | `3 lín.` | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) |
-| 10 | `Desplaz.` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
+| 10 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
 | 11 | `Audiolibros` | `Lenta`, `Normal`, `Rápida` | `Normal` | [6.3](#63-menús-de-acciones-para-contenido-hablado) |
 | 12 | `Salto podcast` | `Retroceso` y `Avance`: `No`, `10s`, `15s`, `30s`, `60s` | `No` / `No` | [6.5](#65-protección-de-salto) |
 | 13 | `EQ` | `Graves`, `Agudos`, `Modo`, `Frec. agudos`, `Restablecer (0 dB)` | `Desactivado` (plano) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) |
@@ -755,7 +763,7 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 40 indi
 | ---: | --- | --- | --- | --- |
 | 1 | `album_view` | Mod comunitario (miniwithAlbumV2-2G) | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) | Título, artista y álbum en tres líneas en Ahora suena con selector en directo `Ajustes → Ahora suena` (`3 lín.` / `2 lín.`) |
 | 2 | `gapless` | Portado de ipod-enhanced (4G) | [2.2](#22-reproducción-continua-sin-pausas) | Reproducción sin pausas con precisión de muestra para ALAC, AAC y MP3 con etiqueta LAME |
-| 3 | `menu_scroll` | Portado de ipod-enhanced (4G) | [1.3](#13-desplazamiento-horizontal-automático-del-texto) | Desplazamiento de letrero en 5 velocidades (`Normal` / `Lento` / `Rápido` / `Rápido+` / `No`) en las filas resaltadas que no caben desde `Ajustes → Desplaz.` |
+| 3 | `menu_scroll` | Portado de ipod-enhanced (4G) | [1.3](#13-desplazamiento-horizontal-automático-del-texto) | Desplazamiento horizontal en 5 velocidades (`Normal` / `Lento` / `Rápido` / `Rápido+` / `No`) en las filas resaltadas que no caben en menús desde `Ajustes → Vel. texto` |
 | 4 | `artists_comp` | Portado de ipod-enhanced (4G) | [4.3](#43-menú-artistas-limpio-filtrado-de-recopilaciones) | Oculta de la lista de artistas a quienes solo aparecen en recopilaciones |
 | 5 | `hold_menu` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada) | Mantener MENU salta al instante al menú principal (y alterna la luz de fondo si ya estás en él) |
 | 6 | `volume_limit` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [5.3](#53-límite-de-volumen-por-hardware) | Techo de volumen por hardware persistente, aplicado después de Ajuste volumen |

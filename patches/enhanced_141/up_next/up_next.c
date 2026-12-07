@@ -2,6 +2,7 @@
  * Zero .data, 20-byte .bss (g_up_next), zero memcpy/memset/div/libgcc/BLX/Thumb.
  */
 
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -31,30 +32,30 @@ typedef signed int i32;
 #define UN_SEL_CLAMP           0xFFFFFFFEu
 #define UN_TITLE_MAX_CHARS     120u
 
-#define APP_SINGLETON_PTR      0x10419D18u
-#define FW_EXIT_SCRUB          CALL(0x0002DDB8u, void (*)(u8 *))
-#define FW_REMOVE_ITEM         CALL(0x0004F610u, int (*)(u8 *))
-#define FW_INVALIDATE_SLOT     CALL(0x00051AB8u, void (*)(u8 *, u32))
-#define FW_DYNAMIC_CAST        CALL(0x0005B224u, u8 *(*)(u8 *, u32))
-#define FW_LOAD_BMAP           CALL(0x000671F0u, u32 (*)(u8 *, u32))
-#define FW_PLAYBACK_STATE      CALL(0x00069038u, u32 (*)(u8 *))
-#define FW_GET_VIEW_MGR        CALL(0x0006966Cu, u8 *(*)(void))
-#define FW_ITEM_AT             CALL(0x0006B6C0u, u8 *(*)(u8 *, u32, u32, u32))
-#define FW_ITEM_INDEX          CALL(0x0006EC8Cu, i32 (*)(u8 *, u32, u32))
-#define FW_GET_STR_BY_ID       CALL(0x000731C0u, int (*)(u8 *, u32, u16 *))
-#define FW_LIST_INVALIDATE     CALL(0x0008C2DCu, void (*)(u8 *))
-#define FW_LIST_GET_SELECTED   CALL(0x00092018u, i32 (*)(u8 *))
-#define FW_LINK_ITEM           CALL(0x00092730u, int (*)(u8 *, u32 *, u32))
-#define FW_DB_LOCK             CALL(0x00093A78u, void (*)(u8 *))
-#define FW_PLAY_ITEM           CALL(0x000A2EC0u, int (*)(u8 *, u8 *, u32))
-#define FW_PLAYLIST_CHANGED    CALL(0x000A4768u, void (*)(u8 *))
-#define FW_LIST_REVEAL_TOP     CALL(0x000A5804u, void (*)(u8 *, i32))
-#define FW_UTF16_TO_SCRATCH    CALL(0x000C4E74u, void (*)(u8 *, const u16 *))
-#define FW_BUILD_SHUFFLE       CALL(0x000C996Cu, int (*)(u8 *, u8 *, u32))
-#define FW_LIST_SELECT_NOTIFY  CALL(0x000C9FB0u, void (*)(u8 *, i32, i32))
-#define FW_UNLINK_ITEM         CALL(0x000D7F60u, int (*)(u8 *, u32))
-#define FW_DB_UNLOCK           CALL(0x000D8170u, void (*)(u8 *))
-#define FW_MUSIC_UI_REFRESH    CALL(0x000D9478u, void (*)(u8 *))
+#define APP_SINGLETON_PTR      FW_A_10419D18
+#define FW_EXIT_SCRUB          CALL(FW_A_0002DDB8, void (*)(u8 *))
+#define FW_REMOVE_ITEM         CALL(FW_A_0004F610, int (*)(u8 *))
+#define FW_INVALIDATE_SLOT     CALL(FW_A_00051AB8, void (*)(u8 *, u32))
+#define FW_DYNAMIC_CAST        CALL(FW_A_0005B224, u8 *(*)(u8 *, u32))
+#define FW_LOAD_BMAP           CALL(FW_A_000671F0, u32 (*)(u8 *, u32))
+#define FW_PLAYBACK_STATE      CALL(FW_A_00069038, u32 (*)(u8 *))
+#define FW_GET_VIEW_MGR        CALL(FW_A_0006966C, u8 *(*)(void))
+#define FW_ITEM_AT             CALL(FW_A_0006B6C0, u8 *(*)(u8 *, u32, u32, u32))
+#define FW_ITEM_INDEX          CALL(FW_A_0006EC8C, i32 (*)(u8 *, u32, u32))
+#define FW_GET_STR_BY_ID       CALL(FW_A_000731C0, int (*)(u8 *, u32, u16 *))
+#define FW_LIST_INVALIDATE     CALL(FW_A_0008C2DC, void (*)(u8 *))
+#define FW_LIST_GET_SELECTED   CALL(FW_A_00092018, i32 (*)(u8 *))
+#define FW_LINK_ITEM           CALL(FW_A_00092730, int (*)(u8 *, u32 *, u32))
+#define FW_DB_LOCK             CALL(FW_A_00093A78, void (*)(u8 *))
+#define FW_PLAY_ITEM           CALL(FW_A_000A2EC0, int (*)(u8 *, u8 *, u32))
+#define FW_PLAYLIST_CHANGED    CALL(FW_A_000A4768, void (*)(u8 *))
+#define FW_LIST_REVEAL_TOP     CALL(FW_A_000A5804, void (*)(u8 *, i32))
+#define FW_UTF16_TO_SCRATCH    CALL(FW_A_000C4E74, void (*)(u8 *, const u16 *))
+#define FW_BUILD_SHUFFLE       CALL(FW_A_000C996C, int (*)(u8 *, u8 *, u32))
+#define FW_LIST_SELECT_NOTIFY  CALL(FW_A_000C9FB0, void (*)(u8 *, i32, i32))
+#define FW_UNLINK_ITEM         CALL(FW_A_000D7F60, int (*)(u8 *, u32))
+#define FW_DB_UNLOCK           CALL(FW_A_000D8170, void (*)(u8 *))
+#define FW_MUSIC_UI_REFRESH    CALL(FW_A_000D9478, void (*)(u8 *))
 
 extern u8 *play_next_detach_otg_queue(u8 *query, u8 *audio, u8 *otg, u8 *cur_item, u8 **out_cur);
 

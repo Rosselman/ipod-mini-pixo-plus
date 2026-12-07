@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -20,20 +21,20 @@ pomo_background_hook:
     push {r0-r3, r12, lr}
     bl pomo_background
     pop {r0-r3, r12, lr}
-    ldr pc, =0x150458
+    ldr pc, =FW_A_00150458
 .size pomo_background_hook, .-pomo_background_hook
 
 .global pomo_original_set_clock
 .type pomo_original_set_clock, %function
 pomo_original_set_clock:
     push {r4, r5, lr}
-    ldr pc, =0x0C61E8
+    ldr pc, =FW_A_000C61E8
 .size pomo_original_set_clock, .-pomo_original_set_clock
 
 .global pomo_original_set_zone
 .type pomo_original_set_zone, %function
 pomo_original_set_zone:
     push {r1-r7, lr}
-    ldr pc, =0x0DA850
+    ldr pc, =FW_A_000DA850
 .size pomo_original_set_zone, .-pomo_original_set_zone
 .ltorg

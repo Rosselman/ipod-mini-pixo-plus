@@ -1,8 +1,9 @@
 /* Mini 2G 1.4.1 (0x0511b4): preserve Apple's ascending cleanup order and
  * ownership releases, skipping only empty ordinary sort-cache slots.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned int u32;
-#define INVALIDATE ((u32 (*)(volatile u32 *, u32))0x00051ab8)
+#define INVALIDATE ((u32 (*)(volatile u32 *, u32))FW_A_00051AB8)
 
 static inline void ordinary(volatile u32 *queue, u32 first, u32 end)
 {

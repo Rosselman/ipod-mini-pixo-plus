@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -24,14 +25,14 @@ alarm_get_hook:
     addne r11, r11, #1
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x0709DC
-    ldr pc, =0x070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Lunknown_get:
     mov r0, #0
-    ldr pc, =0x070A34
+    ldr pc, =FW_A_00070A34
 .size alarm_get_hook, .-alarm_get_hook
 .ltorg
 
@@ -49,9 +50,9 @@ alarm_set_hook:
     bl alarm_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x0C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Lunknown_set:
     mov r8, #0
-    ldr pc, =0x0C5EAC
+    ldr pc, =FW_A_000C5EAC
 .size alarm_set_hook, .-alarm_set_hook
 .ltorg

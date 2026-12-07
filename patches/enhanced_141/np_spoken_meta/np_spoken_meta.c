@@ -2,6 +2,7 @@
  * for iPod Mini 2G (Pixo OS 1.4.1).
  */
 
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -57,7 +58,7 @@ static const char *const k_mon_fallback[12] = {
 };
 
 static const char *np_get_str(u32 res_id, const char *fallback) {
-    const char *s = CALL(0x0006F6A0, const char *(*)(u32, u32))(TAG_STR, res_id);
+    const char *s = CALL(FW_A_0006F6A0, const char *(*)(u32, u32))(TAG_STR, res_id);
     return (s && s[0]) ? s : fallback;
 }
 
@@ -252,18 +253,18 @@ static void np_resolve_chapter(u8 *ui, u8 *query, u8 *track, struct np_chap_stat
     st->title_ts_ms = 0u;
     st->chap_obj = chap_obj;
 
-    pos_ms = CALL(0x00075DD4, u32 (*)(u8 *))(ui);
+    pos_ms = CALL(FW_A_00075DD4, u32 (*)(u8 *))(ui);
 
     if (chap_obj) {
-        n = CALL(0x0003D124, u32 (*)(u8 *))(chap_obj);
+        n = CALL(FW_A_0003D124, u32 (*)(u8 *))(chap_obj);
         if (n == 0u)
             return;
         best_k = 1u;
-        best_ts = CALL(0x0003D0E0, u32 (*)(u8 *, u32))(chap_obj, 1u);
+        best_ts = CALL(FW_A_0003D0E0, u32 (*)(u8 *, u32))(chap_obj, 1u);
         lo = 0u;
         hi = 0xFFFFFFFFu;
         for (k = 2u; k <= n; k++) {
-            u32 ts = CALL(0x0003D0E0, u32 (*)(u8 *, u32))(chap_obj, k);
+            u32 ts = CALL(FW_A_0003D0E0, u32 (*)(u8 *, u32))(chap_obj, k);
             if (ts <= pos_ms) {
                 best_k = k;
                 best_ts = ts;
@@ -283,7 +284,7 @@ static void np_resolve_chapter(u8 *ui, u8 *query, u8 *track, struct np_chap_stat
 
     if (!query)
         return;
-    n = CALL(0x00069254, u32 (*)(u8 *))(query);
+    n = CALL(FW_A_00069254, u32 (*)(u8 *))(query);
     if (n <= 1u)
         return;
     n -= 1u;
@@ -293,7 +294,7 @@ static void np_resolve_chapter(u8 *ui, u8 *query, u8 *track, struct np_chap_stat
     lo = 0u;
     hi = 0xFFFFFFFFu;
     for (k = 2u; k <= n; k++) {
-        u32 ts = CALL(0x000691CC, u32 (*)(u8 *, u32))(query, k - 1u);
+        u32 ts = CALL(FW_A_000691CC, u32 (*)(u8 *, u32))(query, k - 1u);
         if (ts <= pos_ms) {
             best_k = k;
             lo = ts;
@@ -351,8 +352,8 @@ u32 np_meta_fill_counter(u8 *ui, char *out) {
             return 1u;
         }
         if (query) {
-            u32 ptot = CALL(0x0006E674, u32 (*)(u8 *))(query);
-            u32 pidx = CALL(0x000690D8, u32 (*)(u8 *))(query) + 1u;
+            u32 ptot = CALL(FW_A_0006E674, u32 (*)(u8 *))(query);
+            u32 pidx = CALL(FW_A_000690D8, u32 (*)(u8 *))(query) + 1u;
             if (ptot > 1u && pidx >= 1u && pidx <= ptot) {
                 if (ptot < 100u)
                     np_format_pair(STR_PART_OF, "Part %u of %u", pidx, ptot, out, 64u);
@@ -379,14 +380,14 @@ u32 np_meta_fill_line2(u8 *ui, char *out) {
 
     if (kind == KIND_PODCAST) {
         if (!np_u16_empty(album)) {
-            CALL(0x000C4E74, void (*)(u8 *, const u16 *))(ui, album);
+            CALL(FW_A_000C4E74, void (*)(u8 *, const u16 *))(ui, album);
             return 1u;
         }
         return 0u;
     }
 
     if (np_u16_empty(artist) && !np_u16_empty(album) && !np_u16_eq_ci(album, title)) {
-        CALL(0x000C4E74, void (*)(u8 *, const u16 *))(ui, album);
+        CALL(FW_A_000C4E74, void (*)(u8 *, const u16 *))(ui, album);
         return 1u;
     }
     return 0u;
@@ -413,7 +414,7 @@ u32 np_meta_fill_line3(u8 *ui, char *out) {
         if (ts != 0u && np_format_hfs_date(ts, out, 64u) != 0u)
             return 1u;
         if (!np_u16_empty(album) && !np_u16_empty(artist) && !np_u16_eq_ci(artist, album)) {
-            CALL(0x000C4E74, void (*)(u8 *, const u16 *))(ui, artist);
+            CALL(FW_A_000C4E74, void (*)(u8 *, const u16 *))(ui, artist);
             return 1u;
         }
         if (year >= 1900u && year <= 2099u) {
@@ -433,13 +434,13 @@ u32 np_meta_fill_line3(u8 *ui, char *out) {
             if (st.chap_obj) {
                 u16 u16_buf[256];
                 u16_buf[0] = 0u;
-                if (CALL(0x0003CC40, int (*)(u8 *, u32, u32, u32, u32, u16 *))(
+                if (CALL(FW_A_0003CC40, int (*)(u8 *, u32, u32, u32, u32, u16 *))(
                         st.chap_obj, st.title_ts_ms, TAG_NAME, 0u, 0x200u, u16_buf) == 0 &&
                     u16_buf[0] > 0u) {
                     if (st.chap_count > 1u || !np_u16_eq_ci(u16_buf, title)) {
                         if (u16_buf[0] > 120u)
                             u16_buf[0] = 120u;
-                        CALL(0x000C4E74, void (*)(u8 *, const u16 *))(ui, u16_buf);
+                        CALL(FW_A_000C4E74, void (*)(u8 *, const u16 *))(ui, u16_buf);
                         return 1u;
                     }
                 }
@@ -483,13 +484,13 @@ void np_meta_on_refresh(u8 *ui) {
     }
 
     tkey = np_track_key(ui, track);
-    pos_ms = CALL(0x00075DD4, u32 (*)(u8 *))(ui);
+    pos_ms = CALL(FW_A_00075DD4, u32 (*)(u8 *))(ui);
 
     if (g_np_meta.track_key == tkey &&
         pos_ms >= g_np_meta.cur_start_ms &&
         pos_ms < g_np_meta.next_start_ms) {
         if (g_np_meta.chap_idx != 0u || np_get_chap_obj(ui, track) != (u8 *)0 || !query ||
-            CALL(0x00069254, u32 (*)(u8 *))(query) <= 1u)
+            CALL(FW_A_00069254, u32 (*)(u8 *))(query) <= 1u)
             return;
     }
 

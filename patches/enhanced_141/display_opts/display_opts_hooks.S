@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -28,7 +29,7 @@ np_layout_reload_hook:
     mov     r4, r0
     adr     lr, .Lnp_reload_done
     push    {r4, lr}
-    ldr     pc, =0x000DC3D8
+    ldr     pc, =FW_A_000DC3D8
 .Lnp_reload_done:
     mov     r0, r4
     bl      display_opts_on_view_ready
@@ -56,10 +57,10 @@ menu_scroll_draw_hook:
     ldr     r1, =1250
     cmp     r12, r1
     pop     {r1}
-    ldreq   pc, =0x00059798
+    ldreq   pc, =FW_A_00059798
 .Lms_draw_normal:
     push    {r4, r5, r6, r7, r8, r9, lr}
-    ldr     pc, =0x00059490
+    ldr     pc, =FW_A_00059490
     .ltorg
     .size menu_scroll_draw_hook, .-menu_scroll_draw_hook
 
@@ -74,11 +75,11 @@ menu_scroll_sched_hook:
     ldr     r0, =1250
     cmp     r12, r0
     movne   r0, r5
-    ldrne   pc, =0x000CB918
+    ldrne   pc, =FW_A_000CB918
     mov     r0, r4
     mov     r1, r5
     bl      display_opts_sched_menu
-    ldr     pc, =0x000CB96C
+    ldr     pc, =FW_A_000CB96C
     .ltorg
     .size menu_scroll_sched_hook, .-menu_scroll_sched_hook
 #endif
@@ -159,11 +160,11 @@ display_opts_settings_get_hook:
     pop     {r0-r3, r12, lr}
     ldr     r12, =0x70724944
     cmp     r1, r12
-    ldreq   pc, =0x00070440
+    ldreq   pc, =FW_A_00070440
     ldr     r12, =0x53747220
     cmp     r1, r12
-    ldreq   pc, =0x000709DC
-    ldr     pc, =0x00070A28
+    ldreq   pc, =FW_A_000709DC
+    ldr     pc, =FW_A_00070A28
 .Ldo_sget_next:
 #if defined(DISPLAY_OPTS_NEXT_BT_ACC)
     b       bt_acc_settings_get_hook
@@ -185,7 +186,7 @@ display_opts_settings_get_hook:
     b       alarm_get_hook
 #else
     mov     r0, #0
-    ldr     pc, =0x00070A34
+    ldr     pc, =FW_A_00070A34
 #endif
     .ltorg
     .size display_opts_settings_get_hook, .-display_opts_settings_get_hook
@@ -219,7 +220,7 @@ display_opts_settings_set_hook:
     bl      display_opts_set
     mov     r8, r0
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x000C5EAC
+    ldr     pc, =FW_A_000C5EAC
 .Ldo_sset_next:
 #if defined(DISPLAY_OPTS_NEXT_BT_ACC)
     b       bt_acc_settings_set_hook
@@ -241,7 +242,7 @@ display_opts_settings_set_hook:
     b       alarm_set_hook
 #else
     mov     r8, #0
-    ldr     pc, =0x000C5EAC
+    ldr     pc, =FW_A_000C5EAC
 #endif
     .ltorg
     .size display_opts_settings_set_hook, .-display_opts_settings_set_hook

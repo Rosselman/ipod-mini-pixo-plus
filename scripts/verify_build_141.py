@@ -4149,14 +4149,14 @@ def audit_resources(
             do_combos.extend((("Now Playing+3 Lines", "Now Playing", "3 Lines"), ("Now Playing+2 Lines", "Now Playing", "2 Lines")))
         if "menu_scroll" in features:
             exp_do_main.update({
-                0x61BF: b"Menu Scroll\x00",
+                0x61BF: b"Text Speed\x00",
                 0x61C1: b"Normal\x00",
                 0x61C2: b"Slow\x00",
                 0x618E: b"Fast\x00",
                 0x618F: b"Faster\x00",
             })
             for v in ("Normal", "Slow", "Fast", "Faster", "Off"):
-                do_combos.append((f"Menu Scroll+{v}", "Menu Scroll", v))
+                do_combos.append((f"Text Speed+{v}", "Text Speed", v))
         for sid, exp_b in exp_do_main.items():
             soff, ssz = strs.get(sid, (0, 0))
             if ssz == 0 or enhanced_osos[soff : soff + ssz] != exp_b:
@@ -4543,7 +4543,7 @@ def audit_i18n_resources(
                 if width + 6 + ms_val_max > 114:
                     ok = loc_ok = False
                     details.append(
-                        f"FAIL: Locale {code} Menu Scroll Str 0x61BF ({text!r}) width {width}+6+{ms_val_max} > 114 px"
+                        f"FAIL: Locale {code} Text Speed Str 0x61BF ({text!r}) width {width}+6+{ms_val_max} > 114 px"
                     )
             if sid == 0x61D4:
                 jr_val_max = max(f10.measure(_loc_str(vid))[0] for vid in (0x61D5, 0x61D6, 0x27A2))
@@ -25222,7 +25222,7 @@ def write_report(
         "- **Phase 21B `iem_audio` (`Settings -> Audio Output`: Real `WM8711LG` `R2`/`R3` + `PP5022` COP Q15/Mono Stage, `prefs[0xB3A..0xB3B]`, `0` B `.data`, `28` B `.bss`):** Unlocks `-73.0..+6.0 dB` `WM8711LG` (`0x14503D54`) headphone PGA + independent `R2 | 0x080`/`R3 | 0x080` Balance (`R2 | 0x180` when equal), hybrid `0.5 dB` `-79.0..+2.0 dB` IEM curve (`iem_udiv` zero `0x14DCC` ABI risk), BIBO non-clipping COP `(L+R)>>1` Mono Mix & Q15 scaling (`0x151424` across all `MMAP1`/`MMAP2`/`IRAM` buffers, `gapless` `0x151364`/`0x12A4C0`/`0x151468` untouched), debounced jack Dock Line-Out unity auto-bypass (`0x14FD78`/`0x14FDC0`), lock-free single-writer uncached `.bss`, `0x6182..0x618B` (`esES` + `MAIN`), and 256-way `Settings` head chaining.",
         "- **Phase 24B `hold_menu` Main Menu Backlight Fix & Feature #39 `playlist_actions` (`Music -> Playlists` Hold-Center Options):** Restores `Dev(0x8B8)::sel_CB` backlight toggle on Main Menu (`App(0x8A9)::sel_7F(sym(1734)) != 0`) while keeping `withAnimationsDisabled(goHome)` everywhere else (`+0` B `.text`/`.rodata`/`.bss`), and adds non-mutating Playlist Hold-Center `Options` (`View 0x619B..0x619C`, `Menu 0x619B`, `Atom 1909` + `pa_otg_pl_screen`, `0` new `Str ` IDs, `+0` B `.bss`, live `0x0DAB64` Smart Playlist evaluation before `FW_DB_LOCK`, folder leaf flattening, `queue_is_aliased_playlist` detach, Shuffle `+M` order, conditional `gapless` invalidation, and `1,000`-track OTG cap).",
         "- **Phase 26B `bt_accessory` (`Settings -> BT Adapter`, `prefs[0xB39]`, `8`/`12` B `.bss`):** Adds 30-pin Pin 18 `3.3V` (`PCF50606` `D2REGC1 = 0xF8` full active ON via `0x1054D8` with stock probe-timeout override & dual-path deep-sleep `0 uA` protection at `0x0CA444` + `0x0CA2B4` and `0x0CC330` wake restore) plus Click Wheel Digital Line-Out Volume (`0x146440` + COP `0x151424` Q15/zero-mute scaling isolated strictly to 3.5mm unplugged, Standard & `iem_audio` IEM Curve, Sound Check `<= 0.0 dBFS` clamp, `volume_limit` ceiling, `hw_tone` coefficient folding + Instant Zero Mute & post-Adaptive scaling, `g_bt_flags[3]` CPU/COP `raw_vol` coherency, `View 0x61B9..0x61BA`, `Menu 0x61B9`, `Str 0x61B9..0x61BD` in `MAIN`+`esES`, and 512-way `Settings` head chaining).",
-        "- **Phase 28B `display_opts` (`Settings -> Now Playing` & `Menu Scroll`, `prefs[0xB22]`, `4` B `.bss`):** Adds live `3 Lines` / `2 Lines` `Now Playing` layout switching via `np_layout_apply` (`0x0492D8`, `0x0DC3D4`, `0x061848`, `0x0C9898`, `0x0C4650`, `BMap 0x2624` pinned at `y=4`, mid-track `v3322` rebind, `ALBUM_VIEW_SPANS` & `View 0x3313` 100% untouched on disk) and 5-speed `Menu Scroll` (`Normal` / `Slow` `4 px` / `Fast` / `Faster` / `Off` static `...` via `0x0CB914` & `0x05948C`, leaving Now Playing `5000 ms` / `4 px` untouched), `prefs[0xB38]` untouched, 5-locale `i18n`, and 1024-way `Settings` head chaining.",
+        "- **Phase 28B `display_opts` (`Settings -> Now Playing` & `Text Speed`, `prefs[0xB22]`, `4` B `.bss`):** Adds live `3 Lines` / `2 Lines` `Now Playing` layout switching via `np_layout_apply` (`0x0492D8`, `0x0DC3D4`, `0x061848`, `0x0C9898`, `0x0C4650`, `BMap 0x2624` pinned at `y=4`, mid-track `v3322` rebind, `ALBUM_VIEW_SPANS` & `View 0x3313` 100% untouched on disk) and 5-speed `Text Speed` (`Normal` / `Slow` `4 px` / `Fast` / `Faster` / `Off` static `...` via `0x0CB914` & `0x05948C`, leaving Now Playing `5000 ms` / `4 px` untouched), `prefs[0xB38]` untouched, 5-locale `i18n`, and 1024-way `Settings` head chaining.",
         f"- **Freestanding ARMv4T Toolchain Purity:** Zero `libgcc` / `__aeabi_*div*` / `SHN_UNDEF` / `BLX` / Thumb symbols; `.data == 0` B; `.bss` (`{sec.get('bss', 0):,}` B) and `resource_tail` (`{res_tail:,}` B) scale cleanly by active feature flags.",
         "",
         "## 2. ELF Layout, Consolidated Resource Tail & Remaining Headroom",

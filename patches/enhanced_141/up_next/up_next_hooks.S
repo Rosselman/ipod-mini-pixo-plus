@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -14,7 +15,7 @@ up_next_get_prop_hook:
     cmp     r2, ip
     beq     up_next_get_prop
     push    {r4, r5, r6, r7, r8, r9, lr}
-    ldr     pc, =0x00070FAC
+    ldr     pc, =FW_A_00070FAC
 .size up_next_get_prop_hook, .-up_next_get_prop_hook
 
 /* Hook 2: MusicUI::get_indexed_property (0x06C350, orig: push {r4, r5, r6, r7, r8, lr}).
@@ -29,7 +30,7 @@ up_next_get_indexed_prop_hook:
     cmp     ip, #1
     bls     up_next_get_indexed_prop
     push    {r4, r5, r6, r7, r8, lr}
-    ldr     pc, =0x0006C354
+    ldr     pc, =FW_A_0006C354
 .size up_next_get_indexed_prop_hook, .-up_next_get_indexed_prop_hook
 
 /* Hook 3: MusicUI::on_track_changed tail (0x0D96CC, orig: mov r0, r4).
@@ -41,6 +42,6 @@ up_next_ui_refresh_hook:
     mov     r0, r4
     bl      up_next_on_track_changed
     mov     r0, r4
-    ldr     pc, =0x000D96D0
+    ldr     pc, =FW_A_000D96D0
 .size up_next_ui_refresh_hook, .-up_next_ui_refresh_hook
 .ltorg

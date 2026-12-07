@@ -1,4 +1,5 @@
 /* Mini 2G 1.4.1 disc divider renderer using Type 0x257A (Espy Sans 9 Bold). */
+#include "../common/fw_addrs.h"
 #include "quick_scroll.h"
 
 void discs_header_draw(void *list, const int *clip, const int *rect, unsigned disc) {
@@ -24,7 +25,7 @@ void discs_header_draw(void *list, const int *clip, const int *rect, unsigned di
 
 #ifdef ENABLE_I18N
     char text[32];
-    const char *prefix = FN(0x06F6A0, const char *(*)(u32, u32))(0x53747220u, 0x6170u);
+    const char *prefix = FN(FW_A_0006F6A0, const char *(*)(u32, u32))(0x53747220u, 0x6170u);
     if (!prefix || !prefix[0]) prefix = "Disc ";
     u32 length = 0;
     while (length < 25u && prefix[length]) {

@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -16,10 +17,10 @@ artists_filter_hook:
     ldr r0, [r6, #0x20]
     ldrb r0, [r0, #0x11]
     tst r0, #2
-    ldrne pc, =0x00048f44
+    ldrne pc, =FW_A_00048F44
 .Lartists_resume:
     add r2, sp, #8
-    ldr pc, =0x00048e3c
+    ldr pc, =FW_A_00048E3C
 .ltorg
 .size artists_filter_hook, .-artists_filter_hook
 
@@ -30,11 +31,11 @@ artists_filter_hook:
 .type artists_all_guard, %function
 artists_all_guard:
     cmp r6, #0
-    ldrne pc, =0x000beb6c
+    ldrne pc, =FW_A_000BEB6C
     ldr r0, [r5, #0x1c]
     ldr r0, [r0, #0xa8c]
     cmp r0, #0
-    ldreq pc, =0x000beb6c
-    ldr pc, =0x000beb34
+    ldreq pc, =FW_A_000BEB6C
+    ldr pc, =FW_A_000BEB34
 .ltorg
 .size artists_all_guard, .-artists_all_guard

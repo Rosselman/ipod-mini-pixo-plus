@@ -11,6 +11,7 @@
  *   [+3] JP_TICKS    - MediaUI only: [1:0]=hw_ticks, [3:2]=ui_ticks, [4]=ui_pol
  * 0B .data, 0B .rodata.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -23,9 +24,9 @@ typedef unsigned int u32;
 #define JR_PLUGIN_DEBOUNCE_MS 280u
 #define JR_RECONCILE_TICKS    2u
 
-#define FW_HP_OBJ_SLOT   0x10419760u
-#define FW_HP_CACHED_VAL 0x10419764u
-#define FW_SENSOR_STATE  0x1041F1BCu
+#define FW_HP_OBJ_SLOT   FW_A_10419760
+#define FW_HP_CACHED_VAL FW_A_10419764
+#define FW_SENSOR_STATE  FW_A_1041F1BC
 
 volatile u32 g_jack_paused;
 
@@ -48,8 +49,8 @@ static u32 jr_get_mode(u8 *ui) {
 static u32 jr_read_live_hp(void) {
     u8 *obj = (u8 *)WORD(FW_HP_OBJ_SLOT, 0u);
     if (obj)
-        return CALL(0x0008D350u, u32 (*)(u8 *))(obj + 4u) ? 1u : 0u;
-    return CALL(0x000D24F4u, u32 (*)(void))() ? 1u : 0u;
+        return CALL(FW_A_0008D350, u32 (*)(u8 *))(obj + 4u) ? 1u : 0u;
+    return CALL(FW_A_000D24F4, u32 (*)(void))() ? 1u : 0u;
 }
 
 /* Mandatory Safeguard 1: Unconditionally re-arm GPIOA_INT_LEV[7] & GPIOA_INT_EN[7]
@@ -61,8 +62,8 @@ static void jr_sync_gpio_obj(u32 cand) {
     if (!obj)
         return;
     BYTE(obj, 6u) = (u8)norm;
-    CALL(0x000C40BCu, void (*)(u8 *, u32))(obj + 4u, norm ? 0u : 1u);
-    CALL(0x000C4084u, void (*)(u8 *, u32))(obj + 4u, 1u);
+    CALL(FW_A_000C40BC, void (*)(u8 *, u32))(obj + 4u, norm ? 0u : 1u);
+    CALL(FW_A_000C4084, void (*)(u8 *, u32))(obj + 4u, 1u);
 }
 
 /* Mandatory Safeguard 2: Single exit path guarantees jr_sync_gpio_obj(cand)
@@ -76,13 +77,13 @@ u32 jack_resume_debounce(void) {
         u32 wait_ms, rc, after;
 
         cand = jr_read_live_hp();
-        if (CALL(0x00106860u, u32 (*)(void))() != 0u)
+        if (CALL(FW_A_00106860, u32 (*)(void))() != 0u)
             break;
         JP_DEBOUNCE = 1u;
         wait_ms = cand ? JR_PLUGIN_DEBOUNCE_MS : JR_UNPLUG_DEBOUNCE_MS;
-        rc = CALL(0x00091C00u, u32 (*)(u32, u32))(0x87u, wait_ms);
+        rc = CALL(FW_A_00091C00, u32 (*)(u32, u32))(0x87u, wait_ms);
         if (rc != 5u) {
-            CALL(0x00091A18u, void (*)(u32))(0x99u);
+            CALL(FW_A_00091A18, void (*)(u32))(0x99u);
             continue;
         }
         after = jr_read_live_hp();
@@ -100,7 +101,7 @@ void jack_resume_post_sensor(u32 hp) {
         BYTE(FW_SENSOR_STATE, 1u) = (u8)(norm ^ 1u);
     }
     JP_PENDING = (u8)(0x80u | norm);
-    CALL(0x00099C64u, void (*)(u32))(12u);
+    CALL(FW_A_00099C64, void (*)(u32))(12u);
 }
 
 void jack_resume_on_jack(u8 *ui, u32 inserted) {
@@ -115,12 +116,12 @@ void jack_resume_on_jack(u8 *ui, u32 inserted) {
     if (norm != 0u) {
         u32 should_resume = (mode == 1u && JP_PAUSED != 0u) ? 1u : 0u;
         JP_PAUSED = 0u;
-        CALL(0x000C1300u, void (*)(u32))(0x33000012u);
-        CALL(0x00094A28u, void (*)(u32))(1u);
-        CALL(0x0005D010u, void (*)(void))();
+        CALL(FW_A_000C1300, void (*)(u32))(0x33000012u);
+        CALL(FW_A_00094A28, void (*)(u32))(1u);
+        CALL(FW_A_0005D010, void (*)(void))();
         if (should_resume && ui &&
-            CALL(0x0008DC64u, u32 (*)(u8 *))(ui) != 0u) {
-            CALL(0x000D2488u, void (*)(u8 *))(ui);
+            CALL(FW_A_0008DC64, u32 (*)(u8 *))(ui) != 0u) {
+            CALL(FW_A_000D2488, void (*)(u8 *))(ui);
         }
         return;
     }
@@ -128,18 +129,22 @@ void jack_resume_on_jack(u8 *ui, u32 inserted) {
     /* Headphone unplugged (norm == 0). */
     if (mode == 2u) {
         JP_PAUSED = 0u;
-    } else if ((CALL(0x001056F4u, u32 (*)(void))() >> 16) != 4u) {
-        if (ui && CALL(0x0008DC80u, u32 (*)(u8 *))(ui) != 0u) {
+#ifdef TARGET_MINI1G
+    } else {
+#else
+    } else if ((CALL(FW_A_001056F4, u32 (*)(void))() >> 16) != 4u) {
+#endif
+        if (ui && CALL(FW_A_0008DC80, u32 (*)(u8 *))(ui) != 0u) {
             if (BYTE(ui, 0x190Au) != 0u) {
-                CALL(0x0002DDB8u, void (*)(u8 *))(ui);
+                CALL(FW_A_0002DDB8, void (*)(u8 *))(ui);
             }
-            CALL(0x000D2488u, void (*)(u8 *))(ui);
-            if (mode == 1u && CALL(0x0008DC64u, u32 (*)(u8 *))(ui) != 0u) {
+            CALL(FW_A_000D2488, void (*)(u8 *))(ui);
+            if (mode == 1u && CALL(FW_A_0008DC64, u32 (*)(u8 *))(ui) != 0u) {
                 JP_PAUSED = 1u;
             }
         }
     }
-    CALL(0x000C1300u, void (*)(u32))(0x33000013u);
+    CALL(FW_A_000C1300, void (*)(u32))(0x33000013u);
 }
 
 void jack_resume_reconcile(u8 *ui) {
@@ -147,9 +152,9 @@ void jack_resume_reconcile(u8 *ui) {
     u32 live_hp, cached_hp;
     u8 ticks, pend;
 
-    CALL(0x0003EAA4u, void (*)(u8 *))(ui);
+    CALL(FW_A_0003EAA4, void (*)(u8 *))(ui);
 
-    if (CALL(0x00106860u, u32 (*)(void))() != 0u || JP_DEBOUNCE != 0u) {
+    if (CALL(FW_A_00106860, u32 (*)(void))() != 0u || JP_DEBOUNCE != 0u) {
         JP_TICKS = 0u;
         return;
     }
@@ -162,13 +167,13 @@ void jack_resume_reconcile(u8 *ui) {
      * Heal persistent live-vs-cached mismatch by re-arming GPIO & kicking 0x87.
      */
     if (obj) {
-        live_hp = CALL(0x0008D350u, u32 (*)(u8 *))(obj + 4u) ? 1u : 0u;
+        live_hp = CALL(FW_A_0008D350, u32 (*)(u8 *))(obj + 4u) ? 1u : 0u;
         if (live_hp != cached_hp) {
             u32 hw_cnt = (u32)(ticks & 0x03u) + 1u;
             if (hw_cnt >= JR_RECONCILE_TICKS) {
                 JP_TICKS = 0u;
                 jr_sync_gpio_obj(live_hp);
-                CALL(0x00091A18u, void (*)(u32))(0x87u);
+                CALL(FW_A_00091A18, void (*)(u32))(0x87u);
             } else {
                 JP_TICKS = (u8)hw_cnt;
             }
@@ -243,7 +248,7 @@ u32 jack_resume_set(u8 *settings, u32 tag, const u16 *value) {
     if (prefs[0xB3Fu] != next) {
         prefs[0xB3Fu] = (u8)next;
         JP_PAUSED = 0u;
-        CALL(0x000992B0u, void (*)(u8 *))(prefs);
+        CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
     }
     return 1u;
 }

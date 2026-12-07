@@ -2,6 +2,7 @@
  * Called on the UI thread by Pixo selectors and Settings::set_property.
  * Zero writable globals, zero .bss/.data, single 512B stack buffer in actions_podcast.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -41,7 +42,7 @@ static int actions_podcast(u8 *ui, int operation) {
     if (!WORD(query, 0xa7c) || !WORD(query, 0xa80))
         return 0;
     if (operation == -8)
-        return CALL(0x0006f044, u8 *(*)(u8 *))(query) != 0;
+        return CALL(FW_A_0006F044, u8 *(*)(u8 *))(query) != 0;
     if (operation != -9)
         return 0;
 
@@ -55,9 +56,9 @@ static int actions_podcast(u8 *ui, int operation) {
         copy[0] = 0;
     }
 
-    if (CALL(0x000bfc14, int (*)(u8 *, int))(query, 0))
+    if (CALL(FW_A_000BFC14, int (*)(u8 *, int))(query, 0))
         return 0;
-    if (CALL(0x000bfcf4, int (*)(u8 *))(query))
+    if (CALL(FW_A_000BFCF4, int (*)(u8 *))(query))
         return 0;
 
     for (u32 offset = 0x1500; offset <= 0x1510; offset += 4)
@@ -68,7 +69,7 @@ static int actions_podcast(u8 *ui, int operation) {
     ui[0x18a4] = 0;
     ui[0x18a5] = 0;
 
-    CALL(0x000da7b4, void (*)(u8 *))(ui);
+    CALL(FW_A_000DA7B4, void (*)(u8 *))(ui);
     u32 show_count = WORD(query, 0xaa8);
     u32 *show_ids = (u32 *)WORD(query, 0xaa4);
     int show_idx = -1;
@@ -77,10 +78,10 @@ static int actions_podcast(u8 *ui, int operation) {
     if (pl && WORD(pl, 0x24) && show_count > 0 && show_ids) {
         u8 *lock = (u8 *)WORD(query, 0xa70);
         if (lock)
-            CALL(0x00093a78, void (*)(u8 *))(lock);
+            CALL(FW_A_00093A78, void (*)(u8 *))(lock);
         u32 n_ep = HALF((u8 *)WORD(pl, 0x24), 0x2e);
         for (u32 k = 0; k < n_ep; ++k) {
-            u8 *ep = CALL(0x0006b614, u8 *(*)(u8 *, int, int, u32))(pl, 1, 0, k);
+            u8 *ep = CALL(FW_A_0006B614, u8 *(*)(u8 *, int, int, u32))(pl, 1, 0, k);
             if (!ep || (ep[0x1d] & 1) || WORD(ep, 0x20) != (u32)trk)
                 continue;
             u8 *parent = (u8 *)WORD(ep, 0x04);
@@ -97,15 +98,15 @@ static int actions_podcast(u8 *ui, int operation) {
                 break;
         }
         if (lock)
-            CALL(0x000d8170, void (*)(u8 *))(lock);
+            CALL(FW_A_000D8170, void (*)(u8 *))(lock);
     }
 
     u16 *scratch = (u16 *)(query + 0x870);
     if (show_idx < 0 && copy[0] > 0 && show_count > 0 && show_ids) {
         for (u32 i = 0; i < show_count; ++i) {
-            if (CALL(0x0006be34, int (*)(u8 *, u32, u16 *))(query, i, scratch) == 0 &&
+            if (CALL(FW_A_0006BE34, int (*)(u8 *, u32, u16 *))(query, i, scratch) == 0 &&
                 scratch[0] > 0 &&
-                CALL(0x00040cdc, int (*)(u8 *, u16 *, u32, u16 *, u32))(
+                CALL(FW_A_00040CDC, int (*)(u8 *, u16 *, u32, u16 *, u32))(
                     prefs, scratch + 1, scratch[0], copy + 1, copy[0]) == 0) {
                 show_idx = (int)i;
                 break;
@@ -114,9 +115,9 @@ static int actions_podcast(u8 *ui, int operation) {
     }
 
     if (show_idx >= 0) {
-        CALL(0x000bfd90, int (*)(u8 *, int))(ui, show_idx);
+        CALL(FW_A_000BFD90, int (*)(u8 *, int))(ui, show_idx);
         WORD(ui, 0x1500) = (u32)-1;
-        CALL(0x000d9ac0, void (*)(u8 *))(ui);
+        CALL(FW_A_000D9AC0, void (*)(u8 *))(ui);
         return 2;
     }
 
@@ -165,6 +166,6 @@ u32 repeat_one_set(u8 *settings, u32 tag, const u16 *value) {
         return 0;
     }
     settings[0x1d] = next;
-    CALL(0x000c63fc, void (*)(u8 *, u32))(bridge, next);
+    CALL(FW_A_000C63FC, void (*)(u8 *, u32))(bridge, next);
     return 1;
 }

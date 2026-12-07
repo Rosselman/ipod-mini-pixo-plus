@@ -5,6 +5,7 @@
  *   prefs[0xB3C] == 2: Year- (descending release year, undated year == 0 at end)
  * Zero .data, zero .rodata, zero .bss, zero compiler-synthesized memcpy/memset.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -14,24 +15,24 @@ typedef unsigned int u32;
 #define BYTE(p, o) (*(volatile u8 *)((u8 *)(p) + (o)))
 #define CALL(a, t) ((t)(a))
 
-#define FW_DB_LOCK                 CALL(0x00093A78u, void (*)(u8 *))
-#define FW_DB_UNLOCK_RET           CALL(0x000D8170u, int (*)(u8 *))
-#define FW_DB_MALLOC               CALL(0x000966CCu, void *(*)(u32))
-#define FW_DB_FREE                 CALL(0x000964E8u, void (*)(void *))
-#define FW_ITEM_AT                 CALL(0x0006B614u, u8 *(*)(u8 *, u32, u32, u32))
-#define FW_ITEM_AT_ALL             CALL(0x0006B6C0u, u8 *(*)(u8 *, u32, u32, u32))
-#define FW_QUERY_ITEM_MATCHES      CALL(0x0004C5ECu, int (*)(u8 *, u8 *))
-#define FW_CLONE_ITEM              CALL(0x00046FACu, u8 *(*)(u8 *, u8 *, u32 *, u32))
-#define FW_TRK_ALBUM_PTR           CALL(0x00074ADCu, int (*)(u8 *, u16 **, u32 *))
-#define FW_UTF16_ICMP              CALL(0x00040CDCu, int (*)(u8 *, const u16 *, u32, const u16 *, u32))
-#define FW_IS_AUDIBLE_TRK          CALL(0x000A6D2Cu, int (*)(u8 *, int))
-#define FW_ITEM_GET_TRK            CALL(0x0006EB24u, u8 *(*)(u8 *))
-#define FW_BUILD_TRK_PATH          CALL(0x000D57E8u, int (*)(u8 *, char *))
-#define FW_IS_AUDIOBOOK_PATH       CALL(0x0008CF08u, int (*)(const char *))
-#define FW_PREFS_MARK_DIRTY        CALL(0x000992B0u, void (*)(u8 *))
-#define FW_GET_OWNER               CALL(0x0006D27Cu, u8 *(*)(void))
-#define FW_QUERY_INVALIDATE_ALBUMS CALL(0x0008C380u, void (*)(u8 *))
-#define FW_QUERY_INVALIDATE_SONGS  CALL(0x0008C4FCu, void (*)(u8 *))
+#define FW_DB_LOCK                 CALL(FW_A_00093A78, void (*)(u8 *))
+#define FW_DB_UNLOCK_RET           CALL(FW_A_000D8170, int (*)(u8 *))
+#define FW_DB_MALLOC               CALL(FW_A_000966CC, void *(*)(u32))
+#define FW_DB_FREE                 CALL(FW_A_000964E8, void (*)(void *))
+#define FW_ITEM_AT                 CALL(FW_A_0006B614, u8 *(*)(u8 *, u32, u32, u32))
+#define FW_ITEM_AT_ALL             CALL(FW_A_0006B6C0, u8 *(*)(u8 *, u32, u32, u32))
+#define FW_QUERY_ITEM_MATCHES      CALL(FW_A_0004C5EC, int (*)(u8 *, u8 *))
+#define FW_CLONE_ITEM              CALL(FW_A_00046FAC, u8 *(*)(u8 *, u8 *, u32 *, u32))
+#define FW_TRK_ALBUM_PTR           CALL(FW_A_00074ADC, int (*)(u8 *, u16 **, u32 *))
+#define FW_UTF16_ICMP              CALL(FW_A_00040CDC, int (*)(u8 *, const u16 *, u32, const u16 *, u32))
+#define FW_IS_AUDIBLE_TRK          CALL(FW_A_000A6D2C, int (*)(u8 *, int))
+#define FW_ITEM_GET_TRK            CALL(FW_A_0006EB24, u8 *(*)(u8 *))
+#define FW_BUILD_TRK_PATH          CALL(FW_A_000D57E8, int (*)(u8 *, char *))
+#define FW_IS_AUDIOBOOK_PATH       CALL(FW_A_0008CF08, int (*)(const char *))
+#define FW_PREFS_MARK_DIRTY        CALL(FW_A_000992B0, void (*)(u8 *))
+#define FW_GET_OWNER               CALL(FW_A_0006D27C, u8 *(*)(void))
+#define FW_QUERY_INVALIDATE_ALBUMS CALL(FW_A_0008C380, void (*)(u8 *))
+#define FW_QUERY_INVALIDATE_SONGS  CALL(FW_A_0008C4FC, void (*)(u8 *))
 
 #ifdef ARTIST_CHRONO_WITH_MEDIA_FILTER
 extern int media_item_is_excluded(u8 *query, u8 *src_pl, u8 *item);
@@ -581,13 +582,13 @@ u32 artist_chrono_should_bypass_letters(u8 *list) {
     u8 *query;
     int bypass;
 
-    if (!list || WORD(list, 0x00u) != 0x00028E24u || HALF(list, 0x1Cu) != 0x3302u)
+    if (!list || WORD(list, 0x00u) != FW_A_00028E24 || HALF(list, 0x1Cu) != 0x3302u)
         return 0u;
     model = (u8 *)WORD(list, 0x8Cu);
-    if (!model || WORD(model, 0x00u) != 0x00023334u)
+    if (!model || WORD(model, 0x00u) != FW_A_00023334)
         return 0u;
     ui = (u8 *)WORD(model, 0x18u);
-    if (!ui || WORD(ui, 0x00u) != 0x00026318u)
+    if (!ui || WORD(ui, 0x00u) != FW_A_00026318)
         return 0u;
     query = (u8 *)WORD(ui, 0x1Cu);
     if (!query)

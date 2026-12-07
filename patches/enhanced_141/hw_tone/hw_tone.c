@@ -3,6 +3,7 @@
  * Replaces stock clipping Settings -> EQ (Menu 0x278D[9]) in-place.
  * Persists in prefs[0xB3D..0xB3E] (0x00 = Flat 0 dB / Off). 136 B .bss, 0 B .data.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -615,8 +616,8 @@ static u32 fmt_step_db(char *dst, int step, int with_unit) {
 }
 
 static char locale_initial(u32 str_id, char fallback) {
-    void *rm = CALL(0x00069B2Cu, void *(*)(void))();
-    const char *s = rm ? CALL(0x00073898u, const char *(*)(void *, int))(rm, (int)str_id) : (const char *)0;
+    void *rm = CALL(FW_A_00069B2C, void *(*)(void))();
+    const char *s = rm ? CALL(FW_A_00073898, const char *(*)(void *, int))(rm, (int)str_id) : (const char *)0;
     return (s && s[0]) ? s[0] : fallback;
 }
 
@@ -688,10 +689,10 @@ static void notify_settings_prop(u8 *settings, u32 prop) {
 }
 
 static void invalidate_focused_view(void) {
-    u8 *vm = CALL(0x0006966Cu, u8 *(*)(void))();
+    u8 *vm = CALL(FW_A_0006966C, u8 *(*)(void))();
     u8 *focus = vm ? (u8 *)WORD(vm, 0x24u) : (u8 *)0;
     if (focus)
-        CALL(0x0008C2DCu, void (*)(u8 *))(focus);
+        CALL(FW_A_0008C2DC, void (*)(u8 *))(focus);
 }
 
 u32 hw_tone_set(u8 *settings, u32 tag, u32 prop, const u16 *value) {
@@ -744,7 +745,7 @@ u32 hw_tone_set(u8 *settings, u32 tag, u32 prop, const u16 *value) {
         prefs[0xB3Du] = b_new;
         prefs[0xB3Eu] = t_new;
         hw_tone_sync_prefs(prefs);
-        CALL(0x000992B0u, void (*)(u8 *))(prefs);
+        CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
         notify_settings_prop(settings, 0x61E0u);
         if (prop == 0x61E5u) {
             notify_settings_prop(settings, 0x61E1u);

@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -12,9 +13,9 @@
 artist_chrono_album_index_hook:
     ldr r1, [sp, #0x218]
     cmp r1, #2
-    ldrne pc, =0x000D8170
+    ldrne pc, =FW_A_000D8170
     cmp r4, #1
-    ldrls pc, =0x000D8170
+    ldrls pc, =FW_A_000D8170
     push {r0-r3, r12, lr}
     mov r0, r5
     mov r1, r8
@@ -22,7 +23,7 @@ artist_chrono_album_index_hook:
     mov r3, r4
     bl artist_chrono_sort_album_index
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000D8170
+    ldr pc, =FW_A_000D8170
 .size artist_chrono_album_index_hook, .-artist_chrono_album_index_hook
 .ltorg
 
@@ -34,9 +35,9 @@ artist_chrono_album_index_hook:
 artist_chrono_songs_index_hook:
     ldr r1, [sp]
     cmp r1, #6
-    ldrne pc, =0x000D8170
+    ldrne pc, =FW_A_000D8170
     cmp r8, #1
-    ldrls pc, =0x000D8170
+    ldrls pc, =FW_A_000D8170
     push {r0-r3, r12, lr}
     mov r0, r4
     mov r1, r7
@@ -44,7 +45,7 @@ artist_chrono_songs_index_hook:
     mov r3, r8
     bl artist_chrono_sort_songs_index
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000D8170
+    ldr pc, =FW_A_000D8170
 .size artist_chrono_songs_index_hook, .-artist_chrono_songs_index_hook
 .ltorg
 
@@ -78,7 +79,7 @@ artist_chrono_copy_matching_hook:
     add sp, sp, #8
 .Lac_cm_orig:
     push {r0-r11, lr}
-    ldr pc, =0x00047984
+    ldr pc, =FW_A_00047984
 .size artist_chrono_copy_matching_hook, .-artist_chrono_copy_matching_hook
 .ltorg
 
@@ -113,7 +114,7 @@ artist_chrono_copy_nth_hook:
     add sp, sp, #8
 .Lac_cn_orig:
     push {r3-r11, lr}
-    ldr pc, =0x000463FC
+    ldr pc, =FW_A_000463FC
 .size artist_chrono_copy_nth_hook, .-artist_chrono_copy_nth_hook
 .ltorg
 
@@ -145,11 +146,11 @@ artist_chrono_settings_get_hook:
 .Lac_sget_done:
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x000709DC
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Lac_sget_next:
 #if defined(ARTIST_CHRONO_NEXT_HW_TONE)
     b hw_tone_settings_get_hook
@@ -165,7 +166,7 @@ artist_chrono_settings_get_hook:
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x00070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .size artist_chrono_settings_get_hook, .-artist_chrono_settings_get_hook
 .ltorg
@@ -186,7 +187,7 @@ artist_chrono_settings_set_hook:
     bl artist_chrono_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Lac_sset_next:
 #if defined(ARTIST_CHRONO_NEXT_HW_TONE)
     b hw_tone_settings_set_hook
@@ -202,7 +203,7 @@ artist_chrono_settings_set_hook:
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .size artist_chrono_settings_set_hook, .-artist_chrono_settings_set_hook
 .ltorg
@@ -219,7 +220,7 @@ artist_chrono_wheel_hook:
     cmp r0, #0
     beq .Lac_wheel_chain
     cmp r5, #0
-    ldr pc, =0x000824F4
+    ldr pc, =FW_A_000824F4
 .Lac_wheel_chain:
 #ifdef ARTIST_CHRONO_WHEEL_NEXT_DISCS
     b discs_fast_wheel_hook

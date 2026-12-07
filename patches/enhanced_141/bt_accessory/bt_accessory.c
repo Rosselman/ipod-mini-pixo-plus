@@ -8,6 +8,7 @@
  * Cross-core coherency: shared state lives in uncached 0x1452xxxx .bss
  * (8 B when iem_audio enabled, 12 B standalone; 0 B .data).
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed short s16;
@@ -26,10 +27,10 @@ typedef signed int s32;
 #define TAG_PRID            0x70724944u
 #define TAG_WILDCARD        0x2A2A2A2Au
 
-#define ADDR_RAW_VOL        0x10390514u
-#define ADDR_SC_TRIM        0x10412A20u
-#define ADDR_HP_DETECT      0x10419764u
-#define ADDR_ACC_MGR_PTR    0x104195E4u
+#define ADDR_RAW_VOL        FW_A_10390514
+#define ADDR_SC_TRIM        FW_A_10412A20
+#define ADDR_HP_DETECT      FW_A_10419764
+#define ADDR_ACC_MGR_PTR    FW_A_104195E4
 
 #define WORD(base, off) (*(volatile u32 *)((u32)(base) + (off)))
 #define CALL(addr, type) ((type)(addr))
@@ -151,9 +152,9 @@ static void bt_refresh_lo_cfg(u32 raw_vol, u32 iem_curve) {
 static void bt_restore_stock_power(void) {
     void *mgr = *(void * volatile *)ADDR_ACC_MGR_PTR;
     if (mgr != (void *)0)
-        CALL(0x000C6BCCu, void (*)(void *))(mgr);
+        CALL(FW_A_000C6BCC, void (*)(void *))(mgr);
     else
-        (void)CALL(0x001054D8u, int (*)(int))(2);
+        (void)CALL(FW_A_001054D8, int (*)(int))(2);
 }
 
 static void notify_settings_prop(u8 *settings, u32 prop) {
@@ -200,7 +201,7 @@ void bt_acc_sync_prefs(u8 *prefs) {
     g_bt_flags[2] = 0u;
     bt_refresh_lo_cfg(bt_acc_current_raw_vol(), iem_curve);
     if (g_bt_flags[0] != 0u)
-        (void)CALL(0x001054D8u, int (*)(int))(3);
+        (void)CALL(FW_A_001054D8, int (*)(int))(3);
 }
 
 void bt_acc_reset_prefs(void) {
@@ -217,14 +218,14 @@ void bt_acc_reset_prefs(void) {
 void bt_acc_on_sleep(void) {
     if (g_bt_flags[0] != 0u && g_bt_flags[2] == 0u) {
         g_bt_flags[2] = 1u;
-        (void)CALL(0x001054D8u, int (*)(int))(1);
+        (void)CALL(FW_A_001054D8, int (*)(int))(1);
     }
 }
 
 void bt_acc_on_wake(void) {
     g_bt_flags[2] = 0u;
     if (g_bt_flags[0] != 0u)
-        (void)CALL(0x001054D8u, int (*)(int))(3);
+        (void)CALL(FW_A_001054D8, int (*)(int))(3);
 }
 
 u32 bt_acc_get(u8 *settings, u32 prop_id) {
@@ -261,14 +262,14 @@ int bt_acc_set(u8 *settings, u32 tag, u32 prop_id, const u16 *val_ptr) {
         if (prop_id == BT_PROP_PIN18) {
             if ((new_bits & 1u) != 0u) {
                 g_bt_flags[2] = 0u;
-                (void)CALL(0x001054D8u, int (*)(int))(3);
+                (void)CALL(FW_A_001054D8, int (*)(int))(3);
             } else if ((old_bits & 1u) != 0u) {
                 bt_restore_stock_power();
             }
         } else {
             bt_refresh_lo_cfg(bt_acc_current_raw_vol(), bt_current_iem_curve());
         }
-        CALL(0x000992B0u, void (*)(u8 *))(prefs);
+        CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
         notify_settings_prop(settings, prop_id);
         notify_settings_prop(settings, BT_PROP_SUMMARY);
     }

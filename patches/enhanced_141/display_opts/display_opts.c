@@ -7,6 +7,7 @@
  * Live view state & COP/CPU visibility: g_display_opts lives in uncached 0x1452xxxx .bss
  * (4 B .bss, 0 B .data).
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -28,7 +29,7 @@ typedef signed int s32;
 #define TAG_WILDCARD        0x2A2A2A2Au
 
 #define PREFS_DO_OFF        0x0B22u
-#define ADDR_APP_MGR_VT     0x10419D30u
+#define ADDR_APP_MGR_VT     FW_A_10419D30
 
 #define WORD(base, off) (*(volatile u32 *)((u32)(base) + (off)))
 #define CALL(addr, type) ((type)(addr))
@@ -72,7 +73,7 @@ void display_opts_sched_menu(u8 *view, u32 is_pause) {
     if (mode == 4u) {
         WORD(view, 0xECu) = 0u;
         view[0x124u] = 0u;
-        CALL(0x000CC7F4u, void (*)(u8 *))(view + 0xFCu);
+        CALL(FW_A_000CC7F4, void (*)(u8 *))(view + 0xFCu);
         return;
     }
     WORD(view, 0xE8u) = (u32)k_scroll_cfg[mode][1];
@@ -85,24 +86,24 @@ void display_opts_sched_menu(u8 *view, u32 is_pause) {
         ms = (u32)k_scroll_cfg[mode][0];
         view[0x124u] = 0u;
     }
-    CALL(0x000C6DB4u, void (*)(u8 *, u32))(view + 0xFCu, ms);
-    CALL(0x000CBA30u, void (*)(u8 *))(view + 0xFCu);
+    CALL(FW_A_000C6DB4, void (*)(u8 *, u32))(view + 0xFCu, ms);
+    CALL(FW_A_000CBA30, void (*)(u8 *))(view + 0xFCu);
 }
 #endif
 
 #ifdef DISPLAY_OPTS_WITH_ALBUM_VIEW
 static u8 *do_get_view_mgr(void) {
     if (*(volatile u32 *)ADDR_APP_MGR_VT == 0u) return (u8 *)0;
-    return CALL(0x0006966Cu, u8 *(*)(void))();
+    return CALL(FW_A_0006966C, u8 *(*)(void))();
 }
 
 static u8 *do_find_view(u8 *root, s32 id) {
     if (!root) return (u8 *)0;
-    return CALL(0x00061848u, u8 *(*)(u8 *, u32, s32))(root, TAG_WILDCARD, id);
+    return CALL(FW_A_00061848, u8 *(*)(u8 *, u32, s32))(root, TAG_WILDCARD, id);
 }
 
 static void do_relayout(u8 *view) {
-    if (view) CALL(0x000C4650u, void (*)(u8 *))(view);
+    if (view) CALL(FW_A_000C4650, void (*)(u8 *))(view);
 }
 
 static void do_set_word(u8 *view, u32 off, u32 val) {
@@ -260,7 +261,7 @@ int display_opts_set(u8 *settings, u32 tag, u32 prop_id, const u16 *val_ptr) {
                 u8 *vm = do_get_view_mgr();
                 if (vm) np_layout_apply(vm, two);
             }
-            CALL(0x000992B0u, void (*)(u8 *))(prefs);
+            CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
             notify_settings_prop(settings, DO_PROP_NP);
         }
         return 1;
@@ -286,7 +287,7 @@ int display_opts_set(u8 *settings, u32 tag, u32 prop_id, const u16 *val_ptr) {
         if (new_raw != old_raw) {
             prefs[PREFS_DO_OFF] = (u8)new_raw;
             g_display_opts = new_raw;
-            CALL(0x000992B0u, void (*)(u8 *))(prefs);
+            CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
             notify_settings_prop(settings, DO_PROP_SCROLL);
         }
         return 1;

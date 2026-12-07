@@ -9,6 +9,7 @@
  * (28 B .bss, 0 B .data) using single-writer 32-bit words (no CPSR/MRS/MSR,
  * no ROM division ABI calls, no narrow SDRAM pointer filter on COP PCM).
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -19,7 +20,7 @@ typedef int s32;
 #define HALF(p, o) (*(volatile u16 *)((u8 *)(p) + (o)))
 #define CALL(a, t) ((t)(a))
 
-#define WM8711_DRV ((u8 *)0x14503D54u)
+#define WM8711_DRV ((u8 *)FW_A_14503D54)
 
 #ifdef IEM_WITH_VOLUME_LIMIT
 extern volatile u32 g_vol_limit_cap;
@@ -98,7 +99,7 @@ static int iem_audio_apply_locked(u8 *drv, u32 raw_vol) {
     u32 curve = p & 1u;
     u32 mono = (p >> 1) & 1u;
     int bal_hdb = decode_bal_hdb((p >> 8) & 0xFFu);
-    int trim = (int)(*(volatile s16 *)0x10412A20u);
+    int trim = (int)(*(volatile s16 *)FW_A_10412A20);
     int base_hdb = 0;
     int muted = 0;
 #ifdef IEM_WITH_VOLUME_LIMIT
@@ -187,22 +188,22 @@ static int iem_audio_apply_locked(u8 *drv, u32 raw_vol) {
 
     if (l_reg == r_reg) {
         u32 val_l = (sh_l & ~0x7Fu) | l_reg | 0x180u;
-        if (CALL(0x00156E58u, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0)
+        if (CALL(FW_A_00156E58, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0)
             err = 1;
     } else {
         u32 sh_r = HALF(drv, 0x4Cu + (reg_r << 1));
         u32 val_l = (sh_l & ~0x17Fu) | l_reg | 0x080u;
         u32 val_r = (sh_r & ~0x17Fu) | r_reg | 0x080u;
-        if (CALL(0x00156E58u, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0)
+        if (CALL(FW_A_00156E58, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0)
             err = 1;
-        if (CALL(0x00156E58u, int (*)(u8 *, u32, u32))(drv, reg_r, val_r) != 0)
+        if (CALL(FW_A_00156E58, int (*)(u8 *, u32, u32))(drv, reg_r, val_r) != 0)
             err = 1;
     }
     return err;
 }
 
 int iem_audio_wm8711_vol(u8 *drv, u32 raw_vol) {
-    *(volatile u16 *)0x10390514u = (u16)raw_vol;
+    *(volatile u16 *)FW_A_10390514 = (u16)raw_vol;
     if (raw_vol > 127u)
         raw_vol = 127u;
     g_iem_last_vol = 0x80000000u | (raw_vol & 0x7Fu);
@@ -216,7 +217,7 @@ static void iem_audio_reapply_live(void) {
 #ifdef IEM_WITH_BT_ACC
     bt_acc_refresh_lo(bt_acc_current_raw_vol());
 #endif
-    if (CALL(0x00105B9Cu, u32 (*)(void))() == 0u)
+    if (CALL(FW_A_00105B9C, u32 (*)(void))() == 0u)
         return;
     if (WORD(drv, 0x60u) == 0u || WORD(drv, 0x18u) == 0u) {
         if (g_iem_prefs_raw == 0u)
@@ -226,13 +227,13 @@ static void iem_audio_reapply_live(void) {
 
     raw_vol = (g_iem_last_vol & 0x80000000u)
         ? (g_iem_last_vol & 0x7Fu)
-        : (u32)HALF((u8 *)0x10390514u, 0u);
+        : (u32)HALF((u8 *)FW_A_10390514, 0u);
     if (raw_vol > 127u)
         raw_vol = 127u;
 
-    CALL(0x00112544u, void (*)(u8 *))(drv + 0x20u);
+    CALL(FW_A_00112544, void (*)(u8 *))(drv + 0x20u);
     iem_audio_apply_locked(drv, raw_vol);
-    CALL(0x00114D3Cu, void (*)(u8 *))(drv + 0x20u);
+    CALL(FW_A_00114D3C, void (*)(u8 *))(drv + 0x20u);
 }
 
 void iem_audio_on_hp_change(u32 plugged) {
@@ -246,7 +247,7 @@ void iem_audio_sync_prefs(u8 *prefs) {
         b1 = 0u;
     g_iem_prefs_raw = b0 | (b1 << 8);
     if ((g_iem_hp_plugged & 0x80000000u) == 0u) {
-        u32 hp = CALL(0x000831D4u, u32 (*)(void))() ? 1u : 0u;
+        u32 hp = CALL(FW_A_000831D4, u32 (*)(void))() ? 1u : 0u;
         if ((g_iem_hp_plugged & 0x80000000u) == 0u)
             g_iem_hp_plugged = hp;
     }
@@ -326,9 +327,9 @@ void iem_audio_process_pcm(u8 *queue, u32 bytes, u32 cfg) {
 }
 
 static char locale_initial(u32 str_id, char fallback) {
-    void *rm = CALL(0x00069B2Cu, void *(*)(void))();
+    void *rm = CALL(FW_A_00069B2C, void *(*)(void))();
     const char *s = rm
-        ? CALL(0x00073898u, const char *(*)(void *, int))(rm, (int)str_id)
+        ? CALL(FW_A_00073898, const char *(*)(void *, int))(rm, (int)str_id)
         : (const char *)0;
     return (s && s[0]) ? s[0] : fallback;
 }
@@ -431,10 +432,10 @@ static void notify_settings_prop(u8 *settings, u32 prop) {
 }
 
 static void invalidate_focused_view(void) {
-    u8 *vm = CALL(0x0006966Cu, u8 *(*)(void))();
+    u8 *vm = CALL(FW_A_0006966C, u8 *(*)(void))();
     u8 *focus = vm ? (u8 *)WORD(vm, 0x24u) : (u8 *)0;
     if (focus)
-        CALL(0x0008C2DCu, void (*)(u8 *))(focus);
+        CALL(FW_A_0008C2DC, void (*)(u8 *))(focus);
 }
 
 u32 iem_audio_set(u8 *settings, u32 tag, u32 prop, const u16 *value) {
@@ -474,7 +475,7 @@ u32 iem_audio_set(u8 *settings, u32 tag, u32 prop, const u16 *value) {
         prefs[0xB3Bu] = (u8)b1_new;
         g_iem_prefs_raw = b0_new | (b1_new << 8);
         iem_audio_reapply_live();
-        CALL(0x000992B0u, void (*)(u8 *))(prefs);
+        CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
         notify_settings_prop(settings, 0x6182u);
         if (prop == 0x6186u) {
             notify_settings_prop(settings, 0x6183u);

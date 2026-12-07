@@ -3,13 +3,14 @@
  * audiobook/podcast tracks with a fixed-interval seek. Stock handlers are
  * tail-called for every non-matching case. Zero .bss/.data.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 #define WORD(p, o) (*(u32 *)((u8 *)(p) + (o)))
 #define CALL(a, t) ((t)(a))
 
-#define STOCK_NEXT 0x00098E8Cu
-#define STOCK_PREV 0x000A6FA0u
+#define STOCK_NEXT FW_A_00098E8C
+#define STOCK_PREV FW_A_000A6FA0
 
 static const u32 skip_ms[5] = {0u, 10000u, 15000u, 30000u, 60000u};
 
@@ -37,12 +38,12 @@ static void skip_guard_run(u8 *ui, u32 stock, u32 off, int is_next) {
         goto fallback;
     delta_ms = skip_ms[idx];
 
-    if (!CALL(0x000A1DA4, u32 (*)(u8 *))(audio))
+    if (!CALL(FW_A_000A1DA4, u32 (*)(u8 *))(audio))
         goto fallback;
 
     if (ui[0x190a])
-        CALL(0x0002DDB8, void (*)(u8 *))(ui);
-    pos = CALL(0x00069280, u32 (*)(u8 *))(query);
+        CALL(FW_A_0002DDB8, void (*)(u8 *))(ui);
+    pos = CALL(FW_A_00069280, u32 (*)(u8 *))(query);
     duration = WORD(audio, 0x2998);
 
     if (is_next) {
@@ -52,9 +53,9 @@ static void skip_guard_run(u8 *ui, u32 stock, u32 off, int is_next) {
     } else {
         pos = (pos > delta_ms) ? (pos - delta_ms) : 0u;
     }
-    CALL(0x000C3660, int (*)(u8 *, u32))(query, pos);
+    CALL(FW_A_000C3660, int (*)(u8 *, u32))(query, pos);
     ui[0x191c] = 0;
-    CALL(0x000CAAE0, void (*)(u8 *))(ui);
+    CALL(FW_A_000CAAE0, void (*)(u8 *))(ui);
     return;
 fallback:
     stock_fn(ui);
@@ -88,7 +89,7 @@ u32 skip_guard_set(u8 *settings, u32 tag, u32 prop, const u32 *value) {
     }
     if (prefs[off] != next) {
         prefs[off] = (u8)next;
-        CALL(0x000992B0, void (*)(u8 *))(prefs);
+        CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
     }
     return 1;
 }

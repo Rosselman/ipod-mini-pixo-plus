@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -21,14 +22,14 @@ void sleep_eot_settings_set(u8 *settings, const u16 *val_ptr) {
         return;
     prid = *val_ptr;
     if (prid == SLEEP_EOT_PRID) {
-        u8 *app = CALL(0x0006D27Cu, u8 *(*)(void))();
+        u8 *app = CALL(FW_A_0006D27C, u8 *(*)(void))();
         g_sleep_eot_armed = 1u;
         BYTE(settings, 49u) = (u8)SLEEP_EOT_IDX;
         if (app) {
             u8 *ui = (u8 *)WORD(app, 0x18u);
             WORD(app, 0xB54u) = 0u;
             if (ui) {
-                CALL(0x000CC7F4u, void (*)(u8 *))(ui + 0x1874u);
+                CALL(FW_A_000CC7F4, void (*)(u8 *))(ui + 0x1874u);
                 WORD(ui, 0x1870u) = 0u;
             }
         }
@@ -52,20 +53,20 @@ void sleep_eot_on_natural_eof(u8 *audio) {
     if (audio) {
         old_flags = WORD(audio, 0x29B4u);
         WORD(audio, 0x29B4u) = old_flags | 0x200u;
-        CALL(0x000A2220u, void (*)(u8 *))(audio);
+        CALL(FW_A_000A2220, void (*)(u8 *))(audio);
         WORD(audio, 0x29B4u) = (WORD(audio, 0x29B4u) & ~0x200u) | (old_flags & 0x200u);
 
         item = (u8 *)WORD(audio, 0x2A8u);
         if (item && (WORD(audio, 0x2994u) & 0x40u) != 0u) {
             u32 end_pos = WORD(audio, 0x12C4u);
-            CALL(0x000C4CBCu, void (*)(u8 *, u32))(item, end_pos);
-            CALL(0x000A3F0Cu, void (*)(u8 *, u32))(audio, end_pos);
+            CALL(FW_A_000C4CBC, void (*)(u8 *, u32))(item, end_pos);
+            CALL(FW_A_000A3F0C, void (*)(u8 *, u32))(audio, end_pos);
         }
     }
 
-    app = CALL(0x0006D27Cu, u8 *(*)(void))();
+    app = CALL(FW_A_0006D27C, u8 *(*)(void))();
     if (app) {
         BYTE(app, 0x98u) = 0u;
-        CALL(0x00078A44u, void (*)(u8 *))(app);
+        CALL(FW_A_00078A44, void (*)(u8 *))(app);
     }
 }

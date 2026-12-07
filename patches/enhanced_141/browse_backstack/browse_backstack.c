@@ -2,6 +2,7 @@
  * for iPod Mini 2G (Pixo OS 1.4.1).
  * Zero .data, zero compiler-synthesized memcpy/memset, zero libgcc div helpers, zero BLX/Thumb.
  */
+#include "../common/fw_addrs.h"
 #include "browse_backstack.h"
 
 typedef unsigned char u8;
@@ -15,35 +16,35 @@ typedef signed int i32;
 #define BYTE(p, o)  (*(volatile u8 *)((u8 *)(p) + (o)))
 #define CALL(a, t)  ((t)(a))
 
-#define APP_SINGLETON_PTR        0x10419D18u
-#define FW_GET_VIEW_MGR          CALL(0x0006966Cu, u8 *(*)(void))
-#define FW_GET_OWNER             CALL(0x0006D27Cu, u8 *(*)(void))
-#define FW_POP_SCREEN_INTERNAL   CALL(0x000A4E44u, void (*)(u8 *, int, u32))
-#define FW_DYNAMIC_CAST          CALL(0x0005B224u, u8 *(*)(u8 *, u32))
-#define FW_LIST_GET_SELECTED     CALL(0x00092018u, i32 (*)(u8 *))
-#define FW_LIST_SELECT_NOTIFY    CALL(0x000C9FB0u, void (*)(u8 *, i32, i32))
-#define FW_LIST_REVEAL_TOP       CALL(0x000A5804u, void (*)(u8 *, i32))
-#define FW_LIST_INVALIDATE       CALL(0x0008C2DCu, void (*)(u8 *))
-#define FW_QUERY_RESET           CALL(0x000BFC14u, int (*)(u8 *, int))
-#define FW_QUERY_ENTER_PODCASTS  CALL(0x000BFCF4u, int (*)(u8 *))
-#define FW_QUERY_INV_ALBUMS      CALL(0x0008C380u, void (*)(u8 *))
-#define FW_QUERY_INV_SONGS       CALL(0x0008C4FCu, void (*)(u8 *))
-#define FW_QUERY_REFRESH_AUX     CALL(0x0008C524u, void (*)(u8 *))
-#define FW_QUERY_BUILD_GENRES    CALL(0x0006E5E4u, u32 (*)(u8 *))
-#define FW_QUERY_BUILD_ARTISTS   CALL(0x0006E454u, u32 (*)(u8 *))
-#define FW_QUERY_BUILD_COMPOSERS CALL(0x0006E558u, u32 (*)(u8 *))
-#define FW_QUERY_BUILD_ALBUMS    CALL(0x0006E3D0u, u32 (*)(u8 *))
-#define FW_QUERY_BUILD_PODCASTS  CALL(0x0006E728u, u32 (*)(u8 *))
-#define FW_QUERY_BUILD_SONGS     CALL(0x0006E7CCu, u32 (*)(u8 *))
+#define APP_SINGLETON_PTR        FW_A_10419D18
+#define FW_GET_VIEW_MGR          CALL(FW_A_0006966C, u8 *(*)(void))
+#define FW_GET_OWNER             CALL(FW_A_0006D27C, u8 *(*)(void))
+#define FW_POP_SCREEN_INTERNAL   CALL(FW_A_000A4E44, void (*)(u8 *, int, u32))
+#define FW_DYNAMIC_CAST          CALL(FW_A_0005B224, u8 *(*)(u8 *, u32))
+#define FW_LIST_GET_SELECTED     CALL(FW_A_00092018, i32 (*)(u8 *))
+#define FW_LIST_SELECT_NOTIFY    CALL(FW_A_000C9FB0, void (*)(u8 *, i32, i32))
+#define FW_LIST_REVEAL_TOP       CALL(FW_A_000A5804, void (*)(u8 *, i32))
+#define FW_LIST_INVALIDATE       CALL(FW_A_0008C2DC, void (*)(u8 *))
+#define FW_QUERY_RESET           CALL(FW_A_000BFC14, int (*)(u8 *, int))
+#define FW_QUERY_ENTER_PODCASTS  CALL(FW_A_000BFCF4, int (*)(u8 *))
+#define FW_QUERY_INV_ALBUMS      CALL(FW_A_0008C380, void (*)(u8 *))
+#define FW_QUERY_INV_SONGS       CALL(FW_A_0008C4FC, void (*)(u8 *))
+#define FW_QUERY_REFRESH_AUX     CALL(FW_A_0008C524, void (*)(u8 *))
+#define FW_QUERY_BUILD_GENRES    CALL(FW_A_0006E5E4, u32 (*)(u8 *))
+#define FW_QUERY_BUILD_ARTISTS   CALL(FW_A_0006E454, u32 (*)(u8 *))
+#define FW_QUERY_BUILD_COMPOSERS CALL(FW_A_0006E558, u32 (*)(u8 *))
+#define FW_QUERY_BUILD_ALBUMS    CALL(FW_A_0006E3D0, u32 (*)(u8 *))
+#define FW_QUERY_BUILD_PODCASTS  CALL(FW_A_0006E728, u32 (*)(u8 *))
+#define FW_QUERY_BUILD_SONGS     CALL(FW_A_0006E7CC, u32 (*)(u8 *))
 
-#define FW_UI_SEL_FA_ARTISTS       CALL(0x000D8B2Cu, void (*)(u8 *))
-#define FW_UI_SEL_FB_COMPOSERS     CALL(0x000D92BCu, void (*)(u8 *))
-#define FW_UI_SEL_FC_ALBUMS        CALL(0x000D89D0u, void (*)(u8 *))
-#define FW_UI_SEL_FD_GENRES        CALL(0x000D9E9Cu, void (*)(u8 *))
-#define FW_UI_SEL_FE_SONGS_OTG     CALL(0x000DB3D4u, void (*)(u8 *))
-#define FW_UI_SEL_FF_AUDIOBOOKS    CALL(0x000D8B7Cu, void (*)(u8 *))
-#define FW_UI_SEL_100_PODCASTS     CALL(0x000DA7B4u, void (*)(u8 *))
-#define FW_UI_SEL_101_PODCAST_SONGS CALL(0x000D9AC0u, void (*)(u8 *))
+#define FW_UI_SEL_FA_ARTISTS       CALL(FW_A_000D8B2C, void (*)(u8 *))
+#define FW_UI_SEL_FB_COMPOSERS     CALL(FW_A_000D92BC, void (*)(u8 *))
+#define FW_UI_SEL_FC_ALBUMS        CALL(FW_A_000D89D0, void (*)(u8 *))
+#define FW_UI_SEL_FD_GENRES        CALL(FW_A_000D9E9C, void (*)(u8 *))
+#define FW_UI_SEL_FE_SONGS_OTG     CALL(FW_A_000DB3D4, void (*)(u8 *))
+#define FW_UI_SEL_FF_AUDIOBOOKS    CALL(FW_A_000D8B7C, void (*)(u8 *))
+#define FW_UI_SEL_100_PODCASTS     CALL(FW_A_000DA7B4, void (*)(u8 *))
+#define FW_UI_SEL_101_PODCAST_SONGS CALL(FW_A_000D9AC0, void (*)(u8 *))
 
 typedef struct {
     u32 active;           /* +0x000: 1 while single detour is live */

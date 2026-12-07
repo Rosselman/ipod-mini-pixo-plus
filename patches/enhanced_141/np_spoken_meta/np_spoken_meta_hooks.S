@@ -6,6 +6,7 @@
  *   0x07154C (orig 0xEBFFE176: bl  0x069B2C)       -> np_meta_counter_hook
  *   0x0CAAE0 (orig 0xE92D4038: push {r3,r4,r5,lr}) -> np_meta_refresh_hook
  */
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -28,13 +29,13 @@ np_meta_line2_hook:
     pop     {r0-r3, r12, lr}
     bne     .Lnp_line_handled
     cmp     r4, #0
-    ldreq   pc, =0x00071714
+    ldreq   pc, =FW_A_00071714
     add     r1, r5, #0x400
-    ldr     pc, =0x000714CC
+    ldr     pc, =FW_A_000714CC
 .Lnp_line_handled:
     cmp     r4, #0
     strne   r6, [r4]
-    ldr     pc, =0x00071714
+    ldr     pc, =FW_A_00071714
 .size np_meta_line2_hook, .-np_meta_line2_hook
 .ltorg
 
@@ -49,9 +50,9 @@ np_meta_line3_hook:
     pop     {r0-r3, r12, lr}
     bne     .Lnp_line_handled
     cmp     r4, #0
-    ldreq   pc, =0x00071714
+    ldreq   pc, =FW_A_00071714
     add     r1, r5, #0x400
-    ldr     pc, =0x000714DC
+    ldr     pc, =FW_A_000714DC
 .size np_meta_line3_hook, .-np_meta_line3_hook
 .ltorg
 
@@ -66,14 +67,14 @@ np_meta_counter_hook:
     pop     {r0-r3, r12, lr}
     bne     .Lnp_counter_handled
     cmp     r4, #0
-    ldreq   pc, =0x00071714
-    ldr     lr, =0x00071550
-    ldr     pc, =0x00069B2C
+    ldreq   pc, =FW_A_00071714
+    ldr     lr, =FW_A_00071550
+    ldr     pc, =FW_A_00069B2C
 .Lnp_counter_handled:
     add     r0, r5, #0x1480
     cmp     r4, #0
     strne   r0, [r4]
-    ldr     pc, =0x00071714
+    ldr     pc, =FW_A_00071714
 .size np_meta_counter_hook, .-np_meta_counter_hook
 .ltorg
 
@@ -88,6 +89,6 @@ np_meta_refresh_hook:
     pop     {r4, pc}
 .Lnp_stock_caae0:
     push    {r3, r4, r5, lr}
-    ldr     pc, =0x000CAAE4
+    ldr     pc, =FW_A_000CAAE4
 .size np_meta_refresh_hook, .-np_meta_refresh_hook
 .ltorg

@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -30,7 +31,7 @@ bb_query_clear_all_trampoline:
     bl      bb_reset_all
     pop     {r0, r1, r2, r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
-    b       0x000CC98C
+    b       FW_A_000CC98C
 
     .global bb_same_view_trampoline
     .type bb_same_view_trampoline, %function
@@ -48,7 +49,7 @@ bb_same_view_trampoline:
     mov     lr, pc
     mov     pc, r2
     mov     r0, r6
-    bl      0x0008C2DC
-    b       0x000D59E8
+    bl      FW_A_0008C2DC
+    b       FW_A_000D59E8
 .Lbb_sv_normal:
-    b       0x000D59B4
+    b       FW_A_000D59B4

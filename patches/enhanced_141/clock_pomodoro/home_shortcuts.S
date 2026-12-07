@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -46,7 +47,7 @@ pomo_home_getter:
     sub r12, r2, #0x2600
     sub r12, r12, #7
     cmp r12, #2
-    ldrls pc, =0x07099C
-    ldr pc, =0x070A30
+    ldrls pc, =FW_A_0007099C
+    ldr pc, =FW_A_00070A30
 .size pomo_home_getter, .-pomo_home_getter
 .ltorg

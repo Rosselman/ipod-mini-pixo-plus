@@ -1,4 +1,5 @@
 /* One native screen; this file is called only by the UI task. */
+#include "../common/fw_addrs.h"
 #include "interval.h"
 #ifndef POMO_OPEN_ATOM
 #error "POMO_OPEN_ATOM must be defined by the build script to match TCmd 0x2380"
@@ -31,11 +32,11 @@ struct {
 
 _Static_assert(sizeof(pomo_ui_bitmap) == 508, "1.4.1 73x24 BMap layout");
 
-static void *renderer(void) { return FN(0x0623FC, void *(*)(u32))(0x2500); }
-static void stop(void) { FN(0x0CC7F4, void (*)(void *))(pomo_ui_timer); }
+static void *renderer(void) { return FN(FW_A_000623FC, void *(*)(u32))(0x2500); }
+static void stop(void) { FN(FW_A_000CC7F4, void (*)(void *))(pomo_ui_timer); }
 #ifdef ENABLE_I18N
 static const char *pomo_str(u32 id, const char *fallback) {
-    const char *s = FN(0x06F6A0, const char *(*)(u32, u32))(STR, id);
+    const char *s = FN(FW_A_0006F6A0, const char *(*)(u32, u32))(STR, id);
     return (s && s[0]) ? s : fallback;
 }
 #endif
@@ -59,7 +60,7 @@ int pomo_property(void *owner, u32 tag, u32 key, void **out) {
                        0x25B9u, 0x25BAu + s_tens, 0x25BAu + s_ones};
         const u8 *glyphs[5];
         for (u32 i = 0; i < 5; ++i) {
-            const u8 *src = FN(0x06F6A0, const u8 *(*)(u32, u32))(BMAP, keys[i]);
+            const u8 *src = FN(FW_A_0006F6A0, const u8 *(*)(u32, u32))(BMAP, keys[i]);
             if (!src) { *out = (void *)0; return 0; }
             glyphs[i] = src + 28;
         }
@@ -119,10 +120,10 @@ int pomo_property(void *owner, u32 tag, u32 key, void **out) {
 #endif
     }
     if (tag == MENU && key == 0x6141) {
-        *out = FN(0x06F6A0, void *(*)(u32, u32))(tag, key);
+        *out = FN(FW_A_0006F6A0, void *(*)(u32, u32))(tag, key);
         return *out != (void *)0;
     }
-    return FN(0x070E30, int (*)(void *, u32, u32, void **))(owner, tag, key, out);
+    return FN(FW_A_00070E30, int (*)(void *, u32, u32, void **))(owner, tag, key, out);
 }
 
 static void refresh(void *owner, u32 changed) {
@@ -131,13 +132,13 @@ static void refresh(void *owner, u32 changed) {
     pomo_snapshot(&state, 0);
     if (changed || state.phase != pomo_ui_phase) {
         pomo_ui_phase = state.phase;
-        FN(0x0397C8, void (*)(void *, u32, u32))(owner, STR, 0x6142);
+        FN(FW_A_000397C8, void (*)(void *, u32, u32))(owner, STR, 0x6142);
     }
-    FN(0x0397C8, void (*)(void *, u32, u32))(owner, BMAP, 0x6143);
-    if (changed) FN(0x07EE68, void (*)(void *))(PTR(owner, 0x24));
+    FN(FW_A_000397C8, void (*)(void *, u32, u32))(owner, BMAP, 0x6143);
+    if (changed) FN(FW_A_0007EE68, void (*)(void *))(PTR(owner, 0x24));
 
     if (state.running) {
-        FN(0x0CBA30, void (*)(void *))(pomo_ui_timer);
+        FN(FW_A_000CBA30, void (*)(void *))(pomo_ui_timer);
     } else stop();
 }
 
@@ -155,14 +156,14 @@ int pomo_dispatch(u32 command, void *event) {
         }
         return 1;
     }
-    int result = FN(0x097B98, int (*)(u32, void *))(command, event);
+    int result = FN(FW_A_00097B98, int (*)(u32, void *))(command, event);
     if (command == SCREEN && result) {
         void *owner = renderer();
         if (active(owner)) {
             if (!pomo_ui_ready || pomo_ui_timer[8] != (u32)owner) {
                 if (pomo_ui_ready) stop();
-                FN(0x087184, void (*)(void *, void *, u32))(owner, pomo_ui_timer, 0);
-                FN(0x0C6DB4, void (*)(void *, u32))(pomo_ui_timer, 1000);
+                FN(FW_A_00087184, void (*)(void *, void *, u32))(owner, pomo_ui_timer, 0);
+                FN(FW_A_000C6DB4, void (*)(void *, u32))(pomo_ui_timer, 1000);
                 pomo_ui_ready = 1;
             }
             pomo_ui_visible = 1;
@@ -182,5 +183,5 @@ int pomo_ui_event(void *owner, void *event) {
         }
         return 1;
     }
-    return FN(0x07C954, int (*)(void *, void *))(owner, event);
+    return FN(FW_A_0007C954, int (*)(void *, void *))(owner, event);
 }

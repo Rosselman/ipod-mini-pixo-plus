@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 
@@ -58,13 +59,13 @@ static u32 ss_is_bypassed(u8 *track) {
     if (BYTE(track, 0x12u) == 2u)
         return 1u;
     /* Duration-0 HTTP/SHRD live stream (0x08DE20) */
-    if (CALL(0x0008DE20u, u32 (*)(u8 *))(track) != 0u)
+    if (CALL(FW_A_0008DE20, u32 (*)(u8 *))(track) != 0u)
         return 1u;
     /* Standalone .m4b/.aa path check when media_filter is disabled (0x015774 + 0x08CE88) */
     path = (const char *)(track + 0xB0u);
     if (path[0] != '\0') {
-        len = CALL(0x00015774u, u32 (*)(const char *))(path);
-        if (len > 3u && CALL(0x0008CE88u, u32 (*)(const char *, u32))(path, len) != 0u)
+        len = CALL(FW_A_00015774, u32 (*)(const char *))(path);
+        if (len > 3u && CALL(FW_A_0008CE88, u32 (*)(const char *, u32))(path, len) != 0u)
             return 1u;
     }
     return 0u;
@@ -76,7 +77,7 @@ static u32 ss_is_scrubbing(u8 *audio) {
 
     if (WORD(audio, 0x29C0u) != 0u || BYTE(audio, 0x234u) != 0u)
         return 1u;
-    app = CALL(0x0006D27Cu, u8 *(*)(void))();
+    app = CALL(FW_A_0006D27C, u8 *(*)(void))();
     if (app) {
         ui = (u8 *)WORD(app, 0x18u);
         if (ui && BYTE(ui, 0x190Au) != 0u)
@@ -173,7 +174,7 @@ void smart_scrobble_on_tick(u8 *audio) {
     if (dur > SS_SHORT_MAX_MS && g_smart_scrobble.scrobbled_this_pass == 0u) {
         if (g_smart_scrobble.listened_ms >= ss_threshold_ms(dur)) {
             g_smart_scrobble.scrobbled_this_pass = 1u;
-            CALL(0x00047F0Cu, void (*)(u8 *, u32))(track, 1u);
+            CALL(FW_A_00047F0C, void (*)(u8 *, u32))(track, 1u);
         }
     }
 }
@@ -213,13 +214,13 @@ void smart_scrobble_on_eof_pre(u8 *audio) {
         g_smart_scrobble.tracked_track == (u32)track &&
         !ss_is_scrubbing(audio)) {
         u32 cur_raw = WORD(audio, 0x2778u);
-        u8 *tply = CALL(0x000A2540u, u8 *(*)(u8 *))(audio);
+        u8 *tply = CALL(FW_A_000A2540, u8 *(*)(u8 *))(audio);
         if (tply) {
             u32 live_raw = 0u;
-            if (CALL(0x000D51C0u, u32 (*)(u8 *, u32 *))(tply, &live_raw) == 0u) {
+            if (CALL(FW_A_000D51C0, u32 (*)(u8 *, u32 *))(tply, &live_raw) == 0u) {
                 u32 seg_base = 0u;
                 if (WORD(audio, 0x274Cu) != 0u)
-                    seg_base = CALL(0x000A235Cu, u32 (*)(u8 *))(audio);
+                    seg_base = CALL(FW_A_000A235C, u32 (*)(u8 *))(audio);
                 if (live_raw >= seg_base) {
                     u32 live_pos = live_raw - seg_base;
                     if (live_pos > cur_raw)

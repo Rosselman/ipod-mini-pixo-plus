@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -15,7 +16,7 @@ discs_publish_hook:
     bl discs_index_finish
     pop {r0-r3, ip, lr}
     str r9, [r4, #0xaac]!
-    ldr pc, =0x0004A7E4
+    ldr pc, =FW_A_0004A7E4
 .size discs_publish_hook, . - discs_publish_hook
 
 /* 0x071288: add disc heading count for 0x3301 (Songs view) only, guarding 0x330B. */
@@ -25,7 +26,7 @@ discs_count_hook:
     mov r0, r5
     mov r1, lr
     bl discs_visible_count
-    ldr pc, =0x000716DC
+    ldr pc, =FW_A_000716DC
 .size discs_count_hook, . - discs_count_hook
 
 /* 0x0976F4: clamp list_previous minimum row to 1 when disc headings active. */
@@ -37,7 +38,7 @@ discs_previous_min_hook:
     bl discs_previous_min
     str r0, [sp, #8]
     pop {r0-r3, ip, lr}
-    ldr pc, =0x000976F8
+    ldr pc, =FW_A_000976F8
 .size discs_previous_min_hook, . - discs_previous_min_hook
 
 /* 0x0B9374: include preceding disc heading in reveal rect before viewport clamp. */
@@ -50,7 +51,7 @@ discs_reveal_hook:
     bl discs_reveal_rect
     pop {r0-r3, ip, lr}
     add r1, sp, #4
-    ldr pc, =0x000B9378
+    ldr pc, =FW_A_000B9378
 .size discs_reveal_hook, . - discs_reveal_hook
 
 /* 0x0824F0: unified quick-scroll dispatcher (disc_headings -> Main Songs -> named lists). */
@@ -61,8 +62,8 @@ discs_fast_wheel_hook:
     mov r1, r5
     bl discs_fast_wheel
     cmp r0, #0
-    ldrne pc, =0x0008255C
+    ldrne pc, =FW_A_0008255C
     cmp r5, #0
-    ldr pc, =0x000824F4
+    ldr pc, =FW_A_000824F4
 .size discs_fast_wheel_hook, . - discs_fast_wheel_hook
 .ltorg

@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -25,7 +26,7 @@ jack_resume_toggle_pause_hook:
     strb r1, [r0]
     pop {r0, r1}
     push {r3, r4, r5, r6, r7, lr}
-    ldr pc, =0x000A2E04
+    ldr pc, =FW_A_000A2E04
 .size jack_resume_toggle_pause_hook, .-jack_resume_toggle_pause_hook
 
 /* Hook 3: AudioPlayer::play_item (0x0A2EC0, orig: push {r4-r11, lr}).
@@ -40,7 +41,7 @@ jack_resume_play_item_hook:
     strb r1, [r0]
     pop {r0, r1}
     push {r4, r5, r6, r7, r8, r9, sl, fp, lr}
-    ldr pc, =0x000A2EC4
+    ldr pc, =FW_A_000A2EC4
 .size jack_resume_play_item_hook, .-jack_resume_play_item_hook
 
 /* Hook 4: AudioPlayer::stop (0x0A410C, orig: push {r3, r4, r5, lr}).
@@ -55,7 +56,7 @@ jack_resume_stop_hook:
     strb r1, [r0]
     pop {r0, r1}
     push {r3, r4, r5, lr}
-    ldr pc, =0x000A4110
+    ldr pc, =FW_A_000A4110
 .size jack_resume_stop_hook, .-jack_resume_stop_hook
 .ltorg
 
@@ -88,11 +89,11 @@ jack_resume_settings_get_hook:
 .Ljr_sget_tag:
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x000709DC
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Ljr_sget_next:
 #if defined(JACK_RESUME_NEXT_HEADER_BATTERY)
     b header_battery_settings_get_hook
@@ -104,7 +105,7 @@ jack_resume_settings_get_hook:
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x00070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .size jack_resume_settings_get_hook, .-jack_resume_settings_get_hook
 
@@ -123,7 +124,7 @@ jack_resume_settings_set_hook:
     bl jack_resume_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Ljr_sset_next:
 #if defined(JACK_RESUME_NEXT_HEADER_BATTERY)
     b header_battery_settings_set_hook
@@ -135,7 +136,7 @@ jack_resume_settings_set_hook:
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .size jack_resume_settings_set_hook, .-jack_resume_settings_set_hook
 .ltorg
@@ -148,7 +149,7 @@ jack_resume_settings_set_hook:
 jack_resume_monitor_hook:
     bl jack_resume_debounce
     mov r4, r0
-    ldr pc, =0x0014FDB4
+    ldr pc, =FW_A_0014FDB4
 .size jack_resume_monitor_hook, .-jack_resume_monitor_hook
 .ltorg
 

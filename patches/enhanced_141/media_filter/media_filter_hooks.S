@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -27,7 +28,7 @@ media_mhit_flags_hook:
     orrne   r0, r0, #0x10
 .Lmhit_flags_done:
     strb    r0, [r4, #0xa6]
-    ldr     pc, =0x000b05ec
+    ldr     pc, =FW_A_000B05EC
 .ltorg
 .size media_mhit_flags_hook, . - media_mhit_flags_hook
 
@@ -42,17 +43,17 @@ media_path_hook:
     push    {r0, r1, r4, lr}
     mov     r0, r1
     mov     lr, pc
-    ldr     pc, =0x00015774
+    ldr     pc, =FW_A_00015774
     mov     r1, r0
     add     r0, r4, #0xb0
     mov     lr, pc
-    ldr     pc, =0x0008ce88
+    ldr     pc, =FW_A_0008CE88
     cmp     r0, #0
     ldrbne  r0, [r4, #0xa6]
     orrne   r0, r0, #0x08
     strbne  r0, [r4, #0xa6]
     pop     {r0, r1, r4, lr}
-    ldr     pc, =0x0008d590
+    ldr     pc, =FW_A_0008D590
 .ltorg
 .size media_path_hook, . - media_path_hook
 
@@ -74,7 +75,7 @@ audiobooks_is_audiobook_hook:
     movne   r0, #1
     movne   pc, lr
 .Laudiobooks_fallback:
-    ldr     pc, =0x0008cf08
+    ldr     pc, =FW_A_0008CF08
 .ltorg
 .size audiobooks_is_audiobook_hook, . - audiobooks_is_audiobook_hook
 
@@ -93,13 +94,13 @@ named_index_filter_hook:
     mov     r2, r6
     bl      media_item_is_excluded
     cmp     r0, #0
-    ldrne   pc, =0x00048f44
+    ldrne   pc, =FW_A_00048F44
 .Lnamed_pass:
 #ifdef MEDIA_FILTER_WITH_ARTISTS_COMP
     b       artists_filter_hook
 #else
     add     r2, sp, #8
-    ldr     pc, =0x00048e3c
+    ldr     pc, =FW_A_00048E3C
 #endif
 .ltorg
 .size named_index_filter_hook, . - named_index_filter_hook
@@ -141,16 +142,16 @@ media_item_is_excluded:
 .type songs_media_filter_hook, %function
 songs_media_filter_hook:
     cmp     r0, #0
-    ldreq   pc, =0x0004a7cc
+    ldreq   pc, =FW_A_0004A7CC
     mov     r0, r4
     mov     r1, r7
     mov     r2, r6
     bl      media_item_is_excluded
     cmp     r0, #0
-    ldrne   pc, =0x0004a7cc
+    ldrne   pc, =FW_A_0004A7CC
     mov     r0, #1
     cmp     r0, #0
-    ldr     pc, =0x0004a7c0
+    ldr     pc, =FW_A_0004A7C0
 .ltorg
 .size songs_media_filter_hook, . - songs_media_filter_hook
 
@@ -159,16 +160,16 @@ songs_media_filter_hook:
 .type queue_media_filter_hook, %function
 queue_media_filter_hook:
     cmp     r0, #0
-    ldreq   pc, =0x00047a70
+    ldreq   pc, =FW_A_00047A70
     mov     r0, r6
     mov     r1, r9
     mov     r2, r4
     bl      media_item_is_excluded
     cmp     r0, #0
-    ldrne   pc, =0x00047a70
+    ldrne   pc, =FW_A_00047A70
     mov     r0, #1
     cmp     r0, #0
-    ldr     pc, =0x00047a58
+    ldr     pc, =FW_A_00047A58
 .ltorg
 .size queue_media_filter_hook, . - queue_media_filter_hook
 
@@ -177,16 +178,16 @@ queue_media_filter_hook:
 .type otg_single_media_filter_hook, %function
 otg_single_media_filter_hook:
     cmp     r0, #0
-    ldreq   pc, =0x00046480
+    ldreq   pc, =FW_A_00046480
     mov     r0, r7
     mov     r1, r8
     mov     r2, r5
     bl      media_item_is_excluded
     cmp     r0, #0
-    ldrne   pc, =0x00046480
+    ldrne   pc, =FW_A_00046480
     mov     r0, #1
     cmp     r0, #0
-    ldr     pc, =0x00046458
+    ldr     pc, =FW_A_00046458
 .ltorg
 .size otg_single_media_filter_hook, . - otg_single_media_filter_hook
 
@@ -195,15 +196,15 @@ otg_single_media_filter_hook:
 .type count_media_filter_hook, %function
 count_media_filter_hook:
     cmp     r0, #0
-    ldreq   pc, =0x0004c4e0
+    ldreq   pc, =FW_A_0004C4E0
     mov     r0, r10
     mov     r1, r11
     mov     r2, r5
     bl      media_item_is_excluded
     cmp     r0, #0
-    ldrne   pc, =0x0004c4e0
+    ldrne   pc, =FW_A_0004C4E0
     mov     r0, #1
     cmp     r0, #0
-    ldr     pc, =0x0004c4b8
+    ldr     pc, =FW_A_0004C4B8
 .ltorg
 .size count_media_filter_hook, . - count_media_filter_hook

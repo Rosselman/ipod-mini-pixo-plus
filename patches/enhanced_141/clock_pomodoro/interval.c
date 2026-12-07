@@ -1,6 +1,7 @@
 /* Shared interval logic. runtime.c supplies owned state, synchronization,
  * background expiry and clock-change handling.
  */
+#include "../common/fw_addrs.h"
 #include "interval.h"
 
 _Static_assert(sizeof(Date) == 12, "native date layout");
@@ -21,7 +22,7 @@ static void add_seconds(Date *out, const Date *now, u32 seconds) {
     /* Normalize whole days/months/leap years using Apple's existing routine. */
     u32 mins = pomo_div60(seconds);
     u32 secs = seconds - mins * 60u;
-    FN(0x030080, void (*)(Date *, const Date *, int, int, int, int))
+    FN(FW_A_00030080, void (*)(Date *, const Date *, int, int, int, int))
         (out, now, 0, 0, (int)mins, (int)secs);
 }
 
@@ -31,7 +32,7 @@ static int arm_alarm(State *state) {
     alarm.wake = 1;
     /* Event=0: runtime.c handles expiry after the native RTC task unlocks;
      * no unreserved kernel signal ID is consumed. */
-    return FN(0x0C62E8, int (*)(int, const Alarm *))(5, &alarm) == 0;
+    return FN(FW_A_000C62E8, int (*)(int, const Alarm *))(5, &alarm) == 0;
 }
 
 u32 pomo_remaining(const State *state, const Date *now) {
@@ -42,8 +43,8 @@ u32 pomo_remaining(const State *state, const Date *now) {
 }
 
 void pomo_reset(State *state) {
-    FN(0x03C560, int (*)(int))(5);
-    FN(0x014C14, void (*)(void *, u32))(state, sizeof(*state));
+    FN(FW_A_0003C560, int (*)(int))(5);
+    FN(FW_A_00014C14, void (*)(void *, u32))(state, sizeof(*state));
     state->remaining = 25u * 60u;
 }
 
@@ -98,6 +99,6 @@ void pomo_pause(State *state, const Date *now) {
     /* Reconcile an already due phase before freezing it. */
     pomo_expire(state, now);
     state->remaining = pomo_remaining(state, now);
-    FN(0x03C560, int (*)(int))(5);
+    FN(FW_A_0003C560, int (*)(int))(5);
     state->running = 0;
 }

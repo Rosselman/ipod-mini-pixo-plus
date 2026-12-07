@@ -5,6 +5,7 @@
  * Note: marquee dwell hook (0x0CB938) is owned by menu_scroll_pause.S, and
  * Repeat uses the native Settings toggle row directly (no dead repeat_album).
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -42,7 +43,7 @@ static int browse(u8 *ui, int operation, int album) {
         bb_capture_before_browse(ui);
     }
 #endif
-    if (CALL(0x000bfc14, int (*)(u8 *, int))(query, 0)) {
+    if (CALL(FW_A_000BFC14, int (*)(u8 *, int))(query, 0)) {
 #ifdef FEATURE_BROWSE_BACKSTACK
         bb_discard_snap();
 #endif
@@ -51,7 +52,7 @@ static int browse(u8 *ui, int operation, int album) {
     /* Match the ordinary Albums screen, including clearing podcast ordering.
      * The Songs activation does not set this itself; it inherits its parent.
      */
-    CALL(0x000db440, void (*)(u8 *, int))(ui, 3);
+    CALL(FW_A_000DB440, void (*)(u8 *, int))(ui, 3);
     u16 *filter = (u16 *)(query + (album ? 0x670 : 0x270));
     for (u32 i = 0; i <= length; ++i)
         filter[i] = copy[i];
@@ -70,11 +71,11 @@ static int browse(u8 *ui, int operation, int album) {
 int actions_artist(u8 *ui, int row) {
     if (row == -2 || row == -3)
         return browse(ui, row, 0);
-    return CALL(0x000beafc, int (*)(u8 *, int))(ui, row);
+    return CALL(FW_A_000BEAFC, int (*)(u8 *, int))(ui, row);
 }
 
 int actions_album(u8 *ui, int row) {
     if (row == -2 || row == -3)
         return browse(ui, row, 1);
-    return CALL(0x000be920, int (*)(u8 *, int))(ui, row);
+    return CALL(FW_A_000BE920, int (*)(u8 *, int))(ui, row);
 }

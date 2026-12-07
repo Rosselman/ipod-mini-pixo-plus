@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -21,10 +22,10 @@ about_battery_get_prop_hook:
     bl about_battery_format
     cmp r4, #0
     strne r6, [r4]
-    ldr pc, =0x00071714
+    ldr pc, =FW_A_00071714
 .Labout_batt_miss:
     mov r7, #0
-    ldr pc, =0x00071714
+    ldr pc, =FW_A_00071714
 .size about_battery_get_prop_hook, .-about_battery_get_prop_hook
 .ltorg
 
@@ -50,6 +51,6 @@ about_battery_notify_hook:
     mov pc, r3
     mov r0, r4
     pop {r4, lr}
-    ldr pc, =0x000D8C88
+    ldr pc, =FW_A_000D8C88
 .size about_battery_notify_hook, .-about_battery_notify_hook
 .ltorg

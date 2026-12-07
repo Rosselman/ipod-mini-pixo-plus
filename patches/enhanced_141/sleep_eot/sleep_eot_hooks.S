@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -11,13 +12,13 @@
 .type sleep_eot_settings_get_hook, %function
 sleep_eot_settings_get_hook:
     cmp r1, r0
-    ldrne pc, =0x000705C0
+    ldrne pc, =FW_A_000705C0
     ldrsb r0, [r5, #49]
     cmp r0, #6
     ldreq r0, =0x000061C0
     addne r0, r0, #0x2700
     addne r0, r0, #0xDA
-    ldr pc, =0x00070A00
+    ldr pc, =FW_A_00070A00
 .size sleep_eot_settings_get_hook, .-sleep_eot_settings_get_hook
 
 /* Hook 2: Settings::set_property 0x27D9 (0x0C5A40, orig: ldrh r0, [r5]).
@@ -30,10 +31,10 @@ sleep_eot_settings_set_hook:
     mov r1, r5
     bl sleep_eot_settings_set
     mov r0, r4
-    ldr r12, =0x000C1560
+    ldr r12, =FW_A_000C1560
     mov lr, pc
     bx r12
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .size sleep_eot_settings_set_hook, .-sleep_eot_settings_set_hook
 
 /* Hook 3: App::do_sleep_expire (0x0CA444, orig: push {r4, lr}).
@@ -46,7 +47,7 @@ sleep_eot_do_sleep_hook:
     mov r2, #0
     str r2, [r12]
     push {r4, lr}
-    ldr pc, =0x000CA448
+    ldr pc, =FW_A_000CA448
 .size sleep_eot_do_sleep_hook, .-sleep_eot_do_sleep_hook
 
 #if defined(SLEEP_EOT_WITH_GAPLESS)
@@ -77,7 +78,7 @@ sleep_eot_early_advance_hook:
     ldr r12, =g_sleep_eot_armed
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x000A2220
+    ldreq pc, =FW_A_000A2220
     bx lr
 .size sleep_eot_early_advance_hook, .-sleep_eot_early_advance_hook
 
@@ -88,7 +89,7 @@ sleep_eot_eof_advance_hook:
     ldr r12, =g_sleep_eot_armed
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x000A2220
+    ldreq pc, =FW_A_000A2220
     b sleep_eot_on_natural_eof
 .size sleep_eot_eof_advance_hook, .-sleep_eot_eof_advance_hook
 .ltorg

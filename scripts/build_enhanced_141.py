@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -246,6 +247,336 @@ class FeatureSpec:
     resource_mutator: Callable[["PixoResourceComposer"], dict] | None = None
 
 
+@dataclass(frozen=True)
+class TargetConfig:
+    """Hardware, memory-map, Pixo resource, and container descriptor for a target iPod model."""
+
+    name: str
+    hw_ver: int
+    cpp_define: str
+    default_input: Path
+    default_output: Path
+    default_osos_output: Path
+    default_elf: Path
+    default_manifest: Path
+    default_report: Path
+    default_ipsw_member: str
+    orig_osos_len: int
+    text_base: int
+    text_limit: int
+    bss_base: int
+    bss_heap_guard: int
+    iram_base: int
+    iram_end: int
+    startup_patches: tuple[tuple[int, int, str], ...]
+    scatter_bss_off: int
+    pixo_root: int
+    pixo_data_base: int
+    pixo_locale_sizes_off: int
+    pixo_locale_4cc_off: int
+    pixo_locale_roots_off: int
+    pixo_locale_sentinel_ptr: int
+    tcmd_base_implicit_off: int
+    album_view_spans: tuple[tuple[int, int], ...]
+    stock_osos_sha256: str
+    clean_album_osos_sha256: str | None
+    dpua_variants: tuple[tuple[str, int, str, int, int], ...]
+    pre_dpua_trailer: int
+    symbol_map_path: Path | None = None
+
+
+def _default_mini1g_input() -> Path:
+    for candidate in (
+        BASELINES_DIR / "mini1g" / "Firmware-3.2.6.1",
+        BASELINES_DIR / "mini1g" / "3.1.4.1" / "Firmware-3.2.6.1",
+        BASELINES_DIR / "mini1g" / "stock_mini1g_osos.bin",
+    ):
+        if candidate.exists():
+            return candidate
+    return BASELINES_DIR / "mini1g" / "3.1.4.1" / "Firmware-3.2.6.1"
+
+
+MINI1G_SYMBOL_MAP_SHA256 = (
+    "06dfbe0f1daec6110453c91b3731ae080e65decaaaeaa99c2b3d8a949bfd04b8"
+)
+MINI1G_BUILD_DIR = BUILD_DIR / "mini1g"
+
+TARGETS: dict[str, TargetConfig] = {
+    "mini2g": TargetConfig(
+        name="mini2g",
+        hw_ver=7,
+        cpp_define="TARGET_MINI2G",
+        default_input=DEFAULT_INPUT,
+        default_output=DEFAULT_OUTPUT,
+        default_osos_output=DEFAULT_OSOS_OUTPUT,
+        default_elf=BUILD_DIR / "enhanced_141.elf",
+        default_manifest=BUILD_DIR / "build_manifest.json",
+        default_report=BUILD_DIR / "verification_report.md",
+        default_ipsw_member="Firmware-7.1.4.1",
+        orig_osos_len=ORIG_OSOS_LEN,
+        text_base=TEXT_BASE,
+        text_limit=TEXT_LIMIT,
+        bss_base=BSS_BASE,
+        bss_heap_guard=0x145365B0,
+        iram_base=0x40000000,
+        iram_end=0x40020000,
+        startup_patches=STARTUP_PATCHES,
+        scatter_bss_off=0x0207A8,
+        pixo_root=PIXO_ROOT,
+        pixo_data_base=PIXO_DATA_BASE,
+        pixo_locale_sizes_off=PIXO_LOCALE_SIZES_OFF,
+        pixo_locale_4cc_off=PIXO_LOCALE_4CC_OFF,
+        pixo_locale_roots_off=PIXO_LOCALE_ROOTS_OFF,
+        pixo_locale_sentinel_ptr=0x00192240,
+        tcmd_base_implicit_off=0x1C7C32,
+        album_view_spans=ALBUM_VIEW_SPANS,
+        stock_osos_sha256=EXPECTED_STOCK_OSOS_SHA256,
+        clean_album_osos_sha256=EXPECTED_CLEAN_ALBUM_OSOS_SHA256,
+        dpua_variants=(
+            (
+                "stock_encrypted",
+                ORIG_AUPD_LEN,
+                EXPECTED_STOCK_DPUA_SHA256,
+                EXPECTED_STOCK_DPUA_SUM,
+                EXPECTED_STOCK_DPUA_STORED_CHK,
+            ),
+            (
+                "legacy_decrypted",
+                ORIG_AUPD_LEN,
+                EXPECTED_LEGACY_DPUA_SHA256,
+                EXPECTED_LEGACY_DPUA_SUM,
+                EXPECTED_LEGACY_DPUA_STORED_CHK,
+            ),
+        ),
+        pre_dpua_trailer=EXPECTED_PRE_DPUA_TRAILER,
+        symbol_map_path=None,
+    ),
+    "mini1g": TargetConfig(
+        name="mini1g",
+        hw_ver=4,
+        cpp_define="TARGET_MINI1G",
+        default_input=_default_mini1g_input(),
+        default_output=MINI1G_BUILD_DIR / "mini1g_141_enhanced_fw.bin",
+        default_osos_output=MINI1G_BUILD_DIR / "mini1g_141_enhanced_osos.bin",
+        default_elf=MINI1G_BUILD_DIR / "enhanced_141.elf",
+        default_manifest=MINI1G_BUILD_DIR / "build_manifest.json",
+        default_report=MINI1G_BUILD_DIR / "verification_report.md",
+        default_ipsw_member="Firmware-3.2.6.1",
+        orig_osos_len=0x33ECE8,
+        text_base=0x0033ECE4,
+        text_limit=0x00390000,
+        bss_base=0x1452E6A8,
+        bss_heap_guard=0x145365B0,
+        iram_base=0x40000000,
+        iram_end=0x40018000,
+        startup_patches=(
+            (0x0000E8, 0x0033ECE8, "osos_total_len"),
+            (0x0002E8, 0x0433ECE4, "boot_end_marker_check"),
+            (0x0004A8, 0x0433ECE4, "memmap_end_marker"),
+            (0x020328, 0x000C8104, "scatter_bss_zero_len"),
+            (0x0004B0, 0x1452E6A8, "startup_bss_end"),
+        ),
+        scatter_bss_off=0x020328,
+        pixo_root=0x19260C,
+        pixo_data_base=0x195544,
+        pixo_locale_sizes_off=0x169D20,
+        pixo_locale_4cc_off=0x169D68,
+        pixo_locale_roots_off=0x318074,
+        pixo_locale_sentinel_ptr=0x00192588,
+        tcmd_base_implicit_off=0x1C7F62,
+        album_view_spans=(
+            (0x1AEEBC, 0x1AF1D8),
+            (0x1B0AFC, 0x1B0D34),
+            (0x1B10F8, 0x1B11BC),
+            (0x1B11BC, 0x1B1280),
+        ),
+        stock_osos_sha256="2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df",
+        clean_album_osos_sha256=None,
+        dpua_variants=(
+            (
+                "stock_encrypted",
+                0x109448,
+                "71a1c7a18453fe72783808bab092a2c2688e6244170fd2e5381a3a943d15d667",
+                0x0842B04A,
+                0x0C322350,
+            ),
+        ),
+        pre_dpua_trailer=0x0033EE08,
+        symbol_map_path=EXTRACTED_DIR / "mini1g_symbol_map.json",
+    ),
+}
+
+
+def resolve_features_for_target(
+    features: list[FeatureSpec], target: TargetConfig
+) -> list[FeatureSpec]:
+    """Translate Mini 2G FeatureSpec hook/edit/defsym offsets to the active target."""
+    if target.symbol_map_path is None:
+        return features
+
+    raw_map = target.symbol_map_path.read_bytes()
+    if target.name == "mini1g":
+        map_sha = hashlib.sha256(raw_map).hexdigest()
+        if map_sha != MINI1G_SYMBOL_MAP_SHA256:
+            raise ValueError(
+                f"Symbol map SHA-256 mismatch for {target.symbol_map_path}: "
+                f"{map_sha} != {MINI1G_SYMBOL_MAP_SHA256}"
+            )
+    sym_map = json.loads(raw_map.decode("utf-8"))
+    hooks_by_key = {
+        (rec["kind"], int(rec["offset_2g"], 16)): rec
+        for rec in sym_map["hook_records"]
+    }
+    defsyms_map = sym_map["defsyms"]
+
+    def _lookup_hook(kind: str, off_2g: int, desc: str) -> dict:
+        rec = hooks_by_key.get((kind, off_2g))
+        if rec is None:
+            raise ValueError(
+                f"Missing {target.name} hook mapping for {kind} @ 0x{off_2g:06X} ({desc})"
+            )
+        return rec
+
+    resolved: list[FeatureSpec] = []
+    for feat in features:
+        new_branch_hooks = []
+        for h in feat.branch_hooks:
+            rec = _lookup_hook("branch_hook", h.offset, h.symbol)
+            if int(rec["expected_2g"], 16) != h.expected:
+                raise ValueError(
+                    f"Hook expected_2g mismatch at 0x{h.offset:06X} ({h.symbol}): "
+                    f"spec=0x{h.expected:08X} map={rec['expected_2g']}"
+                )
+            new_branch_hooks.append(
+                BranchHook(
+                    offset=int(rec["offset_1g"], 16),
+                    expected=int(rec["actual_1g"], 16),
+                    symbol=h.symbol,
+                    mnemonic=h.mnemonic,
+                )
+            )
+
+        new_overlay_jumps = []
+        for ov in feat.overlay_jumps:
+            rec = _lookup_hook("overlay_jump", ov.offset, ov.symbol)
+            exp2 = [int(x, 16) for x in rec["expected_2g"]]
+            if exp2 != [ov.expected_w0, ov.expected_w1]:
+                raise ValueError(
+                    f"OverlayJump expected_2g mismatch at 0x{ov.offset:06X} ({ov.symbol})"
+                )
+            act1 = [int(x, 16) for x in rec["actual_1g"]]
+            new_overlay_jumps.append(
+                OverlayJump(
+                    offset=int(rec["offset_1g"], 16),
+                    expected_w0=act1[0],
+                    expected_w1=act1[1],
+                    symbol=ov.symbol,
+                )
+            )
+
+        new_inline_blocks = []
+        for blk in feat.inline_blocks:
+            rec = _lookup_hook("inline_block", blk.offset, blk.asm_path.name)
+            exp2 = tuple(int(x, 16) for x in rec["expected_2g"])
+            if exp2 != blk.expected_words:
+                raise ValueError(
+                    f"InlineBlock expected_2g mismatch at 0x{blk.offset:06X} ({blk.asm_path.name})"
+                )
+            new_inline_blocks.append(
+                InlineBlock(
+                    offset=int(rec["offset_1g"], 16),
+                    asm_path=blk.asm_path,
+                    expected_words=tuple(int(x, 16) for x in rec["actual_1g"]),
+                )
+            )
+
+        new_insn_edits = []
+        for e in feat.insn_edits:
+            rec = _lookup_hook("insn_edit", e.offset, e.asm_line)
+            if int(rec["expected_2g"], 16) != e.expected:
+                raise ValueError(
+                    f"InsnEdit expected_2g mismatch at 0x{e.offset:06X} ({e.asm_line})"
+                )
+            off1 = int(rec["offset_1g"], 16)
+            asm_line = e.asm_line
+            m_br = re.match(
+                r"^(b(?:eq|ne|hi|ls|cs|cc|lt|le|gt|ge|l)?)\s+0x([0-9a-fA-F]+)$",
+                asm_line.strip(),
+            )
+            if m_br:
+                tgt1 = int(m_br.group(2), 16) + (off1 - e.offset)
+                asm_line = f"{m_br.group(1)} 0x{tgt1:08X}"
+            new_insn_edits.append(
+                InsnEdit(
+                    offset=off1,
+                    expected=int(rec["actual_1g"], 16),
+                    asm_line=asm_line,
+                )
+            )
+
+        new_ptr_edits = []
+        for p in feat.ptr_edits:
+            rec = _lookup_hook("ptr_edit", p.offset, p.symbol)
+            if int(rec["expected_2g"], 16) != p.expected:
+                raise ValueError(
+                    f"PtrEdit expected_2g mismatch at 0x{p.offset:06X} ({p.symbol})"
+                )
+            new_ptr_edits.append(
+                PtrEdit(
+                    offset=int(rec["offset_1g"], 16),
+                    expected=int(rec["actual_1g"], 16),
+                    symbol=p.symbol,
+                )
+            )
+
+        new_rel_vtables = []
+        for rv in feat.rel_vtable_edits:
+            rec = _lookup_hook("rel_vtable_edit", rv.offset, rv.symbol)
+            if int(rec["expected_2g"], 16) != rv.expected or int(rec["vtable_base_2g"], 16) != rv.vtable_base:
+                raise ValueError(
+                    f"RelVtableEdit expected_2g mismatch at 0x{rv.offset:06X} ({rv.symbol})"
+                )
+            new_rel_vtables.append(
+                RelVtableEdit(
+                    offset=int(rec["offset_1g"], 16),
+                    vtable_base=int(rec["vtable_base_1g"], 16),
+                    expected=int(rec["actual_1g"], 16),
+                    symbol=rv.symbol,
+                )
+            )
+
+        new_defsyms: dict[str, int] = {}
+        for k, v in feat.defsyms.items():
+            drec = defsyms_map.get(k)
+            if drec is None:
+                raise ValueError(f"Missing {target.name} defsym mapping for {k}")
+            if int(drec["addr_2g"], 16) != v:
+                raise ValueError(
+                    f"Defsym addr_2g mismatch for {k}: spec=0x{v:08X} map={drec['addr_2g']}"
+                )
+            new_defsyms[k] = int(drec["addr_1g"], 16)
+
+        resolved.append(
+            FeatureSpec(
+                name=feat.name,
+                c_sources=feat.c_sources,
+                asm_sources=feat.asm_sources,
+                include_dirs=feat.include_dirs,
+                defines=feat.defines,
+                keep_symbols=feat.keep_symbols,
+                branch_hooks=tuple(new_branch_hooks),
+                overlay_jumps=tuple(new_overlay_jumps),
+                inline_blocks=tuple(new_inline_blocks),
+                insn_edits=tuple(new_insn_edits),
+                ptr_edits=tuple(new_ptr_edits),
+                rel_vtable_edits=tuple(new_rel_vtables),
+                defsyms=new_defsyms,
+                resource_mutator=feat.resource_mutator,
+            )
+        )
+    return resolved
+
+
 def word(buf: bytes | bytearray, off: int) -> int:
     return struct.unpack_from("<I", buf, off)[0]
 
@@ -338,11 +669,23 @@ def tcmd_serialize(
     return out
 
 
-def validate_tcmd_profile(stock_osos: bytes, tcmd_blob: bytes) -> None:
+def _infer_target_from_osos(stock_osos: bytes) -> TargetConfig:
+    for tgt in TARGETS.values():
+        if len(stock_osos) == tgt.orig_osos_len:
+            return tgt
+    return TARGETS["mini2g"]
+
+
+def validate_tcmd_profile(
+    stock_osos: bytes, tcmd_blob: bytes, target: TargetConfig | None = None
+) -> None:
     """Validate ScriptVM function/global ranges so script_globals never shadows explicit atoms."""
-    base_implicit = struct.unpack_from("<H", stock_osos, 0x1C7C32)[0]
+    tgt = target if target is not None else _infer_target_from_osos(stock_osos)
+    base_implicit = struct.unpack_from("<H", stock_osos, tgt.tcmd_base_implicit_off)[0]
     if base_implicit != 1699:
-        raise ValueError(f"Unexpected 1.4.1 implicit function base @0x1C7C32: {base_implicit}")
+        raise ValueError(
+            f"Unexpected 1.4.1 implicit function base @0x{tgt.tcmd_base_implicit_off:X}: {base_implicit}"
+        )
     max_atom, _, count, explicit, explicit_ids, footer, funcs = tcmd_parse(tcmd_blob)
     if count < explicit or base_implicit + (count - explicit) != 2217:
         raise ValueError(f"Unexpected TCmd implicit range: count={count}, explicit={explicit}")
@@ -364,23 +707,27 @@ def validate_tcmd_profile(stock_osos: bytes, tcmd_blob: bytes) -> None:
 class PixoResourceComposer:
     """In-memory single-pass Pixo OS resource composer for 1.4.1 (MAIN + 18 locale bundles)."""
 
-    def __init__(self, base_osos: bytes) -> None:
+    def __init__(self, base_osos: bytes, target: TargetConfig | None = None) -> None:
+        self.target = target if target is not None else _infer_target_from_osos(base_osos)
+        tgt = self.target
         self.base_osos = base_osos
-        data_base = PIXO_ROOT + word(base_osos, PIXO_ROOT + 4)
-        if data_base != PIXO_DATA_BASE:
-            raise ValueError(f"Unexpected Pixo data_base 0x{data_base:X}, expected 0x{PIXO_DATA_BASE:X}")
-        group_count = word(base_osos, PIXO_ROOT + 8)
+        data_base = tgt.pixo_root + word(base_osos, tgt.pixo_root + 4)
+        if data_base != tgt.pixo_data_base:
+            raise ValueError(
+                f"Unexpected Pixo data_base 0x{data_base:X}, expected 0x{tgt.pixo_data_base:X}"
+            )
+        group_count = word(base_osos, tgt.pixo_root + 8)
         self.headers: dict[str, int] = {}
         self.orig_entries: dict[str, dict[int, tuple[int, int]]] = {}
         for i in range(group_count):
-            hdr = PIXO_ROOT + 12 + 16 * i
+            hdr = tgt.pixo_root + 12 + 16 * i
             tag = base_osos[hdr : hdr + 4][::-1].decode("ascii")
             count = word(base_osos, hdr + 4)
-            tbl = PIXO_ROOT + word(base_osos, hdr + 12)
+            tbl = tgt.pixo_root + word(base_osos, hdr + 12)
             entries: dict[int, tuple[int, int]] = {}
             keys: list[int] = []
             for key, rel_off, size in struct.iter_unpack("<III", base_osos[tbl : tbl + 12 * count]):
-                entries[key] = (PIXO_DATA_BASE + rel_off, size)
+                entries[key] = (tgt.pixo_data_base + rel_off, size)
                 keys.append(key)
             if keys != sorted(set(keys)):
                 raise ValueError(f"Unsorted or duplicate stock Pixo table for {tag!r}")
@@ -395,22 +742,23 @@ class PixoResourceComposer:
         self.meta: dict[str, object] = {}
 
     def _parse_stock_locales(self, base_osos: bytes) -> None:
+        tgt = self.target
         sentinel_4cc = base_osos[
-            PIXO_LOCALE_4CC_OFF + 4 * PIXO_LOCALE_COUNT : PIXO_LOCALE_4CC_OFF + 4 * (PIXO_LOCALE_COUNT + 1)
+            tgt.pixo_locale_4cc_off + 4 * PIXO_LOCALE_COUNT : tgt.pixo_locale_4cc_off + 4 * (PIXO_LOCALE_COUNT + 1)
         ]
         if sentinel_4cc != b"nil\x00":
             raise ValueError(f"Unexpected locale 4CC terminator: {sentinel_4cc!r}")
-        end_ptr = word(base_osos, PIXO_LOCALE_ROOTS_OFF + 4 * PIXO_LOCALE_COUNT)
-        nil_ptr = word(base_osos, PIXO_LOCALE_ROOTS_OFF + 4 * (PIXO_LOCALE_COUNT + 1))
-        if end_ptr != 0x00192240 or nil_ptr != 0:
+        end_ptr = word(base_osos, tgt.pixo_locale_roots_off + 4 * PIXO_LOCALE_COUNT)
+        nil_ptr = word(base_osos, tgt.pixo_locale_roots_off + 4 * (PIXO_LOCALE_COUNT + 1))
+        if end_ptr != tgt.pixo_locale_sentinel_ptr or nil_ptr != 0:
             raise ValueError(
                 f"Unexpected locale root pointer sentinel: (0x{end_ptr:08X}, 0x{nil_ptr:08X})"
             )
 
         for idx in range(PIXO_LOCALE_COUNT):
-            code = base_osos[PIXO_LOCALE_4CC_OFF + 4 * idx : PIXO_LOCALE_4CC_OFF + 4 * (idx + 1)][::-1].decode("ascii")
-            block_size = word(base_osos, PIXO_LOCALE_SIZES_OFF + 4 * idx)
-            lang_root = word(base_osos, PIXO_LOCALE_ROOTS_OFF + 4 * idx)
+            code = base_osos[tgt.pixo_locale_4cc_off + 4 * idx : tgt.pixo_locale_4cc_off + 4 * (idx + 1)][::-1].decode("ascii")
+            block_size = word(base_osos, tgt.pixo_locale_sizes_off + 4 * idx)
+            lang_root = word(base_osos, tgt.pixo_locale_roots_off + 4 * idx)
             if word(base_osos, lang_root) != 3:
                 raise ValueError(f"Unexpected Pixo locale version for {code!r} at 0x{lang_root:06X}")
             lang_data_base = lang_root + word(base_osos, lang_root + 4)
@@ -525,10 +873,11 @@ class PixoResourceComposer:
                 "mutations": [],
             }
 
+        tgt = self.target
         in_place_log: list[dict] = []
         for (tag, res_id), blob in sorted(self.in_place_overrides.items()):
             orig_off, orig_size = self.orig_entries[tag][res_id]
-            if orig_off + orig_size > TEXT_BASE or len(blob) != orig_size:
+            if orig_off + orig_size > tgt.text_base or len(blob) != orig_size:
                 raise ValueError(f"Invalid in-place target {tag} 0x{res_id:X} @0x{orig_off:X}")
             extended[orig_off : orig_off + orig_size] = blob
             in_place_log.append({
@@ -557,7 +906,7 @@ class PixoResourceComposer:
             if not mutated:
                 continue
             hdr = self.headers[tag]
-            check_album_view_non_collision(hdr, 16)
+            check_album_view_non_collision(hdr, 16, target=tgt)
             entries = dict(self.orig_entries[tag])
             placed_info: dict[str, dict] = {}
             for key in sorted(mutated):
@@ -577,12 +926,12 @@ class PixoResourceComposer:
             if tbl_at % 4 != 0:
                 raise ValueError(f"Unaligned directory table placement at 0x{tbl_at:X}")
             table_bytes = b"".join(
-                struct.pack("<III", key, off - PIXO_DATA_BASE, size)
+                struct.pack("<III", key, off - tgt.pixo_data_base, size)
                 for key, (off, size) in sorted(entries.items())
             )
             extended.extend(table_bytes)
             struct.pack_into("<I", extended, hdr + 4, len(entries))
-            struct.pack_into("<I", extended, hdr + 12, tbl_at - PIXO_ROOT)
+            struct.pack_into("<I", extended, hdr + 12, tbl_at - tgt.pixo_root)
             groups_log[tag] = {
                 "header": f"0x{hdr:06X}",
                 "count": len(entries),
@@ -599,7 +948,7 @@ class PixoResourceComposer:
             hdr = loc["str_header"]
             lang_root = loc["root"]
             lang_data_base = loc["data_base"]
-            check_album_view_non_collision(hdr, 16)
+            check_album_view_non_collision(hdr, 16, target=tgt)
             entries = dict(loc["orig_entries"])
             placed_info: dict[str, dict] = {}
             added_keys: list[str] = []
@@ -839,7 +1188,7 @@ def _apply_hw34_atom_1867_fix(composer: PixoResourceComposer) -> None:
     if not found:
         raise ValueError("Missing TCmd Atom 1867 for HW-34 fix")
     new_tcmd = tcmd_serialize(tcmd_blob, max_atom, head, explicit_ids, footer, updated_funcs)
-    validate_tcmd_profile(composer.base_osos, new_tcmd)
+    validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
     composer.put("TCmd", 0x2380, new_tcmd)
     composer.change_log.append({"feature": "hw34_atom1867", "tcmd_rewrites": [1867]})
 
@@ -2978,7 +3327,7 @@ def mutate_header_battery_resources(
 
         updated_funcs = [rewrites.get(f[0], f) for f in funcs]
         new_tcmd = tcmd_serialize(tcmd_blob, max_atom, head, explicit_ids, footer, updated_funcs)
-        validate_tcmd_profile(composer.base_osos, new_tcmd)
+        validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
         composer.put("TCmd", 0x2380, new_tcmd)
 
         info.update({
@@ -3091,7 +3440,7 @@ def mutate_sleep_eot_resources(composer: PixoResourceComposer) -> dict:
         raise ValueError("Missing stock TCmd Atom 1982")
 
     new_tcmd = tcmd_serialize(tcmd_blob, max_atom, head, explicit_ids, footer, updated_funcs)
-    validate_tcmd_profile(composer.base_osos, new_tcmd)
+    validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
     composer.put("TCmd", 0x2380, new_tcmd)
 
     info = {
@@ -3138,7 +3487,7 @@ def mutate_media_restart_resources(composer: PixoResourceComposer) -> dict:
         footer,
         list(orig_funcs) + [(mr_restart, 1, 0, 4, mr_code)],
     )
-    validate_tcmd_profile(composer.base_osos, new_tcmd)
+    validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
     composer.put("TCmd", 0x2380, new_tcmd)
 
     music_rows = pixo_records(composer.get("Menu", 0x25EE))
@@ -3875,7 +4224,7 @@ def mutate_up_next_resources(composer: PixoResourceComposer) -> dict:
         footer,
         list(orig_funcs) + added,
     )
-    validate_tcmd_profile(composer.base_osos, new_tcmd)
+    validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
     composer.put("TCmd", 0x2380, new_tcmd)
 
     # 5. Menu 0x61F9 (3 rows) & Menu 0x61FB (1 row), plus splice 0x61F3 into NP Hold-Center menus
@@ -4333,7 +4682,7 @@ def mutate_bt_accessory_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
-    """Insert inline cycle rows for Now Playing (0x61BE) & Menu Scroll (0x61BF) into Settings Menu 0x278D."""
+    """Insert inline cycle rows for Now Playing (0x61BE) & Text Speed (0x61BF) into Settings Menu 0x278D."""
     enabled = set(composer.meta.get("enabled_features", ()))
     with_av = "album_view" in enabled
     with_ms = "menu_scroll" in enabled
@@ -4401,7 +4750,7 @@ def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
         ))
     if with_ms:
         entries.extend((
-            (0x61BF, b"Menu Scroll\x00"),
+            (0x61BF, b"Text Speed\x00"),
             (0x61C1, b"Normal\x00"),
             (0x61C2, b"Slow\x00"),
             (0x618E, b"Fast\x00"),
@@ -5984,7 +6333,7 @@ def build_display_opts_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
 ) -> FeatureSpec:
-    """Return the internal FeatureSpec for Display Options (Now Playing 3/2-Line & 5-speed Menu Scroll)."""
+    """Return the internal FeatureSpec for Display Options (Now Playing 3/2-Line & 5-speed Text Speed)."""
     ddir = PATCHES_DIR / "display_opts"
     defines: list[str] = []
     if with_album_view:
@@ -6167,20 +6516,26 @@ def assemble_at(
 
 
 def compile_and_link_features(
-    features: list[FeatureSpec], out_elf: Path, tmp_dir: Path
+    features: list[FeatureSpec],
+    out_elf: Path,
+    tmp_dir: Path,
+    target: TargetConfig | None = None,
 ) -> tuple[bytes, int, dict[str, int], dict[str, int]]:
     """Compile all selected feature sources and link into a single ARMv4T ELF."""
+    tgt = target if target is not None else TARGETS["mini2g"]
     objects: list[Path] = []
     keep_syms: list[str] = []
 
     for feat in features:
         inc_flags = [f"-I{d}" for d in feat.include_dirs]
-        def_flags = [f"-D{d}" for d in feat.defines]
+        def_flags = [f"-D{tgt.cpp_define}", *(f"-D{d}" for d in feat.defines)]
         for idx, src in enumerate(feat.c_sources + feat.asm_sources):
             obj = tmp_dir / f"{feat.name}_{idx}_{src.stem}.o"
+            lang_flags = ["-x", "assembler-with-cpp"] if src.suffix.lower() == ".s" else []
             cmd = [
                 "arm-none-eabi-gcc",
                 *CFLAGS_COMMON,
+                *lang_flags,
                 *inc_flags,
                 *def_flags,
                 "-c",
@@ -6197,10 +6552,24 @@ def compile_and_link_features(
             out_elf.unlink()
         return b"", 0, {}, {"text": 0, "rodata": 0, "text_rodata": 0, "bss": 0, "elf_bytes": 0}
 
+    rendered_ld = tmp_dir / "linker.ld"
+    run_cmd([
+        "arm-none-eabi-gcc",
+        "-E",
+        "-P",
+        "-x",
+        "c",
+        f"-I{PATCHES_DIR}",
+        f"-D{tgt.cpp_define}",
+        str(PATCHES_DIR / "linker.ld"),
+        "-o",
+        str(rendered_ld),
+    ])
+
     ld_cmd = [
         "arm-none-eabi-ld",
         "-T",
-        str(PATCHES_DIR / "linker.ld"),
+        str(rendered_ld),
         "-e",
         keep_syms[0],
         *[arg for s in keep_syms for arg in ("-u", s)],
@@ -6220,9 +6589,9 @@ def compile_and_link_features(
         data_sec = elf.get_section_by_name(".data")
         if text_sec is None or bss_sec is None:
             raise ValueError("Missing .text or .bss section in linked ELF")
-        if text_sec["sh_addr"] != TEXT_BASE:
+        if text_sec["sh_addr"] != tgt.text_base:
             raise ValueError(f"Unexpected .text addr 0x{text_sec['sh_addr']:x}")
-        if bss_sec["sh_addr"] != BSS_BASE or bss_sec["sh_type"] != "SHT_NOBITS":
+        if bss_sec["sh_addr"] != tgt.bss_base or bss_sec["sh_type"] != "SHT_NOBITS":
             raise ValueError(f"Unexpected .bss addr/type 0x{bss_sec['sh_addr']:x}")
         if data_sec is not None and data_sec["sh_size"] != 0:
             raise ValueError("Non-empty .data section is unsupported")
@@ -6264,13 +6633,13 @@ def compile_and_link_features(
     )
     if bss_size != expected_bss:
         raise ValueError(f"Unexpected .bss size {bss_size}B (expected {expected_bss}B)")
-    if BSS_BASE + bss_size >= 0x145365B0:
+    if tgt.bss_base + bss_size >= tgt.bss_heap_guard:
         raise ValueError(
-            f"SDRAM .bss end 0x{BSS_BASE + bss_size:08X} reaches or exceeds heap floor 0x145365B0"
+            f"SDRAM .bss end 0x{tgt.bss_base + bss_size:08X} reaches or exceeds heap floor 0x{tgt.bss_heap_guard:08X}"
         )
 
-    text_end_sym = symbols.get("__enhanced_text_end", TEXT_BASE + len(payload))
-    text_only_bytes = text_end_sym - TEXT_BASE
+    text_end_sym = symbols.get("__enhanced_text_end", tgt.text_base + len(payload))
+    text_only_bytes = text_end_sym - tgt.text_base
     rodata_bytes = len(payload) - text_only_bytes
     if text_only_bytes < 0 or rodata_bytes < 0:
         raise ValueError(f"Invalid __enhanced_text_end 0x{text_end_sym:X} for payload len {len(payload)}")
@@ -6285,37 +6654,43 @@ def compile_and_link_features(
     return payload, bss_size, symbols, sec_sizes
 
 
-def check_album_view_non_collision(offset: int, length: int) -> None:
+def check_album_view_non_collision(
+    offset: int, length: int, target: TargetConfig | None = None
+) -> None:
+    tgt = target if target is not None else TARGETS["mini2g"]
     end = offset + length
-    for s, e in ALBUM_VIEW_SPANS:
+    for s, e in tgt.album_view_spans:
         if offset < e and end > s:
             raise ValueError(
                 f"Patch range 0x{offset:06X}..0x{end:06X} collides with Album View span 0x{s:06X}..0x{e:06X}"
             )
 
 
-def normalize_to_stock_osos(raw_osos: bytes) -> tuple[bytes, str]:
+def normalize_to_stock_osos(
+    raw_osos: bytes, target: TargetConfig | None = None
+) -> tuple[bytes, str]:
     """Validate 1.4.1 OSOS input and normalize legacy clean_album inputs back to stock 1.4.1."""
-    if len(raw_osos) != ORIG_OSOS_LEN or raw_osos[-4:] != END_MARKER:
+    tgt = target if target is not None else _infer_target_from_osos(raw_osos)
+    if len(raw_osos) != tgt.orig_osos_len or raw_osos[-4:] != END_MARKER:
         raise ValueError(
             f"Unexpected input OSOS length/end marker (len=0x{len(raw_osos):X}, tail={raw_osos[-4:].hex()})"
         )
     digest = hashlib.sha256(raw_osos).hexdigest()
-    if digest == EXPECTED_STOCK_OSOS_SHA256:
+    if digest == tgt.stock_osos_sha256:
         return raw_osos, "stock_141"
-    if digest == EXPECTED_CLEAN_ALBUM_OSOS_SHA256:
+    if tgt.clean_album_osos_sha256 is not None and digest == tgt.clean_album_osos_sha256:
         buf = bytearray(raw_osos)
-        data_base = PIXO_ROOT + word(raw_osos, PIXO_ROOT + 4)
-        if data_base != PIXO_DATA_BASE:
+        data_base = tgt.pixo_root + word(raw_osos, tgt.pixo_root + 4)
+        if data_base != tgt.pixo_data_base:
             raise ValueError(f"Unexpected Pixo data_base 0x{data_base:X}")
         view_entries: dict[int, tuple[int, int]] = {}
-        for i in range(word(raw_osos, PIXO_ROOT + 8)):
-            hdr = PIXO_ROOT + 12 + 16 * i
+        for i in range(word(raw_osos, tgt.pixo_root + 8)):
+            hdr = tgt.pixo_root + 12 + 16 * i
             if raw_osos[hdr : hdr + 4][::-1] == b"View":
                 cnt = word(raw_osos, hdr + 4)
-                tbl = PIXO_ROOT + word(raw_osos, hdr + 12)
+                tbl = tgt.pixo_root + word(raw_osos, hdr + 12)
                 for key, rel_off, size in struct.iter_unpack("<III", raw_osos[tbl : tbl + 12 * cnt]):
-                    view_entries[key] = (PIXO_DATA_BASE + rel_off, size)
+                    view_entries[key] = (tgt.pixo_data_base + rel_off, size)
                 break
         if not view_entries:
             raise ValueError("Missing View directory while normalizing clean_album OSOS")
@@ -6332,37 +6707,45 @@ def normalize_to_stock_osos(raw_osos: bytes) -> tuple[bytes, str]:
 
         apply_album_view_to_views(_get_v, _put_v, revert=True)
         norm = bytes(buf)
-        if hashlib.sha256(norm).hexdigest() != EXPECTED_STOCK_OSOS_SHA256:
+        if hashlib.sha256(norm).hexdigest() != tgt.stock_osos_sha256:
             raise ValueError("Normalized OSOS SHA-256 mismatch against canonical stock 1.4.1")
         return norm, "clean_album_normalized"
     raise ValueError(
-        f"Unsupported input OSOS SHA-256 {digest}; expected stock 1.4.1 "
-        f"({EXPECTED_STOCK_OSOS_SHA256}) or clean_album ({EXPECTED_CLEAN_ALBUM_OSOS_SHA256})"
+        f"Unsupported input OSOS SHA-256 {digest}; expected stock {tgt.name} 1.4.1 "
+        f"({tgt.stock_osos_sha256})"
     )
 
 
-def apply_album_view_to_osos(stock_osos: bytes) -> bytes:
+def apply_album_view_to_osos(
+    stock_osos: bytes, target: TargetConfig | None = None
+) -> bytes:
     """Derive canonical clean_album OSOS in memory directly from stock 1.4.1 OSOS."""
-    if len(stock_osos) != ORIG_OSOS_LEN or hashlib.sha256(stock_osos).hexdigest() != EXPECTED_STOCK_OSOS_SHA256:
-        raise ValueError("apply_album_view_to_osos requires canonical stock 1.4.1 OSOS")
-    composer = PixoResourceComposer(stock_osos)
+    tgt = target if target is not None else _infer_target_from_osos(stock_osos)
+    if len(stock_osos) != tgt.orig_osos_len or hashlib.sha256(stock_osos).hexdigest() != tgt.stock_osos_sha256:
+        raise ValueError(f"apply_album_view_to_osos requires canonical stock {tgt.name} 1.4.1 OSOS")
+    composer = PixoResourceComposer(stock_osos, target=tgt)
     mutate_album_view_resources(composer)
     out = bytearray(stock_osos)
     composer.emit(out)
     res = bytes(out)
-    if hashlib.sha256(res).hexdigest() != EXPECTED_CLEAN_ALBUM_OSOS_SHA256:
+    if tgt.clean_album_osos_sha256 is not None and hashlib.sha256(res).hexdigest() != tgt.clean_album_osos_sha256:
         raise ValueError("Derived album_osos SHA-256 mismatch against expected clean_album OSOS")
     return res
 
 
-def compose_resources(stock_osos: bytes, features: list[FeatureSpec]) -> PixoResourceComposer:
+def compose_resources(
+    stock_osos: bytes,
+    features: list[FeatureSpec],
+    target: TargetConfig | None = None,
+) -> PixoResourceComposer:
     """Validate canonical stock OSOS and execute Pixo resource mutators in stage order."""
-    if len(stock_osos) != ORIG_OSOS_LEN or stock_osos[-4:] != END_MARKER:
-        raise ValueError("Unexpected stock 1.4.1 OSOS length or end marker")
-    if hashlib.sha256(stock_osos).hexdigest() != EXPECTED_STOCK_OSOS_SHA256:
-        raise ValueError("Input OSOS SHA-256 mismatch against canonical stock 1.4.1 OSOS")
+    tgt = target if target is not None else _infer_target_from_osos(stock_osos)
+    if len(stock_osos) != tgt.orig_osos_len or stock_osos[-4:] != END_MARKER:
+        raise ValueError(f"Unexpected stock {tgt.name} 1.4.1 OSOS length or end marker")
+    if hashlib.sha256(stock_osos).hexdigest() != tgt.stock_osos_sha256:
+        raise ValueError(f"Input OSOS SHA-256 mismatch against canonical stock {tgt.name} 1.4.1 OSOS")
 
-    composer = PixoResourceComposer(stock_osos)
+    composer = PixoResourceComposer(stock_osos, target=tgt)
     composer.meta["enabled_features"] = {f.name for f in features}
     feat_by_name = {f.name: f for f in features}
     for stage_name in CANONICAL_RESOURCE_STAGE_ORDER:
@@ -6376,7 +6759,7 @@ def compose_resources(stock_osos: bytes, features: list[FeatureSpec]) -> PixoRes
     if "album_view" in feat_by_name:
         _apply_hw34_atom_1867_fix(composer)
 
-    validate_tcmd_profile(stock_osos, composer.get("TCmd", 0x2380))
+    validate_tcmd_profile(stock_osos, composer.get("TCmd", 0x2380), target=tgt)
     return composer
 
 
@@ -6388,17 +6771,19 @@ def apply_features(
     symbols: dict[str, int],
     composer: PixoResourceComposer,
     tmp_dir: Path,
+    target: TargetConfig | None = None,
 ) -> tuple[bytearray, dict, int]:
     """Extend OSOS, emit composed resources, verify original words, and apply assembled patches."""
-    extended = bytearray(stock_osos[:TEXT_BASE]) + payload
+    tgt = target if target is not None else composer.target
+    extended = bytearray(stock_osos[: tgt.text_base]) + payload
 
     resource_log = composer.emit(extended)
     resource_tail_bytes = int(resource_log["resource_tail_bytes"])
 
     extended.extend(END_MARKER)
-    if len(extended) > TEXT_LIMIT or len(extended) % 4 != 0:
+    if len(extended) > tgt.text_limit or len(extended) % 4 != 0:
         raise ValueError(
-            f"Extended OSOS 0x{len(extended):X} exceeds 0x{TEXT_LIMIT:X} or is unaligned"
+            f"Extended OSOS 0x{len(extended):X} exceeds 0x{tgt.text_limit:X} or is unaligned"
         )
 
     # Update the 5 startup/scatter words
@@ -6406,10 +6791,10 @@ def apply_features(
         0x0000E8: len(extended),
         0x0002E8: 0x04000000 + len(extended) - 4,
         0x0004A8: 0x04000000 + len(extended) - 4,
-        0x0207A8: 0x000C8104 + bss_size,
-        0x0004B0: BSS_BASE + bss_size,
+        tgt.scatter_bss_off: 0x000C8104 + bss_size,
+        0x0004B0: tgt.bss_base + bss_size,
     }
-    for off, exp, desc in STARTUP_PATCHES:
+    for off, exp, desc in tgt.startup_patches:
         actual = word(extended, off)
         if actual != exp:
             raise ValueError(
@@ -6449,7 +6834,7 @@ def apply_features(
 
     for feat in features:
         for idx, blk in enumerate(feat.inline_blocks):
-            check_album_view_non_collision(blk.offset, len(blk.expected_words) * 4)
+            check_album_view_non_collision(blk.offset, len(blk.expected_words) * 4, target=tgt)
             for w_i, exp in enumerate(blk.expected_words):
                 at = blk.offset + w_i * 4
                 got = word(extended, at)
@@ -6478,7 +6863,7 @@ def apply_features(
             })
 
         for idx, edit in enumerate(feat.insn_edits):
-            check_album_view_non_collision(edit.offset, 4)
+            check_album_view_non_collision(edit.offset, 4, target=tgt)
             got = word(extended, edit.offset)
             if got != edit.expected:
                 raise ValueError(
@@ -6497,14 +6882,14 @@ def apply_features(
             })
 
         for idx, hook in enumerate(feat.branch_hooks):
-            check_album_view_non_collision(hook.offset, 4)
+            check_album_view_non_collision(hook.offset, 4, target=tgt)
             got = word(extended, hook.offset)
             if got != hook.expected:
                 raise ValueError(
                     f"Branch hook mismatch at 0x{hook.offset:06X} ({hook.symbol}): "
                     f"got 0x{got:08X}, expected 0x{hook.expected:08X}"
                 )
-            target = symbols[hook.symbol]
+            target_addr = symbols[hook.symbol]
             asm_src = (
                 f".syntax unified\n.arch armv4t\n.arm\n.text\n"
                 f"    {hook.mnemonic} {hook.symbol}\n"
@@ -6514,7 +6899,7 @@ def apply_features(
                 hook.offset,
                 tmp_dir,
                 f"{feat.name}_hook_{idx}",
-                syms={hook.symbol: target},
+                syms={hook.symbol: target_addr},
             )
             if len(blob) != 4:
                 raise ValueError(f"Expected 4B branch at 0x{hook.offset:06X}, got {len(blob)}B")
@@ -6540,12 +6925,12 @@ def apply_features(
                 "offset": f"0x{hook.offset:06X}",
                 "mnemonic": hook.mnemonic,
                 "symbol": hook.symbol,
-                "target": f"0x{target:08X}",
+                "target": f"0x{target_addr:08X}",
                 "word": f"0x{encoded_word:08X}",
             })
 
         for idx, ov in enumerate(feat.overlay_jumps):
-            check_album_view_non_collision(ov.offset, 8)
+            check_album_view_non_collision(ov.offset, 8, target=tgt)
             got0 = word(extended, ov.offset)
             got1 = word(extended, ov.offset + 4)
             if got0 != ov.expected_w0 or got1 != ov.expected_w1:
@@ -6553,7 +6938,7 @@ def apply_features(
                     f"Overlay jump mismatch at 0x{ov.offset:06X} ({ov.symbol}): "
                     f"got (0x{got0:08X}, 0x{got1:08X}), expected (0x{ov.expected_w0:08X}, 0x{ov.expected_w1:08X})"
                 )
-            target = symbols[ov.symbol]
+            target_addr = symbols[ov.symbol]
             asm_src = (
                 f".syntax unified\n.arch armv4t\n.arm\n.text\n"
                 f"    ldr pc, [pc, #-4]\n"
@@ -6564,7 +6949,7 @@ def apply_features(
                 ov.offset,
                 tmp_dir,
                 f"{feat.name}_ov_{idx}",
-                syms={ov.symbol: target},
+                syms={ov.symbol: target_addr},
             )
             if len(blob) != 8:
                 raise ValueError(f"Expected 8B overlay jump at 0x{ov.offset:06X}")
@@ -6572,42 +6957,42 @@ def apply_features(
             applied_log["overlay_jumps"].append({
                 "offset": f"0x{ov.offset:06X}",
                 "symbol": ov.symbol,
-                "target": f"0x{target:08X}",
+                "target": f"0x{target_addr:08X}",
             })
 
         for ptr in feat.ptr_edits:
-            check_album_view_non_collision(ptr.offset, 4)
+            check_album_view_non_collision(ptr.offset, 4, target=tgt)
             got = word(extended, ptr.offset)
             if got != ptr.expected:
                 raise ValueError(
                     f"Pointer edit mismatch at 0x{ptr.offset:06X} ({ptr.symbol}): "
                     f"got 0x{got:08X}, expected 0x{ptr.expected:08X}"
                 )
-            target = symbols[ptr.symbol]
-            in_text = TEXT_BASE <= target < TEXT_BASE + len(payload)
-            in_bss = BSS_BASE <= target < BSS_BASE + bss_size
-            if target % 4 != 0 or not (in_text or in_bss):
-                raise ValueError(f"Invalid ARM pointer target 0x{target:08X} for {ptr.symbol}")
-            struct.pack_into("<I", extended, ptr.offset, target)
+            target_addr = symbols[ptr.symbol]
+            in_text = tgt.text_base <= target_addr < tgt.text_base + len(payload)
+            in_bss = tgt.bss_base <= target_addr < tgt.bss_base + bss_size
+            if target_addr % 4 != 0 or not (in_text or in_bss):
+                raise ValueError(f"Invalid ARM pointer target 0x{target_addr:08X} for {ptr.symbol}")
+            struct.pack_into("<I", extended, ptr.offset, target_addr)
             applied_log["ptr_edits"].append({
                 "offset": f"0x{ptr.offset:06X}",
                 "symbol": ptr.symbol,
                 "expected": f"0x{ptr.expected:08X}",
-                "target": f"0x{target:08X}",
+                "target": f"0x{target_addr:08X}",
             })
 
         for rv in feat.rel_vtable_edits:
-            check_album_view_non_collision(rv.offset, 4)
+            check_album_view_non_collision(rv.offset, 4, target=tgt)
             got = word(extended, rv.offset)
             if got != rv.expected:
                 raise ValueError(
                     f"RelVtableEdit mismatch at 0x{rv.offset:06X} ({rv.symbol}): "
                     f"got 0x{got:08X}, expected 0x{rv.expected:08X}"
                 )
-            target = symbols[rv.symbol]
-            if target % 4 != 0 or not (TEXT_BASE <= target < TEXT_BASE + len(payload)):
-                raise ValueError(f"Invalid ARM vtable target 0x{target:08X} for {rv.symbol}")
-            rel = (target - rv.vtable_base) & 0xFFFFFFFF
+            target_addr = symbols[rv.symbol]
+            if target_addr % 4 != 0 or not (tgt.text_base <= target_addr < tgt.text_base + len(payload)):
+                raise ValueError(f"Invalid ARM vtable target 0x{target_addr:08X} for {rv.symbol}")
+            rel = (target_addr - rv.vtable_base) & 0xFFFFFFFF
             struct.pack_into("<I", extended, rv.offset, rel)
             applied_log["rel_vtable_edits"].append({
                 "offset": f"0x{rv.offset:06X}",
@@ -6615,7 +7000,7 @@ def apply_features(
                 "symbol": rv.symbol,
                 "expected": f"0x{rv.expected:08X}",
                 "rel": f"0x{rel:08X}",
-                "target": f"0x{target:08X}",
+                "target": f"0x{target_addr:08X}",
             })
 
     return extended, applied_log, resource_tail_bytes
@@ -6698,7 +7083,12 @@ def load_ata_image_bytes(path: Path) -> tuple[bytes, dict | None]:
     return ata_bytes, {"firmware_member": fw_info.filename, "members": members}
 
 
-def write_ata_image_bytes(path: Path, ata_bytes: bytes, ipsw_meta: dict | None) -> bytes:
+def write_ata_image_bytes(
+    path: Path,
+    ata_bytes: bytes,
+    ipsw_meta: dict | None,
+    default_firmware_member: str = "Firmware-7.1.4.1",
+) -> bytes:
     """Write raw !ATA bytes or repack an .ipsw ZIP archive when path ends with .ipsw."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix.lower() != ".ipsw":
@@ -6721,7 +7111,7 @@ def write_ata_image_bytes(path: Path, ata_bytes: bytes, ipsw_meta: dict | None) 
                 else:
                     zf.writestr(zi, m["data"], compress_type=m["compress_type"])
         else:
-            zi = zipfile.ZipInfo(filename="Firmware-7.1.4.1", date_time=(2005, 2, 23, 0, 0, 0))
+            zi = zipfile.ZipInfo(filename=default_firmware_member, date_time=(2005, 2, 23, 0, 0, 0))
             zi.compress_type = zipfile.ZIP_DEFLATED
             zf.writestr(zi, ata_bytes, compress_type=zipfile.ZIP_DEFLATED)
     out_zip = buf.getvalue()
@@ -6729,10 +7119,16 @@ def write_ata_image_bytes(path: Path, ata_bytes: bytes, ipsw_meta: dict | None) 
     return out_zip
 
 
-def parse_ata_container(raw: bytes) -> dict:
+def parse_ata_container(
+    raw: bytes,
+    target: TargetConfig | None = None,
+    *,
+    allow_patched: bool = False,
+) -> dict:
     """Parse and validate any Apple v3 !ATA firmware container (MacPod, WinPod, raw, compact)."""
-    if len(raw) < OSOS_FILE_OFFSET + ORIG_OSOS_LEN:
-        raise ValueError(f"Input image too small ({len(raw)} B) for Mini 2G 1.4.1 OSOS")
+    min_osos = target.orig_osos_len if target is not None else min(t.orig_osos_len for t in TARGETS.values())
+    if len(raw) < OSOS_FILE_OFFSET + min_osos:
+        raise ValueError(f"Input image too small ({len(raw)} B) for 1.4.1 OSOS")
     if raw[HEADER_MAGIC_OFFSET : HEADER_MAGIC_OFFSET + 4] != b"]ih[":
         raise ValueError(f"Missing Apple [hi] magic at 0x{HEADER_MAGIC_OFFSET:X}")
     dir_off_raw, hdr_sz, fmt_ver = struct.unpack_from("<IHH", raw, HEADER_DIR_INFO_OFFSET)
@@ -6780,22 +7176,59 @@ def parse_ata_container(raw: bytes) -> dict:
     if len(osos_entries) != 1:
         raise ValueError(f"Expected 1 soso/osos entry, found {len(osos_entries)}")
     osos = osos_entries[0]
-    if osos.dev_offset != 0x4400 or osos.file_offset != OSOS_FILE_OFFSET or osos.length != ORIG_OSOS_LEN:
+
+    dpua_entries = [e for e in entries if e.tag in (b"dpua", b"aupd")]
+    if len(dpua_entries) > 1:
+        raise ValueError(f"Expected at most 1 dpua/aupd entry, found {len(dpua_entries)}")
+
+    tgt = target
+    if tgt is None:
+        for cand in TARGETS.values():
+            if osos.length == cand.orig_osos_len:
+                tgt = cand
+                break
+        if tgt is None and allow_patched and dpua_entries:
+            de = dpua_entries[0]
+            d_sha = hashlib.sha256(raw[de.file_offset : de.file_offset + de.length]).hexdigest()
+            for cand in TARGETS.values():
+                if any(d_sha == v_sha for _, _, v_sha, _, _ in cand.dpua_variants):
+                    tgt = cand
+                    break
+        if tgt is None:
+            raise ValueError(
+                f"Unexpected stock OSOS geometry: dev=0x{osos.dev_offset:X}, "
+                f"file=0x{osos.file_offset:X}, len=0x{osos.length:X}"
+            )
+
+    if osos.dev_offset != 0x4400 or osos.file_offset != OSOS_FILE_OFFSET:
         raise ValueError(
-            f"Unexpected stock OSOS geometry: dev=0x{osos.dev_offset:X}, "
+            f"Unexpected {tgt.name} OSOS geometry: dev=0x{osos.dev_offset:X}, "
             f"file=0x{osos.file_offset:X}, len=0x{osos.length:X}"
         )
+    if not allow_patched and osos.length != tgt.orig_osos_len:
+        raise ValueError(
+            f"Unexpected stock {tgt.name} OSOS geometry: dev=0x{osos.dev_offset:X}, "
+            f"file=0x{osos.file_offset:X}, len=0x{osos.length:X} (expected 0x{tgt.orig_osos_len:X})"
+        )
+    if allow_patched and not (tgt.orig_osos_len <= osos.length <= tgt.text_limit):
+        raise ValueError(
+            f"Patched {tgt.name} OSOS length 0x{osos.length:X} out of bounds "
+            f"[0x{tgt.orig_osos_len:X}, 0x{tgt.text_limit:X}]"
+        )
+
     osos_slice = raw[osos.file_offset : osos.file_offset + osos.length]
     osos_calc = sum(osos_slice) & 0xFFFFFFFF
     if osos_calc != osos.chksum:
         raise ValueError(
             f"Input OSOS checksum mismatch: stored=0x{osos.chksum:08X}, calc=0x{osos_calc:08X}"
         )
-    stock_osos, input_osos_variant = normalize_to_stock_osos(osos_slice)
+    if osos.length == tgt.orig_osos_len:
+        stock_osos, input_osos_variant = normalize_to_stock_osos(osos_slice, target=tgt)
+    else:
+        if len(osos_slice) % 4 != 0 or osos_slice[-4:] != END_MARKER:
+            raise ValueError("Patched OSOS unaligned or missing 55AA55AA end marker")
+        stock_osos, input_osos_variant = b"", "patched"
 
-    dpua_entries = [e for e in entries if e.tag in (b"dpua", b"aupd")]
-    if len(dpua_entries) > 1:
-        raise ValueError(f"Expected at most 1 dpua/aupd entry, found {len(dpua_entries)}")
     if not dpua_entries:
         dpua_entry = None
         dpua_variant = "absent"
@@ -6807,23 +7240,19 @@ def parse_ata_container(raw: bytes) -> dict:
         dpua_sum = sum(dpua_bytes) & 0xFFFFFFFF
         dpua_sha256 = hashlib.sha256(dpua_bytes).hexdigest()
         dpua_stored_chk = dpua_entry.chksum
-        if (
-            dpua_entry.length == ORIG_AUPD_LEN
-            and dpua_sha256 == EXPECTED_STOCK_DPUA_SHA256
-            and dpua_sum == EXPECTED_STOCK_DPUA_SUM
-            and dpua_stored_chk == EXPECTED_STOCK_DPUA_STORED_CHK
-        ):
-            dpua_variant = "stock_encrypted"
-        elif (
-            dpua_entry.length == ORIG_AUPD_LEN
-            and dpua_sha256 == EXPECTED_LEGACY_DPUA_SHA256
-            and dpua_sum == EXPECTED_LEGACY_DPUA_SUM
-            and dpua_stored_chk == EXPECTED_LEGACY_DPUA_STORED_CHK
-        ):
-            dpua_variant = "legacy_decrypted"
-        else:
+        dpua_variant = None
+        for v_name, v_len, v_sha, v_sum, v_chk in tgt.dpua_variants:
+            if (
+                dpua_entry.length == v_len
+                and dpua_sha256 == v_sha
+                and dpua_sum == v_sum
+                and dpua_stored_chk == v_chk
+            ):
+                dpua_variant = v_name
+                break
+        if dpua_variant is None:
             raise ValueError(
-                f"Unrecognized or corrupted dpua payload (len=0x{dpua_entry.length:X}, "
+                f"Unrecognized or corrupted {tgt.name} dpua payload (len=0x{dpua_entry.length:X}, "
                 f"sha={dpua_sha256[:16]}..., sum=0x{dpua_sum:08X}, chk=0x{dpua_stored_chk:08X})"
             )
 
@@ -6837,6 +7266,8 @@ def parse_ata_container(raw: bytes) -> dict:
         kind = "compact_ata"
 
     return {
+        "target": tgt.name,
+        "orig_osos_len": tgt.orig_osos_len,
         "kind": kind,
         "input_size": len(raw),
         "vol_base": vol_base,
@@ -6853,9 +7284,15 @@ def parse_ata_container(raw: bytes) -> dict:
     }
 
 
-def repack_ata_container(base_raw: bytes, parsed: dict, extended_osos: bytes) -> tuple[bytearray, dict]:
+def repack_ata_container(
+    base_raw: bytes,
+    parsed: dict,
+    extended_osos: bytes,
+    target: TargetConfig | None = None,
+) -> tuple[bytearray, dict]:
     """Repack extended OSOS into any !ATA container with collision-driven shifting and hibe removal."""
-    if len(extended_osos) < ORIG_OSOS_LEN or len(extended_osos) > TEXT_LIMIT:
+    tgt = target if target is not None else TARGETS[parsed.get("target", "mini2g")]
+    if len(extended_osos) < tgt.orig_osos_len or len(extended_osos) > tgt.text_limit:
         raise ValueError(f"Extended OSOS size 0x{len(extended_osos):X} out of valid bounds")
     if len(extended_osos) % 4 != 0 or extended_osos[-4:] != END_MARKER:
         raise ValueError("Extended OSOS unaligned or missing 55AA55AA end marker")
@@ -6866,9 +7303,9 @@ def repack_ata_container(base_raw: bytes, parsed: dict, extended_osos: bytes) ->
     entries: list[AtaEntry] = parsed["entries"]
     osos: AtaEntry = parsed["osos_entry"]
 
-    orig_osos_end = osos.file_offset + ORIG_OSOS_LEN
+    orig_osos_end = osos.file_offset + tgt.orig_osos_len
     orig_osos_end_aligned = align512(orig_osos_end)
-    extra = len(extended_osos) - ORIG_OSOS_LEN
+    extra = len(extended_osos) - tgt.orig_osos_len
     new_osos_end = osos.file_offset + len(extended_osos)
     new_osos_end_aligned = align512(new_osos_end)
 
@@ -7012,6 +7449,12 @@ def repack_mdfw(base_mdfw: bytes, extended_osos: bytes) -> tuple[bytearray, int,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--target",
+        choices=tuple(TARGETS.keys()),
+        default="mini2g",
+        help="Target iPod hardware profile (default: mini2g)",
+    )
+    parser.add_argument(
         "--features",
         default=DEFAULT_FEATURES,
         help=f"Comma-separated list of features to enable (default: {DEFAULT_FEATURES})",
@@ -7019,26 +7462,34 @@ def main() -> int:
     parser.add_argument(
         "--input",
         type=Path,
-        default=DEFAULT_INPUT,
-        help="Input Apple !ATA partition dump (MacPod 32MiB, WinPod 39MiB, compact !ATA) or .ipsw archive",
+        default=None,
+        help="Input Apple !ATA partition dump (MacPod 32MiB, WinPod 39MiB, compact !ATA), .ipsw archive, or raw stock OSOS",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=DEFAULT_OUTPUT,
+        default=None,
         help="Output full !ATA partition image (for ipodpatcher -r/-w) or .ipsw archive",
     )
     parser.add_argument(
         "--osos-output",
         type=Path,
-        default=DEFAULT_OSOS_OUTPUT,
+        default=None,
         help="Standalone raw OSOS binary output (for ipodpatcher -wb / emulator, distinct from 8B-header .ipod)",
     )
-    parser.add_argument("--elf", type=Path, default=BUILD_DIR / "enhanced_141.elf")
-    parser.add_argument("--manifest", type=Path, default=BUILD_DIR / "build_manifest.json")
-    parser.add_argument("--report", type=Path, default=BUILD_DIR / "verification_report.md")
+    parser.add_argument("--elf", type=Path, default=None)
+    parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--skip-verify", action="store_true")
     args = parser.parse_args()
+
+    target = TARGETS[args.target]
+    input_path = args.input if args.input is not None else target.default_input
+    output_path = args.output if args.output is not None else target.default_output
+    osos_out = args.osos_output if args.osos_output is not None else target.default_osos_output
+    elf_out = args.elf if args.elf is not None else target.default_elf
+    manifest_out = args.manifest if args.manifest is not None else target.default_manifest
+    report_out = args.report if args.report is not None else target.default_report
 
     feature_names = [f.strip() for f in args.features.split(",") if f.strip()]
     if len(set(feature_names)) != len(feature_names):
@@ -7259,20 +7710,28 @@ def main() -> int:
             )
         )
 
-    base_ata, ipsw_meta = load_ata_image_bytes(args.input)
-    parsed = parse_ata_container(base_ata)
-    stock_osos = parsed["stock_osos"]
+    base_ata, ipsw_meta = load_ata_image_bytes(input_path)
+    is_raw_osos = (
+        ipsw_meta is None
+        and len(base_ata) == target.orig_osos_len
+        and base_ata[HEADER_MAGIC_OFFSET : HEADER_MAGIC_OFFSET + 4] != b"]ih["
+    )
+    if is_raw_osos:
+        stock_osos, input_osos_variant = normalize_to_stock_osos(base_ata, target=target)
+        parsed = None
+    else:
+        parsed = parse_ata_container(base_ata, target=target)
+        stock_osos = parsed["stock_osos"]
+        input_osos_variant = parsed["input_osos_variant"]
 
-    composer = compose_resources(stock_osos, features)
+    composer = compose_resources(stock_osos, features, target=target)
     for feat in features:
         if feat.name == "pomodoro":
             pomo_open_atom = int(composer.meta["pomo_open_atom"])
             feat.defines = feat.defines + (f"POMO_OPEN_ATOM={pomo_open_atom}",)
+    features = resolve_features_for_target(features, target)
 
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    elf_out = args.elf
-    osos_out = args.osos_output
-    manifest_out = args.manifest
     elf_out.parent.mkdir(parents=True, exist_ok=True)
     osos_out.parent.mkdir(parents=True, exist_ok=True)
     manifest_out.parent.mkdir(parents=True, exist_ok=True)
@@ -7280,57 +7739,32 @@ def main() -> int:
     with TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
         payload, bss_size, symbols, sec_sizes = compile_and_link_features(
-            features, elf_out, tmp_dir
+            features, elf_out, tmp_dir, target=target
         )
-        extended_osos, applied_log, resource_tail_bytes = apply_features(
-            stock_osos, features, payload, bss_size, symbols, composer, tmp_dir
+        extended_osos_ba, applied_log, resource_tail_bytes = apply_features(
+            stock_osos, features, payload, bss_size, symbols, composer, tmp_dir, target=target
         )
+    extended_osos = bytes(extended_osos_ba)
 
     sec_sizes["resource_tail"] = resource_tail_bytes
-    out_ata_ba, repack_info = repack_ata_container(base_ata, parsed, extended_osos)
-    out_ata = bytes(out_ata_ba)
-    shift = int(repack_info["dpua_shift_bytes"])
-    osos_chk = int(repack_info["osos_checksum"])
-
     osos_out.write_bytes(extended_osos)
-    written_out_bytes = write_ata_image_bytes(args.output, out_ata, ipsw_meta)
 
-    total_headroom = TEXT_LIMIT - TEXT_BASE - 4
-    remaining_headroom = TEXT_LIMIT - len(extended_osos)
-    new_dpua_dev = repack_info["new_dpua_dev_offset"]
-    new_dpua_file = repack_info["new_dpua_file_offset"]
-    manifest = {
-        "features": feature_names,
-        "input": _rel_or_abs(args.input),
-        "output": _rel_or_abs(args.output),
-        "elf": _rel_or_abs(elf_out),
-        "osos_bin": _rel_or_abs(osos_out),
-        "text_base": f"0x{TEXT_BASE:08X}",
-        "text_limit": f"0x{TEXT_LIMIT:08X}",
-        "bss_base": f"0x{BSS_BASE:08X}",
-        "sections": sec_sizes,
-        "orig_osos_len": ORIG_OSOS_LEN,
-        "new_osos_len": len(extended_osos),
-        "added_osos_bytes": len(extended_osos) - ORIG_OSOS_LEN,
-        "total_tail_budget_bytes": total_headroom,
-        "remaining_tail_bytes": remaining_headroom,
-        "osos_checksum": f"0x{osos_chk:08X}",
-        "output_osos_sha256": hashlib.sha256(extended_osos).hexdigest(),
-        "stock_osos_sha256": hashlib.sha256(stock_osos).hexdigest(),
-        "input_osos_variant": parsed["input_osos_variant"],
-        "dpua_variant": parsed["dpua_variant"],
-        "dpua_sha256": parsed["dpua_sha256"],
-        "dpua_stored_checksum": (
-            f"0x{parsed['dpua_stored_chk']:08X}" if parsed["dpua_stored_chk"] is not None else None
-        ),
-        "dpua_shift_bytes": shift,
-        "new_dpua_dev_offset": f"0x{new_dpua_dev:06X}" if new_dpua_dev is not None else None,
-        "new_dpua_file_offset": f"0x{new_dpua_file:06X}" if new_dpua_file is not None else None,
-        "output_mdfw_sha256": hashlib.sha256(written_out_bytes).hexdigest(),
-        "container": {
+    if parsed is not None:
+        out_ata_ba, repack_info = repack_ata_container(base_ata, parsed, extended_osos, target=target)
+        out_ata = bytes(out_ata_ba)
+        shift = int(repack_info["dpua_shift_bytes"])
+        osos_chk = int(repack_info["osos_checksum"])
+        written_out_bytes = write_ata_image_bytes(
+            output_path, out_ata, ipsw_meta, default_firmware_member=target.default_ipsw_member
+        )
+        new_dpua_dev = repack_info["new_dpua_dev_offset"]
+        new_dpua_file = repack_info["new_dpua_file_offset"]
+        output_field = _rel_or_abs(output_path)
+        output_mdfw_sha256 = hashlib.sha256(written_out_bytes).hexdigest()
+        container_dict = {
             "kind": parsed["kind"],
             "input_is_ipsw": ipsw_meta is not None,
-            "output_is_ipsw": args.output.suffix.lower() == ".ipsw",
+            "output_is_ipsw": output_path.suffix.lower() == ".ipsw",
             "ipsw_firmware_member": ipsw_meta["firmware_member"] if ipsw_meta is not None else None,
             "input_size": parsed["input_size"],
             "output_size": repack_info["output_size"],
@@ -7340,29 +7774,111 @@ def main() -> int:
             "fmt_ver": parsed["fmt_ver"],
             "entries": repack_info["entries"],
             "invalidated_entries": repack_info["invalidated_entries"],
-        },
+        }
+        dpua_variant = parsed["dpua_variant"]
+        dpua_sha256 = parsed["dpua_sha256"]
+        dpua_stored_chk_str = (
+            f"0x{parsed['dpua_stored_chk']:08X}" if parsed["dpua_stored_chk"] is not None else None
+        )
+    else:
+        shift = 0
+        osos_chk = sum(extended_osos) & 0xFFFFFFFF
+        new_dpua_dev = None
+        new_dpua_file = None
+        output_field = None
+        output_mdfw_sha256 = None
+        container_dict = {
+            "kind": "raw_osos",
+            "input_is_ipsw": False,
+            "output_is_ipsw": False,
+            "ipsw_firmware_member": None,
+            "input_size": len(base_ata),
+            "output_size": len(extended_osos),
+            "output_ata_sha256": None,
+            "dir_base": None,
+            "vol_base": None,
+            "fmt_ver": None,
+            "entries": [],
+            "invalidated_entries": [],
+        }
+        dpua_variant = "absent"
+        dpua_sha256 = None
+        dpua_stored_chk_str = None
+
+    total_headroom = target.text_limit - target.text_base - 4
+    remaining_headroom = target.text_limit - len(extended_osos)
+    manifest = {
+        "target": target.name,
+        "hw_ver": target.hw_ver,
+        "iram_end": f"0x{target.iram_end:08X}",
+        "features": feature_names,
+        "input": _rel_or_abs(input_path),
+        "output": output_field,
+        "elf": _rel_or_abs(elf_out),
+        "osos_bin": _rel_or_abs(osos_out),
+        "text_base": f"0x{target.text_base:08X}",
+        "text_limit": f"0x{target.text_limit:08X}",
+        "bss_base": f"0x{target.bss_base:08X}",
+        "sections": sec_sizes,
+        "orig_osos_len": target.orig_osos_len,
+        "new_osos_len": len(extended_osos),
+        "added_osos_bytes": len(extended_osos) - target.orig_osos_len,
+        "total_tail_budget_bytes": total_headroom,
+        "remaining_tail_bytes": remaining_headroom,
+        "osos_checksum": f"0x{osos_chk:08X}",
+        "output_osos_sha256": hashlib.sha256(extended_osos).hexdigest(),
+        "stock_osos_sha256": hashlib.sha256(stock_osos).hexdigest(),
+        "input_osos_variant": input_osos_variant,
+        "dpua_variant": dpua_variant,
+        "dpua_sha256": dpua_sha256,
+        "dpua_stored_checksum": dpua_stored_chk_str,
+        "dpua_shift_bytes": shift,
+        "new_dpua_dev_offset": f"0x{new_dpua_dev:06X}" if new_dpua_dev is not None else None,
+        "new_dpua_file_offset": f"0x{new_dpua_file:06X}" if new_dpua_file is not None else None,
+        "output_mdfw_sha256": output_mdfw_sha256,
+        "container": container_dict,
         "applied": applied_log,
     }
     manifest_out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
+    out_desc = f"{output_path} + {osos_out}" if parsed is not None else f"{osos_out}"
     print(
-        f"Built {args.output} + {osos_out} "
-        f"(container={parsed['kind']}, features={len(feature_names)}, .text={sec_sizes['text']}B, "
+        f"Built [{target.name}] {out_desc} "
+        f"(container={container_dict['kind']}, features={len(feature_names)}, .text={sec_sizes['text']}B, "
         f".rodata={sec_sizes['rodata']}B, resource_tail={resource_tail_bytes}B, .bss={bss_size}B, "
         f"remaining_tail={remaining_headroom}B / {total_headroom}B, dpua_shift=0x{shift:X})"
     )
 
     if not args.skip_verify:
-        import verify_build_141
+        if target.name == "mini2g":
+            import verify_build_141
 
-        verify_rc = verify_build_141.run_verification(
-            mdfw_path=args.output,
-            elf_path=elf_out,
-            manifest_path=manifest_out,
-            report_path=args.report,
-        )
-        if verify_rc != 0:
-            return verify_rc
+            verify_rc = verify_build_141.run_verification(
+                mdfw_path=output_path,
+                elf_path=elf_out,
+                manifest_path=manifest_out,
+                report_path=report_out,
+            )
+            if verify_rc != 0:
+                return verify_rc
+        elif target.name == "mini1g":
+            import verify_mini1g_m3
+
+            verify_rc = verify_mini1g_m3.run_verification(
+                fw_path=output_path if parsed is not None else None,
+                osos_path=osos_out,
+                elf_path=elf_out,
+                manifest_path=manifest_out,
+                report_path=report_out,
+                require_full_40=False,
+            )
+            if verify_rc != 0:
+                return verify_rc
+        else:
+            print(
+                f"NOTE: Skipping Mini 2G verify_build_141 on --target {target.name}; "
+                "no standalone verifier is registered."
+            )
 
     return 0
 

@@ -1,6 +1,7 @@
 /* Shared 1% (0..100%) PCF50606 curve interpolator, Q4 EMA filter,
  * Microdrive spin-up blanker, and monotonic discharge/charge ratchets for Mini 2G/1G 1.4.1.
  */
+#include "fw_addrs.h"
 #include "battery_pct.h"
 
 #define BATT_FLAG_SKIP_ADC 0x80u
@@ -25,10 +26,10 @@ static u32 batt_div_pct(u32 num, u32 den) {
 }
 
 u32 batt_adc_q4_to_pct(u32 adc_q4) {
-    u32 hw_ver = CALL(0x001056F4u, u32 (*)(void))() >> 16;
+    u32 hw_ver = CALL(FW_A_001056F4, u32 (*)(void))() >> 16;
     const volatile u16 *tbl = (hw_ver == 7u)
-        ? (const volatile u16 *)0x103902C2u
-        : (const volatile u16 *)0x103902A4u;
+        ? (const volatile u16 *)FW_A_103902C2
+        : (const volatile u16 *)FW_A_103902A4;
     u32 lo0 = (u32)tbl[0] << 4;
     u32 hi14 = (u32)tbl[14] << 4;
     u32 k;
@@ -59,8 +60,8 @@ void batt_pct_mark_skip_adc_once(void) {
 }
 
 static void batt_pct_raw_state(void *ui, u32 *out_ext_or_chg, u32 *out_charge_st) {
-    u32 ext_raw = ui ? ((CALL(0x0006F26Cu, u32 (*)(void *))(ui) != 0u) ? 1u : 0u) : 0u;
-    u32 charge_st = ui ? CALL(0x0006F214u, u32 (*)(void *))(ui) : 0u;
+    u32 ext_raw = ui ? ((CALL(FW_A_0006F26C, u32 (*)(void *))(ui) != 0u) ? 1u : 0u) : 0u;
+    u32 charge_st = ui ? CALL(FW_A_0006F214, u32 (*)(void *))(ui) : 0u;
     u32 ext_or_chg = (ext_raw != 0u || charge_st == 1u) ? 1u : 0u;
     if (!ext_or_chg)
         charge_st = 0u;
@@ -108,7 +109,7 @@ u32 batt_pct_poll_sample(void *ui, u32 *out_ext) {
         }
     }
 
-    hdd_active = (CALL(0x0006B470u, u32 (*)(void))() != 0u) ? 1u : 0u;
+    hdd_active = (CALL(FW_A_0006B470, u32 (*)(void))() != 0u) ? 1u : 0u;
     if (g_batt_state.seeded != 0u && !wake_reset && ext_bit == (u32)g_batt_state.last_ext) {
         if (hdd_active != 0u && holdoff < BATT_HOLDOFF_MAX) {
             g_batt_state.flags_holdoff = (u8)(holdoff + 1u);
@@ -121,7 +122,7 @@ u32 batt_pct_poll_sample(void *ui, u32 *out_ext) {
         holdoff = 0u;
     g_batt_state.flags_holdoff = (u8)holdoff;
 
-    if (CALL(0x0010600Cu, u32 (*)(u32 *))(&raw_adc) != 0u) {
+    if (CALL(FW_A_0010600C, u32 (*)(u32 *))(&raw_adc) != 0u) {
         if (g_batt_state.seeded != 0u) {
             if (ext_bit != 0u && charge_st == 3u && g_batt_state.disp_pct >= 88u)
                 g_batt_state.disp_pct = 100u;

@@ -2,6 +2,7 @@
  * ownership. Never hold this mutex around UI callbacks or sound requests.
  * Native mutexes sleep on contention and are recursive; IRQs remain enabled.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned int u32;
 #define FN(a, t) ((t)(a))
 typedef u32 (*transaction)(u32, u32, u32);
@@ -14,26 +15,26 @@ __attribute__((noinline)) void lcd_initialize(void) {
     /* Same native pool used by the immediately following graphics constructor.
      * Before this constructor there is no published surface/drawing task.
      * An exhausted pool retains native unlocked behavior, never a bogus ID. */
-    if (!FN(0x09158C, u32 (*)(u32, u32 *))(2, &id) && id >= 308 && id <= 707)
+    if (!FN(FW_A_0009158C, u32 (*)(u32, u32 *))(2, &id) && id >= 308 && id <= 707)
         lcd_mutex = id;
 }
 
 void lcd_display_start(void) {
     lcd_initialize();
-    FN(0x0C83B0, void (*)(void))();
+    FN(FW_A_000C83B0, void (*)(void))();
 }
 
 void lcd_pool_reset(void) {
     /* Native 0x083874 repopulates the entire free-ID pool at startup/restart. */
     lcd_mutex = 0;
-    FN(0x083874, void (*)(void))();
+    FN(FW_A_00083874, void (*)(void))();
 }
 
 __attribute__((noinline)) static u32 lcd_run(transaction native, u32 a, u32 b, u32 c) {
     u32 id = lcd_mutex;
-    if (id) FN(0x09179C, u32 (*)(u32))(id);
+    if (id) FN(FW_A_0009179C, u32 (*)(u32))(id);
     u32 result = native(a, b, c);
-    if (id) FN(0x091AFC, u32 (*)(u32))(id);
+    if (id) FN(FW_A_00091AFC, u32 (*)(u32))(id);
     return result;
 }
 

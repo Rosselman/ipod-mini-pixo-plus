@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -61,7 +62,7 @@ header_battery_notify_entry_hook:
     cmp r0, #0
     popeq {r4, pc}
     mov r0, r4
-    ldr pc, =0x00099D50
+    ldr pc, =FW_A_00099D50
 .size header_battery_notify_entry_hook, .-header_battery_notify_entry_hook
 .ltorg
 
@@ -94,7 +95,7 @@ header_battery_notify_tail_hook:
 #else
     mov r0, r4
     pop {r4, lr}
-    ldr pc, =0x000D8C88
+    ldr pc, =FW_A_000D8C88
 #endif
 .size header_battery_notify_tail_hook, .-header_battery_notify_tail_hook
 .ltorg
@@ -117,13 +118,13 @@ header_battery_media_get_hook:
     bl header_battery_format
     cmp r4, #0
     strne r6, [r4]
-    ldr pc, =0x00071714
+    ldr pc, =FW_A_00071714
 .Lhb_media_next:
 #if defined(HEADER_BATTERY_NEXT_ABOUT_BATTERY)
     b about_battery_get_prop_hook
 #else
     mov r7, #0
-    ldr pc, =0x00071714
+    ldr pc, =FW_A_00071714
 #endif
 .size header_battery_media_get_hook, .-header_battery_media_get_hook
 .ltorg
@@ -152,11 +153,11 @@ header_battery_settings_get_hook:
     subne r11, r11, #1
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x000709DC
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Lhb_sget_next:
 #if defined(HEADER_BATTERY_NEXT_ABOUT_BATTERY)
     ldr r12, =0x000061B1
@@ -164,13 +165,13 @@ header_battery_settings_get_hook:
     bne .Lhb_sget_chain
     ldr r12, =0x70724944
     cmp r1, r12
-    ldrne pc, =0x00070A28
+    ldrne pc, =FW_A_00070A28
     push {r0-r3, r12, lr}
     mov r0, r5
     bl header_battery_about_show_row
     mov r11, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x00070440
+    ldr pc, =FW_A_00070440
 .Lhb_sget_chain:
 #endif
 #if defined(HEADER_BATTERY_NEXT_SKIP_GUARD)
@@ -181,7 +182,7 @@ header_battery_settings_get_hook:
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x00070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .size header_battery_settings_get_hook, .-header_battery_settings_get_hook
 .ltorg
@@ -202,7 +203,7 @@ header_battery_settings_set_hook:
     bl header_battery_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Lhb_sset_next:
 #if defined(HEADER_BATTERY_NEXT_SKIP_GUARD)
     b skip_guard_set_hook
@@ -212,7 +213,7 @@ header_battery_settings_set_hook:
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .size header_battery_settings_set_hook, .-header_battery_settings_set_hook
 .ltorg

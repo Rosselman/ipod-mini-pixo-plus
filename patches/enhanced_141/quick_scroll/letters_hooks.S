@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -24,7 +25,7 @@ letters_index_accept_store:
     strb r0, [r1, r4]
     pop {r0-r3, r12, lr}
     mov r0, r4
-    ldr pc, =0x00048F3C
+    ldr pc, =FW_A_00048F3C
 .size letters_index_accept, . - letters_index_accept
 
 /* 0x0B0A20: unified mhod 23/27/28/30 sort-initial importer + default skip. */
@@ -42,7 +43,7 @@ letters_import_sort_hook:
     bl letters_import_sort
     str r0, [sp]
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000B0A34
+    ldr pc, =FW_A_000B0A34
 .size letters_import_sort_hook, . - letters_import_sort_hook
 
 /* 0x03CA9C: cache display title initial if host mhod 27 absent, then tail-call 0x08DF4C.
@@ -54,7 +55,7 @@ songs_title_hook:
     mov r2, r4
     bl songs_cache_title
     pop {r0-r3, r12, lr}
-    ldr pc, =0x0008DF4C
+    ldr pc, =FW_A_0008DF4C
 .size songs_title_hook, . - songs_title_hook
 
 /* 0x048F54: compact group-letter tail from r7+4*cap to r7+4*r4 after index loop. */
@@ -69,7 +70,7 @@ letters_index_finish:
     bl letters_index_compact
     pop {r0-r3, r12, lr}
     ldr r0, [r5, #0xa70]
-    ldr pc, =0x00048F58
+    ldr pc, =FW_A_00048F58
 .size letters_index_finish, . - letters_index_finish
 
 /* 0x082494: allocate 128-byte LetterState accelerator with null guard. */
@@ -78,8 +79,8 @@ letters_index_finish:
 letters_alloc_hook:
     bl letters_accel_create
     cmp r0, #0
-    ldreq pc, =0x0008255C
-    ldr pc, =0x00082498
+    ldreq pc, =FW_A_0008255C
+    ldr pc, =FW_A_00082498
 .size letters_alloc_hook, . - letters_alloc_hook
 
 /* 0x0824F0: quick-scroll wheel dispatcher (used directly when disc_headings is off). */
@@ -90,8 +91,8 @@ letters_wheel_hook:
     mov r1, r5
     bl letters_wheel
     cmp r0, #0
-    ldrne pc, =0x0008255C
+    ldrne pc, =FW_A_0008255C
     cmp r5, #0
-    ldr pc, =0x000824F4
+    ldr pc, =FW_A_000824F4
 .size letters_wheel_hook, . - letters_wheel_hook
 .ltorg

@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -14,7 +15,7 @@ volume_wm8711_vol_hook:
     cmp r1, #2
     beq .Lvol_mode2
     push {r2, r3, r4, r5, r6, lr}
-    ldr pc, =0x00146444
+    ldr pc, =FW_A_00146444
 .Lvol_mode2:
     mov r1, r2
     b volume_wm8711_vol

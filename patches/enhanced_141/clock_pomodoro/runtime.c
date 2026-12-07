@@ -2,6 +2,7 @@
  * explicit extension of the startup-zeroed BSS, below the new heap boundary.
  * The UI and RTC task share the existing recursive RTC mutex (0x124).
  */
+#include "../common/fw_addrs.h"
 #include "interval.c"
 
 Alarm pomo_alarms[6];
@@ -15,18 +16,18 @@ extern int pomo_original_set_zone(int zone, int daylight);
 extern void pomo_alarm_pattern(void);
 #endif
 
-static void lock(void) { FN(0x09179C, int (*)(int))(0x124); }
-static void unlock(void) { FN(0x091AFC, int (*)(int))(0x124); }
+static void lock(void) { FN(FW_A_0009179C, int (*)(int))(0x124); }
+static void unlock(void) { FN(FW_A_00091AFC, int (*)(int))(0x124); }
 static void read_time(Date *now) {
-    FN(0x09179C, int (*)(int))(0x123);
-    FN(0x0B185C, void (*)(Date *))(now);
-    FN(0x091AFC, int (*)(int))(0x123);
+    FN(FW_A_0009179C, int (*)(int))(0x123);
+    FN(FW_A_000B185C, void (*)(Date *))(now);
+    FN(FW_A_00091AFC, int (*)(int))(0x123);
 }
 
 /* Called during native RTC initialization, with 0x124 already held and all
  * six alarm records disabled. Reboot always starts stopped, without a file. */
 void pomo_boot(void) {
-    FN(0x014C14, void (*)(void *, u32))(&pomo_state, sizeof(pomo_state));
+    FN(FW_A_00014C14, void (*)(void *, u32))(&pomo_state, sizeof(pomo_state));
     pomo_state.remaining = 1500;
     pomo_alert_pending = 0;
     pomo_ready = 1;
@@ -84,7 +85,7 @@ void pomo_background(void) {
 #ifdef POMO_USE_ALARM_PATTERN
         pomo_alarm_pattern();
 #else
-        FN(0x0A1284, int (*)(int, int))(180, 200000);
+        FN(FW_A_000A1284, int (*)(int, int))(180, 200000);
 #endif
     }
 }
@@ -95,7 +96,7 @@ static void before_clock_change(void) {
     read_time(&now);
     if (pomo_expire(&pomo_state, &now)) pomo_alert_pending = 1;
     pomo_state.remaining = pomo_remaining(&pomo_state, &now);
-    FN(0x03C560, int (*)(int))(5);
+    FN(FW_A_0003C560, int (*)(int))(5);
 }
 
 static void after_clock_change(void) {

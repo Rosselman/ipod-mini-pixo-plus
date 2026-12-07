@@ -3,6 +3,7 @@
  * retain the preceding valid setting across a short write. Single 4B uncached
  * mirror word g_vol_limit_cap synchronizes CPU prefs -> COP/CPU codec hooks.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 #define WORD(p, o) (*(u32 *)((u8 *)(p) + (o)))
@@ -27,7 +28,7 @@ typedef struct {
 static int make_path(Path *path, int slot) {
     const char *name = "iPod_Control\\Device\\VolumeLimit0";
     unsigned i = 0;
-    path->drive = CALL(0x0009d37c, int (*)(void))();
+    path->drive = CALL(FW_A_0009D37C, int (*)(void))();
     do {
         path->path[i] = name[i];
     } while (name[i++]);
@@ -44,16 +45,16 @@ static int read_record(int slot, Record *record) {
     /* 0x08ea68 collapses read-open failures to -43; lower native 0x09da78
      * preserves -12 (file absent) vs real I/O errors.
      */
-    handle = CALL(0x0009da78, int (*)(int, const char *, int))
+    handle = CALL(FW_A_0009DA78, int (*)(int, const char *, int))
         (path.drive, path.path, 1);
     if (handle < 0)
         return handle == -12 ? 0 : -1;
-    int status = CALL(0x0008e9ec, int (*)(int, u32 *))(handle, size) ? -1 : 0;
+    int status = CALL(FW_A_0008E9EC, int (*)(int, u32 *))(handle, size) ? -1 : 0;
     if (!status && size[0] == sizeof(*record) && size[1] == 0)
-        status = CALL(0x0008ead4, int (*)(int, void *, u32, int, u32 *))
+        status = CALL(FW_A_0008EAD4, int (*)(int, void *, u32, int, u32 *))
                      (handle, record, sizeof(*record), 0, &count) ||
                  count != sizeof(*record) ? -1 : 1;
-    if (CALL(0x0008e9c8, int (*)(int))(handle))
+    if (CALL(FW_A_0008E9C8, int (*)(int))(handle))
         return -1;
     if (status != 1)
         return status;
@@ -88,23 +89,23 @@ static int save_record(u32 cap) {
     int handle = -1;
     u32 count = 0;
     if (!make_path(&path, latest == 0 ? 1 : 0) ||
-        CALL(0x000488b0, int (*)(void))() ||
-        CALL(0x00048a00, int (*)(void))() ||
-        CALL(0x0008ea68, int (*)(Path *, u32, int, int *))
+        CALL(FW_A_000488B0, int (*)(void))() ||
+        CALL(FW_A_00048A00, int (*)(void))() ||
+        CALL(FW_A_0008EA68, int (*)(Path *, u32, int, int *))
             (&path, 0x64617461, 2, &handle))
         return 0;
-    int ok = !CALL(0x0008ecdc, int (*)(int, const void *, u32, int, u32 *))
+    int ok = !CALL(FW_A_0008ECDC, int (*)(int, const void *, u32, int, u32 *))
                  (handle, &next, sizeof(next), 0, &count) && count == sizeof(next);
-    if (ok && CALL(0x0009d250, int (*)(int))(handle))
+    if (ok && CALL(FW_A_0009D250, int (*)(int))(handle))
         ok = 0;
-    if (CALL(0x0008e9c8, int (*)(int))(handle))
+    if (CALL(FW_A_0008E9C8, int (*)(int))(handle))
         ok = 0;
     return ok;
 }
 
 /* Hook BL 0x0af0dc at 0x088d68 in prefs constructor. */
 int volume_load(u8 *prefs) {
-    int result = CALL(0x000af0dc, int (*)(u8 *))(prefs);
+    int result = CALL(FW_A_000AF0DC, int (*)(u8 *))(prefs);
     Record records[2];
     int latest = newest(records, 0);
     if (latest >= 0 && records[latest].cap < WORD(prefs, 0xb48))
@@ -131,18 +132,18 @@ static u8 *slider_for(u8 *renderer) {
 /* Replaces ScriptVM Renderer::sel 0xA5 thunk pointer at 0x1c7dc8. */
 int volume_control(u8 *renderer, int operation) {
     if (operation > -1 || (operation < -4 && operation > -16))
-        return CALL(0x0001bacc, int (*)(u8 *, int))(renderer, operation);
-    u8 *ui = CALL(0x000623fc, u8 *(*)(u32))(0x3300);
-    ui = CALL(0x0005b224, u8 *(*)(u8 *, u32))(ui, 0x3300);
+        return CALL(FW_A_0001BACC, int (*)(u8 *, int))(renderer, operation);
+    u8 *ui = CALL(FW_A_000623FC, u8 *(*)(u32))(0x3300);
+    ui = CALL(FW_A_0005B224, u8 *(*)(u8 *, u32))(ui, 0x3300);
     u8 *prefs = ui ? (u8 *)WORD(ui, 0x18) : 0;
     u8 *slider = slider_for(renderer);
     if (!prefs || !slider)
         return 0;
-    u32 maximum = CALL(0x00075efc, int (*)(void))() ? 216 : 256;
+    u32 maximum = CALL(FW_A_00075EFC, int (*)(void))() ? 216 : 256;
     if (operation == -1) {
-        CALL(0x000c4574, void (*)(u8 *, int))(slider, 0);
-        CALL(0x000c43e8, void (*)(u8 *, int))(slider, (int)maximum);
-        CALL(0x000c7224, void (*)(u8 *, int, int))(slider, (int)WORD(prefs, 0xb48), 0);
+        CALL(FW_A_000C4574, void (*)(u8 *, int))(slider, 0);
+        CALL(FW_A_000C43E8, void (*)(u8 *, int))(slider, (int)maximum);
+        CALL(FW_A_000C7224, void (*)(u8 *, int, int))(slider, (int)WORD(prefs, 0xb48), 0);
     } else if (operation == -2 || operation == -3 || operation <= -16) {
         int value = (int)WORD(slider, 0x6c);
         u32 magnitude = 1;
@@ -155,7 +156,7 @@ int volume_control(u8 *renderer, int operation) {
         }
         if (!magnitude)
             return 1;
-        CALL(0x000c7224, void (*)(u8 *, int, int))
+        CALL(FW_A_000C7224, void (*)(u8 *, int, int))
             (slider, value + (decrease ? -(int)magnitude : (int)magnitude), 0);
     } else {
         u32 cap = WORD(slider, 0x6c);
@@ -171,11 +172,11 @@ int volume_control(u8 *renderer, int operation) {
         u8 *audio = (u8 *)WORD(prefs, 4);
         int result = 0;
         if (audio && cap != previous)
-            result = CALL(0x000a4008, int (*)(u8 *, int, int, int))
+            result = CALL(FW_A_000A4008, int (*)(u8 *, int, int, int))
                 (audio, (int)WORD(audio, 0x2770), (int)WORD(audio, 0x2774), 1);
-        CALL(0x000397c8, void (*)(u8 *, u32, int))(ui, 0x436e746c, 0x333e);
+        CALL(FW_A_000397C8, void (*)(u8 *, u32, int))(ui, 0x436e746c, 0x333e);
         return result == 0;
     }
-    CALL(0x000c4650, void (*)(u8 *))(slider);
+    CALL(FW_A_000C4650, void (*)(u8 *))(slider);
     return 1;
 }

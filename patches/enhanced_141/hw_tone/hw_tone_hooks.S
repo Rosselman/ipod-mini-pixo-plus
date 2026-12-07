@@ -1,3 +1,5 @@
+#include "../common/fw_addrs.h"
+
 .syntax unified
 .arch armv4t
 .arm
@@ -22,7 +24,7 @@ hw_tone_pcm_hook:
     ldr     r3, =g_iem_desired_cfg
     ldr     r3, [r3]
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r12, #0
     bne     .Lht_run_tone
     push    {r0-r3, r12, lr}
@@ -30,12 +32,12 @@ hw_tone_pcm_hook:
     mov     r2, r3
     bl      iem_audio_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 .Lht_dock_lo:
     ldr     r3, =g_bt_lo_cfg
     ldr     r3, [r3]
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r12, #0
     bne     .Lht_run_tone
     push    {r0-r3, r12, lr}
@@ -43,21 +45,21 @@ hw_tone_pcm_hook:
     mov     r2, r3
     bl      bt_acc_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 .Lht_run_tone:
     push    {r0-r3, r12, lr}
     mov     r1, r5
     mov     r2, r12
     bl      hw_tone_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 #elif defined(HW_TONE_WITH_BT_ACC)
     ldr     r12, =g_tone_cfg
     ldr     r12, [r12]
     ldr     r3, =g_bt_lo_cfg
     ldr     r3, [r3]
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r3, #0
     beq     .Lht_run_tone_bt
     ldr     r2, =g_bt_hp_plugged
@@ -65,7 +67,7 @@ hw_tone_pcm_hook:
     tst     r2, #1
     movne   r3, #0
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r12, #0
     bne     .Lht_run_tone_bt
     push    {r0-r3, r12, lr}
@@ -73,21 +75,21 @@ hw_tone_pcm_hook:
     mov     r2, r3
     bl      bt_acc_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 .Lht_run_tone_bt:
     push    {r0-r3, r12, lr}
     mov     r1, r5
     mov     r2, r12
     bl      hw_tone_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 #elif defined(HW_TONE_WITH_IEM_AUDIO)
     ldr     r12, =g_tone_cfg
     ldr     r12, [r12]
     ldr     r3, =g_iem_desired_cfg
     ldr     r3, [r3]
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r3, #0
     beq     .Lht_run_tone
     ldr     r2, =g_iem_hp_plugged
@@ -95,7 +97,7 @@ hw_tone_pcm_hook:
     tst     r2, #1
     moveq   r3, #0
     orrs    r2, r12, r3
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     cmp     r12, #0
     bne     .Lht_run_tone
     push    {r0-r3, r12, lr}
@@ -103,26 +105,26 @@ hw_tone_pcm_hook:
     mov     r2, r3
     bl      iem_audio_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 .Lht_run_tone:
     push    {r0-r3, r12, lr}
     mov     r1, r5
     mov     r2, r12
     bl      hw_tone_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 #else
     ldr     r12, =g_tone_cfg
     ldr     r12, [r12]
     cmp     r12, #0
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     push    {r0-r3, r12, lr}
     mov     r1, r5
     mov     r2, r12
     mov     r3, #0
     bl      hw_tone_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
 #endif
 .ltorg
 .size hw_tone_pcm_hook, .-hw_tone_pcm_hook
@@ -139,7 +141,7 @@ hw_tone_output_stop_hook:
     ldr     r5, [r4]
     add     r5, r5, #1
     str     r5, [r4]
-    ldr     pc, =0x0014E8BC
+    ldr     pc, =FW_A_0014E8BC
 .ltorg
 .size hw_tone_output_stop_hook, .-hw_tone_output_stop_hook
 
@@ -155,8 +157,8 @@ hw_tone_reset_outptrs_hook:
     ldr     r1, [r0]
     add     r1, r1, #1
     str     r1, [r0]
-    ldr     r1, =0x4001DEAC
-    ldr     pc, =0x0013B508
+    ldr     r1, =FW_RESET_OUTPTRS_IRAM_ADDR
+    ldr     pc, =FW_A_0013B508
 .ltorg
 .size hw_tone_reset_outptrs_hook, .-hw_tone_reset_outptrs_hook
 
@@ -213,22 +215,22 @@ hw_tone_settings_get_hook:
     beq .Lht_sget_dyn
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x000709DC
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Lht_sget_dyn:
     ldr r12, =0x53747220
     cmp r1, r12
     bne .Lht_sget_prid
     mov r0, r2
-    ldr pc, =0x00070A20
+    ldr pc, =FW_A_00070A20
 .Lht_sget_prid:
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x00070440
-    ldr pc, =0x00070A28
+    ldreq pc, =FW_A_00070440
+    ldr pc, =FW_A_00070A28
 .Lht_sget_next:
 #if defined(HW_TONE_NEXT_JACK_RESUME)
     b jack_resume_settings_get_hook
@@ -242,7 +244,7 @@ hw_tone_settings_get_hook:
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x00070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .size hw_tone_settings_get_hook, .-hw_tone_settings_get_hook
 .ltorg
@@ -264,7 +266,7 @@ hw_tone_settings_set_hook:
     bl hw_tone_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Lht_sset_next:
 #if defined(HW_TONE_NEXT_JACK_RESUME)
     b jack_resume_settings_set_hook
@@ -278,7 +280,7 @@ hw_tone_settings_set_hook:
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x000C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .size hw_tone_settings_set_hook, .-hw_tone_settings_set_hook
 .ltorg

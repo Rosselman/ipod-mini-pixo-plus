@@ -4,6 +4,7 @@
  * and post-Sound-Check-trim register value, and enforces strict mute (47)
  * when raw_vol == 0 or raw_ceil == 0 even under positive trim.
  */
+#include "../common/fw_addrs.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -37,12 +38,12 @@ static u32 vol_udiv(u32 num, u32 den) {
 
 int volume_wm8711_vol(u8 *drv, u32 raw_vol) {
     u32 cap_word = g_vol_limit_cap;
-    int trim = (int)(*(volatile s16 *)0x10412A20u);
+    int trim = (int)(*(volatile s16 *)FW_A_10412A20);
     u32 max_reg = 127u;
     int muted = 0;
     u32 reg, reg_l, sh_l, val_l;
 
-    *(volatile u16 *)0x10390514u = (u16)raw_vol;
+    *(volatile u16 *)FW_A_10390514 = (u16)raw_vol;
     if (raw_vol > 127u)
         raw_vol = 127u;
 
@@ -82,5 +83,5 @@ int volume_wm8711_vol(u8 *drv, u32 raw_vol) {
     reg_l = drv[10];
     sh_l = HALF(drv, 0x4Cu + (reg_l << 1));
     val_l = (sh_l & ~0x7Fu) | reg | 0x180u;
-    return CALL(0x00156E58u, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0 ? 1 : 0;
+    return CALL(FW_A_00156E58, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0 ? 1 : 0;
 }

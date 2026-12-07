@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -20,7 +21,7 @@ alarm_duration_hook:
 .Lduration_slow:
     push {r0-r3, r12, lr}
     mov r0, r5
-    ldr r1, =0x10419554
+    ldr r1, =FW_A_10419554
     ldr r1, [r1, r6, lsl #2]
     bl alarm_tone_begin
     pop {r0-r3, r12, lr}
@@ -54,7 +55,7 @@ alarm_advance_hook:
     ldr r12, =alarm_flash_active
     ldr r12, [r12]
     cmp r12, #2
-    ldrls pc, =0x0A9700
+    ldrls pc, =FW_A_000A9700
     b alarm_pattern_advance
 .size alarm_advance_hook, .-alarm_advance_hook
 .ltorg
@@ -65,7 +66,7 @@ alarm_finish_hook:
     ldr r12, =alarm_flash_active
     ldr r12, [r12]
     cmp r12, #0
-    ldreq pc, =0x05E314
+    ldreq pc, =FW_A_0005E314
     b alarm_pattern_finish
 .size alarm_finish_hook, .-alarm_finish_hook
 .ltorg

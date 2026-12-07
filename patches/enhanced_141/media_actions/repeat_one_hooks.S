@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -19,17 +20,17 @@ repeat_one_get_hook:
     addne r11, r11, #1
     ldr r12, =0x70724944
     cmp r1, r12
-    ldreq pc, =0x070440
+    ldreq pc, =FW_A_00070440
     ldr r12, =0x53747220
     cmp r1, r12
-    ldreq pc, =0x0709DC
-    ldr pc, =0x070A28
+    ldreq pc, =FW_A_000709DC
+    ldr pc, =FW_A_00070A28
 .Lunknown_repeat_get:
 #ifdef MEDIA_ACTIONS_WITH_ALARM_LIGHT
     b alarm_get_hook
 #else
     mov r0, #0
-    ldr pc, =0x070A34
+    ldr pc, =FW_A_00070A34
 #endif
 .size repeat_one_get_hook, .-repeat_one_get_hook
 .ltorg
@@ -49,13 +50,13 @@ repeat_one_set_hook:
     bl repeat_one_set
     mov r8, r0
     pop {r0-r3, r12, lr}
-    ldr pc, =0x0C5EAC
+    ldr pc, =FW_A_000C5EAC
 .Lunknown_repeat_set:
 #ifdef MEDIA_ACTIONS_WITH_ALARM_LIGHT
     b alarm_set_hook
 #else
     mov r8, #0
-    ldr pc, =0x0C5EAC
+    ldr pc, =FW_A_000C5EAC
 #endif
 .size repeat_one_set_hook, .-repeat_one_set_hook
 .ltorg

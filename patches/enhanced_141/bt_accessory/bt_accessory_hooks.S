@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -21,7 +22,7 @@ bt_acc_power_hook:
     moveq   r0, #3
 .Lbt_pwr_pass:
     push    {r3, r4, r5, lr}
-    ldr     pc, =0x001054DC
+    ldr     pc, =FW_A_001054DC
     .ltorg
     .size bt_acc_power_hook, .-bt_acc_power_hook
 
@@ -38,7 +39,7 @@ bt_acc_do_sleep_hook:
     b       sleep_eot_do_sleep_hook
 #else
     push    {r4, lr}
-    ldr     pc, =0x000CA448
+    ldr     pc, =FW_A_000CA448
 #endif
     .ltorg
     .size bt_acc_do_sleep_hook, .-bt_acc_do_sleep_hook
@@ -53,7 +54,7 @@ bt_acc_deep_sleep_hook:
     bl      bt_acc_on_sleep
     pop     {r0-r3, r12, lr}
     push    {r4, r5, lr}
-    ldr     pc, =0x000CA2B8
+    ldr     pc, =FW_A_000CA2B8
     .ltorg
     .size bt_acc_deep_sleep_hook, .-bt_acc_deep_sleep_hook
 
@@ -66,7 +67,7 @@ bt_acc_wake_hook:
     push    {r0-r3, r12, lr}
     bl      bt_acc_on_wake
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00099D4C
+    ldr     pc, =FW_A_00099D4C
     .ltorg
     .size bt_acc_wake_hook, .-bt_acc_wake_hook
 
@@ -89,7 +90,7 @@ bt_acc_wm8711_vol_hook:
     b       volume_wm8711_vol_hook
 #else
     push    {r2, r3, r4, r5, r6, lr}
-    ldr     pc, =0x00146444
+    ldr     pc, =FW_A_00146444
 #endif
     .ltorg
     .size bt_acc_wm8711_vol_hook, .-bt_acc_wm8711_vol_hook
@@ -102,17 +103,17 @@ bt_acc_pcm_hook:
     ldr     r12, =g_bt_lo_cfg
     ldr     r12, [r12]
     cmp     r12, #0
-    ldreq   pc, =0x00020C90
+    ldreq   pc, =FW_A_00020C90
     ldr     r3, =g_bt_hp_plugged
     ldr     r3, [r3]
     tst     r3, #1
-    ldrne   pc, =0x00020C90
+    ldrne   pc, =FW_A_00020C90
     push    {r0-r3, r12, lr}
     mov     r1, r5
     mov     r2, r12
     bl      bt_acc_process_pcm
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x00020C90
+    ldr     pc, =FW_A_00020C90
     .ltorg
     .size bt_acc_pcm_hook, .-bt_acc_pcm_hook
 #endif
@@ -195,11 +196,11 @@ bt_acc_settings_get_hook:
     pop     {r0-r3, r12, lr}
     ldr     r12, =0x70724944
     cmp     r1, r12
-    ldreq   pc, =0x00070440
+    ldreq   pc, =FW_A_00070440
     ldr     r12, =0x53747220
     cmp     r1, r12
-    ldreq   pc, =0x000709DC
-    ldr     pc, =0x00070A28
+    ldreq   pc, =FW_A_000709DC
+    ldr     pc, =FW_A_00070A28
 .Lbt_sget_next:
 #if defined(BT_ACC_NEXT_IEM_AUDIO)
     b       iem_audio_settings_get_hook
@@ -219,7 +220,7 @@ bt_acc_settings_get_hook:
     b       alarm_get_hook
 #else
     mov     r0, #0
-    ldr     pc, =0x00070A34
+    ldr     pc, =FW_A_00070A34
 #endif
     .ltorg
     .size bt_acc_settings_get_hook, .-bt_acc_settings_get_hook
@@ -239,7 +240,7 @@ bt_acc_settings_set_hook:
     bl      bt_acc_set
     mov     r8, r0
     pop     {r0-r3, r12, lr}
-    ldr     pc, =0x000C5EAC
+    ldr     pc, =FW_A_000C5EAC
 .Lbt_sset_next:
 #if defined(BT_ACC_NEXT_IEM_AUDIO)
     b       iem_audio_settings_set_hook
@@ -259,7 +260,7 @@ bt_acc_settings_set_hook:
     b       alarm_set_hook
 #else
     mov     r8, #0
-    ldr     pc, =0x000C5EAC
+    ldr     pc, =FW_A_000C5EAC
 #endif
     .ltorg
     .size bt_acc_settings_set_hook, .-bt_acc_settings_set_hook

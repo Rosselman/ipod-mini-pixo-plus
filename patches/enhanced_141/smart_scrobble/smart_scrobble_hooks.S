@@ -1,3 +1,4 @@
+#include "../common/fw_addrs.h"
 .syntax unified
 .arch armv4t
 .arm
@@ -14,7 +15,7 @@
 smart_scrobble_tick_hook:
     push {r4, lr}
     mov r4, r0
-    ldr r12, =0x000DAAE8
+    ldr r12, =FW_A_000DAAE8
     mov lr, pc
     bx r12
     mov r0, r4
@@ -33,7 +34,7 @@ smart_scrobble_eof_entry_hook:
     bl smart_scrobble_on_eof_pre
     pop {r0, r1, r2, r3, r12, lr}
     push {r3, r4, r5, r6, r7, lr}
-    ldr pc, =0x000A2224
+    ldr pc, =FW_A_000A2224
 .size smart_scrobble_eof_entry_hook, .-smart_scrobble_eof_entry_hook
 
 /* Hook 2b: AudioPlayer::on_eof tail (0x0A22EC, orig: cmp r0, #0).
@@ -52,9 +53,9 @@ smart_scrobble_eof_tail_hook:
     strb r2, [r12, #0x15]
     cmp r1, #0
     movne r0, #0
-    ldrne pc, =0x000A2300
+    ldrne pc, =FW_A_000A2300
     cmp r0, #0
-    ldr pc, =0x000A22F0
+    ldr pc, =FW_A_000A22F0
 .size smart_scrobble_eof_tail_hook, .-smart_scrobble_eof_tail_hook
 
 /* Hook 3: AudioPlayer::seek_ms epilogue (0x0A3FC8, orig: mov r0, r5).
@@ -68,7 +69,7 @@ smart_scrobble_seek_hook:
     mov r1, r5
     bl smart_scrobble_on_seek
     mov r0, r5
-    ldr pc, =0x000A3FCC
+    ldr pc, =FW_A_000A3FCC
 .size smart_scrobble_seek_hook, .-smart_scrobble_seek_hook
 
 /* Hook 4: AudioPlayer::play_item (0x0A2FF0, orig: ldr r1, [r0, #0x26c]).
@@ -84,6 +85,6 @@ smart_scrobble_play_hook:
     bl smart_scrobble_on_play_start
     pop {r0, lr}
     ldr r1, [r0, #0x26c]
-    ldr pc, =0x000A2FF4
+    ldr pc, =FW_A_000A2FF4
 .size smart_scrobble_play_hook, .-smart_scrobble_play_hook
 .ltorg

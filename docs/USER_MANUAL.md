@@ -1,8 +1,8 @@
-# iPod mini (2nd Generation) — Pixo OS 1.4.1 Plus User Manual
+# iPod mini (1st & 2nd Generation) — Pixo OS 1.4.1 Plus User Manual
 
 > **Español:** [Leer el Manual de Usuario en español →](MANUAL_DE_USUARIO.md)
 
-Welcome to **Pixo OS 1.4.1 Plus**, an enhanced build of Apple's final firmware for the iPod mini (2nd Generation). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer, a live queue, honest play counts, in-ear-monitor-friendly volume control and much more.
+Welcome to **Pixo OS 1.4.1 Plus**, an enhanced build of Apple's final `1.4.1` firmware for both the **iPod mini 2nd Generation** (Hardware-Tested) and **iPod mini 1st Generation** (`[Experimental / Community Hardware Testing]`). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer, a live queue, honest play counts, in-ear-monitor-friendly volume control and much more.
 
 This guide follows the style of Apple's classic *User's Guide*: every feature opens with how the iPod mini behaves without it, then what changes, then exactly which buttons to press.
 
@@ -64,16 +64,23 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
 
 ### 1.1 What Is Pixo OS 1.4.1 Plus?
 
-Apple's last firmware for the iPod mini (2nd Generation) is a polished but minimal player: no live queue, no gapless playback, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo OS 1.4.1 Plus** keeps Apple's firmware as its foundation and improves everyday listening without changing the way the iPod looks or feels.
+Apple's last firmware for the iPod mini is a polished but minimal player: no live queue, no gapless playback, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo OS 1.4.1 Plus** keeps Apple's `1.4.1` firmware as its foundation and improves everyday listening across all `40` enhancements and `5` UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`) without changing the way the iPod looks or feels.
+
+**Supported Generations (`A1051`)**
+
+Both generations share model **`A1051`** on the rear shell:
+
+- **iPod mini 2nd Generation (`2005`, `PP5022`, `7.1.4.1`) — Hardware-Tested:** `4GB` or `6GB` engraved on the back, color-matched Click Wheel icons. (Note: on Mini 2G, `v1.2.0` is functionally identical to `v1.1.0` aside from renaming `Settings → Menu Scroll` to `Settings → Text Speed`, so existing `v1.1.0` users only need to re-flash if they want the updated label.)
+- **iPod mini 1st Generation (`2004`, `PP5020`, Apple `3.1.4.1` & HP `6.1.4.1`) — `[Experimental / Community Hardware Testing]`:** 4 GB only with no capacity engraved on the back, gray Click Wheel icons. All `40` features and `5` languages are compiled and verified offline via static/emulation/container suites; community physical hardware testing is welcome.
 
 **Design philosophy**
 
 - **Familiar first.** Menus, fonts, icons and the Click Wheel behave as you remember. New features appear as extra rows, extra action sheets and extra settings, never as a different interface.
 - **Nothing forced on you.** Every optional behavior has a setting, and the factory defaults match Apple's behavior wherever a change could surprise you (for example, `Jack Mode` ships as `Pause` and `Skip Back` / `Skip Forward` ship as `Off`).
-- **Built for a real 16-bit / 44.1 kHz library.** The audio improvements are designed around the Wolfson `WM8731L` / `WM8711LG` DAC and headphone stage and the dual-core 80 MHz PortalPlayer `PP5022` inside your iPod mini.
-- **Made for Mac and Windows.** Pixo OS 1.4.1 Plus works identically on Mac-formatted (`HFS+`) and Windows-formatted (`FAT32`) iPod mini (2nd Generation) players, including players upgraded with flash CompactFlash or SD storage.
+- **Built for a real 16-bit / 44.1 kHz library.** The audio improvements are designed around the Wolfson `WM8731L` / `WM8711LG` DAC and headphone stage and the dual-core 80 MHz PortalPlayer `PP5022` (2G) / `PP5020` (1G) inside your iPod mini.
+- **Made for Mac, Windows and auto-detected safely.** Pixo OS 1.4.1 Plus works identically on Mac-formatted (`HFS+`) and Windows-formatted (`FAT32`) iPod mini players (including Apple & HP 1G models and CompactFlash / SD / iFlash storage). The browser patcher, desktop patcher, and guided flasher automatically detect 1st Gen vs 2nd Gen and refuse mismatched patches.
 
-**How to install it.** See the [install guide in the README](../README.md#how-to-install) (patch Apple's own `.ipsw` in your browser, or use the patcher/flasher apps).
+**How to install it.** See the [install guide in the README](../README.md#how-to-install) (patch Apple's `iPod_7.1.4.1.ipsw`, `iPod_3.1.4.1.ipsw`, or HP's `iPod_6.1.4.1.ipsw` in your browser, or use the auto-detecting patcher/flasher apps).
 
 **How to confirm it is installed.** Go to `Settings → About`. The version line reads **`1.4.1 Plus`**. On the same screen the `Battery` row shows your live battery percentage whenever the header percentage is not already showing it (see [8.1](#81-precision-battery-percentage-header-and-about)).
 
@@ -81,12 +88,12 @@ Apple's last firmware for the iPod mini (2nd Generation) is a polished but minim
 
 Pixo OS 1.4.1 Plus stands on the shoulders of other people's work. Credit where it is due:
 
-- **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)) by **sd-zhang**, MIT License. The original creator of the **18 foundational feature patches** written for the iPod 4th Generation monochrome (OS 3.1.1), including gapless playback, marquee scrolling, the Hold-MENU shortcut, Now Playing and On-The-Go action menus, quick-scroll, multi-disc headings, Pomodoro and clock shortcuts, alarm, LCD, timer and wheel fixes, and the Volume Limit screen. This project ported them to the iPod mini (2nd Generation, OS 1.4.1) architecture, its 138 × 110 screen geometry, and its Wolfson / PP5022 hardware.
+- **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)) by **sd-zhang**, MIT License. The original creator of the **18 foundational feature patches** written for the iPod 4th Generation monochrome (OS 3.1.1), including gapless playback, marquee scrolling, the Hold-MENU shortcut, Now Playing and On-The-Go action menus, quick-scroll, multi-disc headings, Pomodoro and clock shortcuts, alarm, LCD, timer and wheel fixes, and the Volume Limit screen. This project ported them to the iPod mini (`OS 1.4.1`, both `PP5022` 2G and `PP5020` 1G) architecture, its 138 × 110 screen geometry, and its Wolfson DAC.
 - **miniwithAlbumV2-2G** community layout mod. The inspiration for the three-line Now Playing Title / Artist / Album screen geometry (`album_view`), re-implemented cleanly as a structured resource module.
-- **Original Pixo OS 1.4.1 Plus additions for the Mini 2G.** The 21 new modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling, and the universal Mac (`HFS+`) / Windows (`FAT32`) firmware builder.
+- **Original Pixo OS 1.4.1 Plus additions.** The 21 new modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling, and the universal dual-generation firmware builder.
 
 > [!NOTE]
-> This manual describes the iPod mini (2nd Generation). Menu names and values are quoted exactly as they appear on the iPod's screen in English.
+> This manual covers both the iPod mini 2nd Generation and 1st Generation (`[Experimental]`). Menu names and values are quoted exactly as they appear on the iPod's screen in English.
 
 ### 1.2 Click Wheel and Long-Press Gestures
 
@@ -123,9 +130,9 @@ Without this feature, a long title in a highlighted row is cut off at the screen
 - Works on the highlighted row of the library lists (songs, artists, albums, genres, composers and similar lists) and inside the action sheets and the `Playing Queue`.
 - The text pauses briefly at the start, scrolls to the end, pauses, and repeats. Moving the highlight to another row stops it immediately.
 - Rows that already fit on the screen never scroll.
-- The Now Playing screen keeps Apple's own scrolling rhythm regardless of `Menu Scroll`.
+- The Now Playing screen keeps Apple's own scrolling rhythm regardless of `Text Speed`.
 
-**Setting:** `Settings → Menu Scroll` — press Select to cycle among five marquee speeds:
+**Setting:** `Settings → Text Speed` — press Select to cycle among five horizontal marquee speeds in menus:
 
 | Value | Behavior |
 | --- | --- |
@@ -380,7 +387,7 @@ The destination screen is headed `Album Songs` (for an album) or `Artist Albums`
 
 ### 5.1 Shelving Equalizer and Zero-Clipping Protection
 
-Apple's `Settings → EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo OS 1.4.1 Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `Settings → EQ` with high-precision shelving filters that run on the dedicated `PP5022` audio coprocessor.
+Apple's `Settings → EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo OS 1.4.1 Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `Settings → EQ` with high-precision shelving filters that run on the dedicated `PP5022` (2G) / `PP5020` (1G) audio coprocessor.
 
 **Navigation:** `Settings → EQ`
 
@@ -451,7 +458,7 @@ Apple's volume limit (where available) is a fixed regional cap. `Settings → Vo
 
 ### 5.4 Headphone Jack Mode
 
-Apple's iPod pauses the instant headphones are unplugged and never resumes by itself. `Settings → Jack Mode` lets you choose what happens.
+Apple's iPod pauses the instant headphones are unplugged and never resumes by itself (and on the **iPod mini 1st Gen**, Apple's stock `1.4.1` software explicitly skipped unplug auto-pause altogether even though the headphone-jack sense hardware is present). `Settings → Jack Mode` unlocks full `Pause` / `Resume` / `Off` behavior on **both** 1st Gen and 2nd Gen minis.
 
 **Navigation:** `Settings → Jack Mode` — press Select to cycle.
 
@@ -464,14 +471,15 @@ Apple's iPod pauses the instant headphones are unplugged and never resumes by it
 - **`Resume` never overrides a manual pause.** If you paused the song yourself before unplugging, plugging in again leaves it paused.
 - The one-shot resume is cleared once headphones are back, so it never fires at a surprising moment.
 - `Pause` and `Off` never auto-resume.
-- **Responsive debounce & self-healing state:** Unplugging triggers a responsive `60 ms` pause debounce while plugging back in waits `280 ms` to settle cleanly against worn jack contacts. If you are actively scrubbing with the diamond scrubber when headphones are unplugged, the scrub position is committed before pausing, and background GPIO reconciliation keeps jack state in sync after missed edges or sleep/wake transitions.
+- **Responsive debounce & self-healing state:** Unplugging triggers a responsive `60 ms` pause debounce while plugging back in waits `280 ms` to settle cleanly against worn jack contacts. If you are actively scrubbing with the diamond scrubber when headphones are unplugged, the scrub position is committed before pausing, and background `GPIO A7` reconciliation keeps jack state in sync after missed edges or sleep/wake transitions.
+- **iPod mini 1st Gen unlock:** Because Mini 1G shares the same active-high `GPIO A7` headphone-sense hardware, `Jack Mode` (`Pause`, `Resume`, `Off`) brings headphone auto-pause and auto-resume to 1st Gen hardware as well (`[Experimental]`).
 
 ### 5.5 30-Pin Bluetooth Adapter Support [Experimental]
 
 > [!WARNING]
 > **`[Experimental]` Notice:** This feature has **not yet been tested on physical Bluetooth dongle hardware** — community feedback and bug reports via GitHub Issues are welcome.
 
-Apple's firmware powers 30-pin dock Pin 18 only when a recognized Apple accessory completes a probe handshake, and it never lets the Click Wheel adjust 30-pin Line-Out volume. `Settings → BT Adapter` adds both controls for battery-less 30-pin Bluetooth transmitters.
+Apple's firmware powers 30-pin dock Pin 18 only when a recognized Apple accessory completes a probe handshake, and it never lets the Click Wheel adjust 30-pin Line-Out volume. `Settings → BT Adapter` adds both controls on both Mini 1G and Mini 2G (`PCF50606` `D2REGC1` Pin 18 `3.3 V`) for battery-less 30-pin Bluetooth transmitters.
 
 **Navigation:** `Settings → BT Adapter`. The row on the Settings list shows a live summary: `Off`, `3.3V` (Pin 18 only), `Vol` (Wheel Vol only), or `On` (both enabled).
 
@@ -671,7 +679,7 @@ Apple's battery icon only shows a fill level. Pixo OS 1.4.1 Plus can show a numb
 - **On battery:** `XX%` paired with a mini Pixo-styled battery icon. The percentage never bounces upward when backlight or drive load drops.
 - **Charging (`1%–99%`):** `XX%` paired with a lightning bolt across USB wall charger, computer USB, or FireWire power; it holds at `99%` during the final top-off.
 - **Charged (`100%`):** `100%` paired with a classic 2-prong power plug icon at the moment charging finishes.
-- **True 1% resolution:** the iPod smoothly interpolates live voltage along Apple's calibrated iPod mini Li-Ion discharge curve, with EMA smoothing and hard-drive spin-up blanking.
+- **True 1% resolution:** the iPod smoothly interpolates live voltage along Apple's per-generation calibrated iPod mini Li-Ion discharge curve (1st Gen or 2nd Gen), with EMA smoothing, FireWire + USB power detection, and hard-drive spin-up blanking.
 
 > [!NOTE]
 > **Why can it hold at `99%` with a `[Bolt]`?** Many modern 5 V USB wall bricks do not enumerate with the iPod, which keeps the Mini 2G's `LTC4055` charger in `100 mA` low-power mode (`HPWR` low) with a proportionally slowed termination timer. `99%` + `[Bolt]` then means the cell has reached its `4.20 V` float voltage and is waiting for the charger's `/CHRG` timer to end. Enumerated computer USB ports, `12 V` FireWire bricks, and Apple-style `D+/D-`-biased USB-A adapters assert high-power mode and move cleanly to `100%` + `[Plug]`.
@@ -687,7 +695,7 @@ Apple's battery icon only shows a fill level. Pixo OS 1.4.1 Plus can show a numb
 
 **Navigation:** `Settings → Reset All Settings`, then choose `Reset` (or `Cancel`).
 
-- Restores every setting to its factory default, including the new ones: `Artist Albums` returns to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Menu Scroll` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`) and `Battery %` to `Off`.
+- Restores every setting to its factory default, including the new ones: `Artist Albums` returns to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`) and `Battery %` to `Off`.
 - **`Volume Limit` is intentionally preserved.** Your ear-protection ceiling is never lifted by a reset.
 - Your music, playlists, play counts and bookmarks are never touched.
 - `Reset Main Menu` is separate: it only restores the Main Menu layout.
@@ -730,7 +738,7 @@ A few improvements work silently in the background.
 | 7 | `Backlight Timer` | `Off`, `2 Seconds`, `5 Seconds`, `10 Seconds`, `20 Seconds`, `Always On` | Apple's setting | — |
 | 8 | `Alarm Backlight` | `On`, `Off` | `On` | [7.4](#74-alarm-enhancements-and-deep-sleep-wake-reliability) |
 | 9 | `Now Playing` | `3 Lines`, `2 Lines` | `3 Lines` | [2.1](#21-three-line-now-playing-screen) |
-| 10 | `Menu Scroll` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
+| 10 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
 | 11 | `Audiobooks` | `Slower`, `Normal`, `Faster` | `Normal` | [6.3](#63-spoken-word-action-menus) |
 | 12 | `Podcast Skip` | `Skip Back` and `Skip Forward`: `Off`, `10s`, `15s`, `30s`, `60s` | `Off` / `Off` | [6.5](#65-skip-guard) |
 | 13 | `EQ` | `Bass`, `Treble`, `Mode`, `Treble Freq`, `Reset Flat (0 dB)` | `Off` (flat) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) |
@@ -755,7 +763,7 @@ If you build your own firmware with the project's builder script, these are the 
 | ---: | --- | --- | --- | --- |
 | 1 | `album_view` | Community mod (miniwithAlbumV2-2G) | [2.1](#21-three-line-now-playing-screen) | Title, Artist and Album on three lines on Now Playing with live `Settings → Now Playing` (`3 Lines` / `2 Lines`) toggle |
 | 2 | `gapless` | Ported from ipod-enhanced (4G) | [2.2](#22-true-gapless-playback) | Sample-accurate gapless ALAC, AAC and LAME-tagged MP3 |
-| 3 | `menu_scroll` | Ported from ipod-enhanced (4G) | [1.3](#13-automatic-horizontal-text-scrolling) | 5-speed marquee scrolling (`Normal` / `Slow` / `Fast` / `Faster` / `Off`) on highlighted truncated rows via `Settings → Menu Scroll` |
+| 3 | `menu_scroll` | Ported from ipod-enhanced (4G) | [1.3](#13-automatic-horizontal-text-scrolling) | 5-speed horizontal marquee scrolling (`Normal` / `Slow` / `Fast` / `Faster` / `Off`) on highlighted truncated menu rows via `Settings → Text Speed` |
 | 4 | `artists_comp` | Ported from ipod-enhanced (4G) | [4.3](#43-clean-artists-menu-compilation-filtering) | Hides compilation-only artists from the Artists list |
 | 5 | `hold_menu` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [1.2](#12-click-wheel-and-long-press-gestures) | Hold MENU jumps instantly to the Main Menu (and toggles backlight when already there) |
 | 6 | `volume_limit` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [5.3](#53-hardware-volume-limit) | Persistent hardware volume ceiling applied after Sound Check |
