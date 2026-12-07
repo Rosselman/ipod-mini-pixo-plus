@@ -14,7 +14,7 @@ jack_resume_jack_hook:
 .size jack_resume_jack_hook, .-jack_resume_jack_hook
 
 /* Hook 2: AudioPlayer::toggle_pause (0x0A2E00, orig: push {r3, r4, r5, r6, r7, lr}).
- * Zero-clobber clear of g_jack_paused before executing displaced push and resuming +4.
+ * Zero-clobber byte-lane clear of g_jack_paused[0] (JP_PAUSED) before displaced push +4.
  */
 .global jack_resume_toggle_pause_hook
 .type jack_resume_toggle_pause_hook, %function
@@ -22,14 +22,14 @@ jack_resume_toggle_pause_hook:
     push {r0, r1}
     ldr r0, =g_jack_paused
     mov r1, #0
-    str r1, [r0]
+    strb r1, [r0]
     pop {r0, r1}
     push {r3, r4, r5, r6, r7, lr}
     ldr pc, =0x000A2E04
 .size jack_resume_toggle_pause_hook, .-jack_resume_toggle_pause_hook
 
 /* Hook 3: AudioPlayer::play_item (0x0A2EC0, orig: push {r4-r11, lr}).
- * Zero-clobber clear of g_jack_paused before executing displaced push and resuming +4.
+ * Zero-clobber byte-lane clear of g_jack_paused[0] (JP_PAUSED) before displaced push +4.
  */
 .global jack_resume_play_item_hook
 .type jack_resume_play_item_hook, %function
@@ -37,14 +37,14 @@ jack_resume_play_item_hook:
     push {r0, r1}
     ldr r0, =g_jack_paused
     mov r1, #0
-    str r1, [r0]
+    strb r1, [r0]
     pop {r0, r1}
     push {r4, r5, r6, r7, r8, r9, sl, fp, lr}
     ldr pc, =0x000A2EC4
 .size jack_resume_play_item_hook, .-jack_resume_play_item_hook
 
 /* Hook 4: AudioPlayer::stop (0x0A410C, orig: push {r3, r4, r5, lr}).
- * Zero-clobber clear of g_jack_paused before executing displaced push and resuming +4.
+ * Zero-clobber byte-lane clear of g_jack_paused[0] (JP_PAUSED) before displaced push +4.
  */
 .global jack_resume_stop_hook
 .type jack_resume_stop_hook, %function
@@ -52,7 +52,7 @@ jack_resume_stop_hook:
     push {r0, r1}
     ldr r0, =g_jack_paused
     mov r1, #0
-    str r1, [r0]
+    strb r1, [r0]
     pop {r0, r1}
     push {r3, r4, r5, lr}
     ldr pc, =0x000A4110
@@ -138,4 +138,36 @@ jack_resume_settings_set_hook:
     ldr pc, =0x000C5EAC
 #endif
 .size jack_resume_settings_set_hook, .-jack_resume_settings_set_hook
+.ltorg
+
+/* Hook 7: Headphone monitor thread debounce (0x14FD94, orig: bl 0x00106860).
+ * Live IN: r5=0x10419760. Live OUT to 0x14FDB4: r4=confirmed_hp (0|1), r5=0x10419760.
+ */
+.global jack_resume_monitor_hook
+.type jack_resume_monitor_hook, %function
+jack_resume_monitor_hook:
+    bl jack_resume_debounce
+    mov r4, r0
+    ldr pc, =0x0014FDB4
+.size jack_resume_monitor_hook, .-jack_resume_monitor_hook
+.ltorg
+
+/* Hook 8: Headphone monitor sensor post (0x14FDE0, orig: bl 0x00099C64).
+ * Live IN: r0=12, r4=confirmed_hp (0|1), r5=0x10419760, lr=0x0014FDE4.
+ */
+.global jack_resume_post_hook
+.type jack_resume_post_hook, %function
+jack_resume_post_hook:
+    mov r0, r4
+    b jack_resume_post_sensor
+.size jack_resume_post_hook, .-jack_resume_post_hook
+
+/* Hook 9: MediaUI 500 ms timer reconcile (0x07D0D4, orig: bl 0x0003EAA4).
+ * Live IN: r0=ui, r4=ui, r5=ui+0x1000, lr=0x0007D0D8.
+ */
+.global jack_resume_reconcile_hook
+.type jack_resume_reconcile_hook, %function
+jack_resume_reconcile_hook:
+    b jack_resume_reconcile
+.size jack_resume_reconcile_hook, .-jack_resume_reconcile_hook
 .ltorg

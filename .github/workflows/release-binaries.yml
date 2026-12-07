@@ -34,13 +34,13 @@ jobs:
         run: >
           pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild
           --name pixo141plus-patcher-${{ matrix.name }}
-          --add-data "../dist/pixo141plus-v1.0.0.ipepatch${{ matrix.sep }}."
+          --add-data "../dist/pixo141plus-v1.1.0.ipepatch${{ matrix.sep }}."
           --paths scripts scripts/pixo_patcher.py
       - name: Build one-file flasher
         run: >
           pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild
           --name pixo141plus-flasher-${{ matrix.name }}
-          --add-data "../dist/pixo141plus-v1.0.0.ipepatch${{ matrix.sep }}."
+          --add-data "../dist/pixo141plus-v1.1.0.ipepatch${{ matrix.sep }}."
           --paths scripts scripts/pixo_flasher.py
       - name: Smoke tests
         shell: bash

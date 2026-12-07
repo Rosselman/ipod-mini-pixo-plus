@@ -24,7 +24,7 @@ import build_enhanced_141 as b141  # noqa: E402
 import make_ipepatch as mk  # noqa: E402
 import verify_containers_and_album_view as vc  # noqa: E402
 
-PATCH = ROOT / "dist" / "pixo141plus-v1.0.0.ipepatch"
+PATCH = ROOT / "dist" / "pixo141plus-v1.1.0.ipepatch"
 H_MDFW, H_OSOS = mk.H_MDFW, mk.H_FINAL
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 fails = []
@@ -45,6 +45,11 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ipepatch_verify_", dir="/tmp"))
     try:
         meta, blob = ap.read_patch(PATCH)
+        check("patch metadata v1.1.0",
+              meta.get("version") == "1.1.0"
+              and meta.get("tail") == [0x33EC3C, 0x3729BC]
+              and meta.get("macpod_dpua_shift_bytes") == 212480
+              and meta.get("macpod_dpua_dev_offset") == "0x377200")
         stock_mdfw = (ROOT / "baselines" / "stock_mdfw.bin").read_bytes()
         stock_osos = mk.STOCK.read_bytes()
         album_osos = mk.ALBUM.read_bytes()

@@ -2,20 +2,22 @@
 
 [Español](README.es.md) · [User Manual](docs/USER_MANUAL.md) · [Manual de Usuario](docs/MANUAL_DE_USUARIO.md) · [Architecture](docs/ARCHITECTURE.md) · [Release notes](RELEASE_NOTES.md)
 
-38 hardware-verified enhancements for Apple's final `1.4.1` firmware on the **iPod mini 2G** (PortalPlayer `PP5022`, model `A1051`). Works on Mac-formatted (`HFS+`), Windows-formatted (`FAT32`) and CompactFlash / SD / iFlash / Microdrive iPod minis.
+40 enhancements (`39` hardware-verified + `1` `[Experimental]` 30-pin Bluetooth adapter module) across `5` full UI languages for Apple's final `1.4.1` firmware on the **iPod mini 2G** (PortalPlayer `PP5022`, model `A1051`). Works on Mac-formatted (`HFS+`), Windows-formatted (`FAT32`) and CompactFlash / SD / iFlash / Microdrive iPod minis.
 
 Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your own** stock firmware; no compiler and no Windows are required.
 
-## Features (38)
+## Features (40)
 
 ### Audio, gapless & hardware DSP
 - `gapless` — sample-accurate AAC / MP3 / ALAC gapless playback, with an asynchronous `-3.5 s` CF-to-SD / iFlash / Microdrive pre-wake and a COP-safe handoff.
 - `hw_tone` — Bass / Treble as a `PP5022` COP `Q2.30` Direct Form I shelving biquad plus a `130 Hz` adaptive loudness contour; bypasses Apple's clipping software EQ.
 - `iem_audio` — `WM8711LG` `-79..+6 dB` hybrid `0.5 dB` IEM curve, 13-step L/R hardware balance, BIBO non-clipping Mono mix, Dock Line-Out unity auto-bypass.
 - `volume_limit` — hardware volume ceiling applied after trim in the `WM8711LG`.
+- `bt_accessory` **`[Experimental]`** — `Settings → BT Adapter`: `Pin 18 (3.3V)` power for unauthenticated battery-less 30-pin A2DP transmitters (such as WyMod AeroStream V1/V2, **not** Apple MFi handshake-locked adapters like Kokkia) with `0 µA` deep-sleep shutdown across manual/timed sleep and 2-minute idle auto-sleep; `Wheel Vol` digital Line-Out volume control strictly when 3.5 mm headphones are unplugged (`0 dB` bit-exact when `Off`, never boosting above `0 dBFS`, respecting `Volume Limit` and `IEM Curve`); Lingo `0x02` Simple Remote (`Play/Pause/Next/Prev`) over dock serial. **Not yet tested on physical Bluetooth dongle hardware — community feedback and bug reports via GitHub Issues are welcome.**
 
 ### Queue, navigation & library
 - `play_next`, `queue_actions` — track / album *Play Next* and *Play Last* across Music and On-The-Go.
+- `playlist_actions` — Hold-Select `Options` sheet on playlists in `Music → Playlists` (`Play Next`, `Play Last`, `Add to On-The-Go`; 2-row `Play Next` / `Play Last` on a populated active `On-The-Go` playlist), safely ignoring empty playlists and evaluating Smart Playlists live.
 - `up_next` — live `Playing Queue` viewer: in-place jump, `Move to Play Next`, `Remove`, `Clear Upcoming`.
 - `browse_actions`, `browse_backstack` — `MAX_DEPTH = 1` Hold-Select `View Album` / `View Artist` detours from Playlists, Songs, Albums, OTG and Now Playing, with exact scroll/query restoration and same-view focus preservation (`0x0D59B0`).
 - `artist_chrono` — album sorting by `Title` / `Year+` / `Year-`.
@@ -24,26 +26,26 @@ Nothing from Apple is distributed. You apply a data-only `.ipepatch` to **your o
 - `np_actions`, `otg_actions`, `sleep_shortcut` — Hold-Select action sheets.
 
 ### Playback UX & spoken word
-- `album_view` — Album title on Now Playing line 3.
+- `album_view` — live `Settings → Now Playing` toggle between **`3 Lines`** (`Title`, `Artist`, `Album` / Podcast Date — default) and classic stock **`2 Lines`** (`Title`, `Artist`), preserving header `Ch. X of Y` badges in both layouts.
 - `np_spoken_meta` — Podcast show / release date; live `.m4b`/`.aa` chapter titles and counters.
 - `skip_guard` — configurable Podcast / Audiobook skip intervals.
 - `media_restart` — `Start Over` on spoken-word sheets.
 - `sleep_eot` — `End of Track` sleep timer.
-- `jack_resume` — headphone-jack `Pause` / `Resume` / `Off`.
+- `jack_resume` — headphone-jack `Pause` / `Resume` / `Off` with `60 ms` unplug pause, `280 ms` plug-in settle, active scrub commit on unplug, and self-healing GPIO state reconciliation.
 - `smart_scrobble` — play count and timestamp commit at `50%` or `4 min` (scrub-proof) + `|<<` Run-It-Back.
 
 ### System, power & localization
 - `header_battery`, `about_battery` — calibrated `Q4` voltage curve, Microdrive spin-up blanker, top-right `XX%` with upright Battery / Bolt / Plug icons, automatic `About` row de-duplication.
 - `pomodoro`, `timer_recovery`, `alarm_light`, `alarm_pattern`, `clock_shortcuts`.
-- `hold_menu` (`Hold MENU` → Home), `menu_scroll` marquees, `perf_fixes`, `lcd_serialization`.
-- `i18n` — full `esES` Spanish localization (`81` translated UI strings, `0` missing glyphs).
+- `hold_menu` (`Hold MENU` → Home; when already on the Main Menu, toggles the LCD backlight `On`/`Off`), `menu_scroll` (`Settings → Menu Scroll` 5-speed marquee: `Normal` [default] / `Slow` [`4 px` smooth step matching stock Now Playing] / `Fast` / `Faster` / `Off` [stock static `...` truncation]), `perf_fixes`, `lcd_serialization`.
+- `i18n` — `5` full UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano` — `94` localized UI keys / `376` translated strings, `0` missing glyphs) with automatic English fallback across the remaining `14` stock bundles.
 
 ## How to install
 
 ### Easiest: patch Apple's own IPSW (no dump, no `ipodpatcher`)
 
 > [!NOTE]
-> Verified: Apple's official file below patches to the expected `osos` (`3dda3702…695459`), and the maintainer confirmed the patched image works on a mini 2G. If it does not work for you, use the flasher app or the classic method below, and please open an issue.
+> Verified: Apple's official file below patches to the expected `osos` (`20bbd692…5eea6f`), matching our frozen `v1.1.0` build oracle. If it does not work for you, use the flasher app or the classic method below, and please open an issue.
 
 1. Download Apple's original file for the iPod mini 2G, `iPod_7.1.4.1.ipsw`, straight from Apple: [https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
 2. Patch it with the [browser patcher](https://rosselman.github.io/ipod-mini-pixo-plus/web/) or the one-click app from the [latest release](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest). Inside, the firmware is a compact `!ATA` image that the tool handles automatically.
@@ -75,7 +77,7 @@ You need three things: **your own firmware dump**, **a way to apply the patch** 
 |---|---|---|
 | **A. Browser patcher** | Anyone; nothing to install | Open **https://rosselman.github.io/ipod-mini-pixo-plus/web/**, drop your firmware file, download the result. Runs locally in the page. |
 | **B. Prebuilt app** | No Python | Download `pixo141plus-patcher-<windows-x64.exe / macos / linux-x64>` from the [latest release](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), double-click it (or drag your file onto it) and pick your firmware. |
-| **C. Python script** | Developers | `python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch IN OUT` (Python 3.9+, standard library only). |
+| **C. Python script** | Developers | `python3 scripts/apply_patch.py dist/pixo141plus-v1.1.0.ipepatch IN OUT` (Python 3.9+, standard library only). |
 
 The prebuilt apps are not code-signed: macOS may ask you to allow them in System Settings → Privacy & Security, and Windows SmartScreen may show "More info → Run anyway". You can always run `scripts/apply_patch.py` instead.
 
@@ -88,7 +90,7 @@ The prebuilt apps are not code-signed: macOS may ask you to allow them in System
    ```
 3. Patch it with option A, B or C. For option C:
    ```sh
-   python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
+   python3 scripts/apply_patch.py dist/pixo141plus-v1.1.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
    ```
    Accepted inputs: 32 MiB MacPod dump · 39.19 MiB (`41,094,144` B) WinPod dump · compact `!ATA` image · Apple `.ipsw` · raw `osos` (`ipodpatcher -rb`). Stock `1.4.1` and `miniwithAlbumV2-2G` inputs give a bit-identical `osos`. The output is hash-checked before it is written and existing files are never overwritten.
 4. Flash the same kind of file you dumped:
@@ -98,7 +100,7 @@ The prebuilt apps are not code-signed: macOS may ask you to allow them in System
    sudo dd if=pixo141plus_mdfw.bin of=/dev/sdX2 bs=1M conv=fsync   # raw alternative
    ```
 
-Check your result: a MacPod stock dump must produce `112a618c…a021` (below).
+Check your result: a MacPod stock dump must produce `8ff3f64e…75ebeb` (below).
 
 ## Build from source
 
@@ -117,12 +119,12 @@ Frozen canonical output (stock MacPod input):
 
 | File | SHA-256 |
 |---|---|
-| `mini2g_141_enhanced_mdfw.bin` | `112a618c1ea1a1d891dbdb976b9ec5c486168d71f2b04285514b1009de02a021` |
-| `mini2g_141_enhanced_osos.bin` | `3dda370209092ebcccc3ebe12d867005600939a44187c22e872d7121df695459` |
-| `enhanced_141.elf` | `e1dd30f1b5dac5bed7138da63a431634ba38914ea77e5fc3c16e57e44d6f2311` |
-| `pixo141plus-v1.0.0.ipepatch` | `dd78d8d029616464fc8bc6da748979526329ad09b247079bc33f6f74e862d71e` |
+| `mini2g_141_enhanced_mdfw.bin` | `8ff3f64e7fd80fdbafe708b3776c57b8b97defad08fa35b01eaaa2a88f75ebeb` |
+| `mini2g_141_enhanced_osos.bin` | `20bbd69280226c235d6b3c268d1475483aa0229dc5ff233bb73ce971bb5eea6f` |
+| `enhanced_141.elf` | `2608c6a37b4d01f0d421d2046deb037c4912092056f4d9d9cc5dc58749482c9b` |
+| `pixo141plus-v1.1.0.ipepatch` | `4b26150b24367b0b8a9a87eac241f73719e7213eaaea54bdec6abdc715f1b267` |
 
-`osos` grows `3,402,816` → `3,584,832` B (`.text` `80,724` B, `150,720` B headroom left).
+`osos` grows `3,402,816` → `3,615,164` B (`.text` `88,040` B, `120,388` B headroom left).
 
 ## Repository layout
 

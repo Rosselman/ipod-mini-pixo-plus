@@ -585,12 +585,19 @@ def verify_container_and_bounds(
             if len(enhanced_osos) == 0x369604 and tp["dpua_entry"].dev_offset == 0x343400:
                 assert len(t_out) == 4_683_264
 
-            # Non-aligned 4,700,000B
+            # Non-aligned 4,700,000B (tests auto-grow when len(t_out) > 4,700,160B, else 512B pad)
             na_base = tight_base + bytes(4_700_000 - len(tight_base))
             nap = b141.parse_ata_container(na_base)
             assert nap["kind"] == "compact_ata"
             na_out, _ = b141.repack_ata_container(na_base, nap, enhanced_osos)
-            assert len(na_out) == 4_700_160 and len(na_out) % 512 == 0
+            assert len(na_out) == max(4_700_160, len(t_out)) and len(na_out) % 512 == 0
+
+            # Pure non-aligned sector padding above tight output (len(t_out) + 352 -> len(t_out) + 512)
+            pad_base = tight_base + bytes((len(t_out) + 352) - len(tight_base))
+            pad_p = b141.parse_ata_container(pad_base)
+            assert pad_p["kind"] == "compact_ata"
+            pad_out, _ = b141.repack_ata_container(pad_base, pad_p, enhanced_osos)
+            assert len(pad_out) == len(t_out) + 512 and len(pad_out) % 512 == 0
 
             # CT-7: .ipsw ZIP round-trip check in memory
             zbuf = io.BytesIO()

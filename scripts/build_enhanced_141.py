@@ -31,7 +31,7 @@ DEFAULT_FEATURES = (
     "album_view,gapless,menu_scroll,artists_comp,hold_menu,volume_limit,perf_fixes,"
     "np_actions,sleep_shortcut,otg_actions,letters_scroll,disc_headings,scroll_hotpaths,"
     "lcd_serialization,timer_recovery,alarm_light,alarm_pattern,pomodoro,clock_shortcuts,"
-    "media_filter,media_actions,skip_guard,about_battery,play_next,queue_actions,browse_actions,header_battery,sleep_eot,media_restart,jack_resume,np_spoken_meta,hw_tone,artist_chrono,browse_backstack,up_next,smart_scrobble,iem_audio,i18n"
+    "media_filter,media_actions,skip_guard,about_battery,play_next,queue_actions,browse_actions,header_battery,sleep_eot,media_restart,jack_resume,np_spoken_meta,hw_tone,artist_chrono,browse_backstack,up_next,smart_scrobble,iem_audio,playlist_actions,bt_accessory,i18n"
 )
 
 SECTOR = 0x200
@@ -117,6 +117,9 @@ CANONICAL_RESOURCE_STAGE_ORDER = (
     "browse_backstack",
     "up_next",
     "iem_audio",
+    "playlist_actions",
+    "bt_accessory",
+    "display_opts",
     "i18n",
 )
 FEATURE_DEPENDENCIES: dict[str, tuple[str, ...]] = {
@@ -144,6 +147,8 @@ FEATURE_DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "up_next": ("np_actions", "play_next"),
     "smart_scrobble": (),
     "iem_audio": (),
+    "playlist_actions": ("queue_actions",),
+    "bt_accessory": (),
 }
 
 STARTUP_PATCHES = (
@@ -884,9 +889,13 @@ def mutate_menu_scroll_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_hold_menu_resources(composer: PixoResourceComposer) -> dict:
-    """Patch TCmd 0x2380 atom 1972 (0x07B4) to withAnimationsDisabled(1720)(goHome(1707)); return true."""
+    """Patch TCmd 0x2380 atom 1972 (0x07B4) to toggle backlight on Main Menu (1734), else goHome."""
     old_code = bytes.fromhex("3b08b83500cb395400003a0001024305")
-    new_code = bytes.fromhex("3b06b8393b06ab3a0001024305000000")
+    new_code = bytes.fromhex(
+        "3b08a935007f393b06c63a0001070013"
+        "3b08b83500cb395400003a0001024305"
+        "3b06b8393b06ab3a000102430500"
+    )
     blob = composer.get("TCmd", 0x2380)
     max_atom, head, _, _, explicit_ids, footer, funcs = tcmd_parse(blob)
     patched = False
@@ -4058,6 +4067,361 @@ def mutate_iem_audio_resources(composer: PixoResourceComposer) -> dict:
     return info
 
 
+def mutate_playlist_actions_resources(composer: PixoResourceComposer) -> dict:
+    """Compose Music->Playlists Hold-Center Options action sheet (0x619B..0x619C) & Atom 1909."""
+    for k in range(0x619B, 0x61A0):
+        for tag in composer.headers:
+            if composer.has_key(tag, k):
+                raise ValueError(f"playlist_actions key {tag} 0x{k:04X} already allocated")
+        for code in composer.locales:
+            if composer.has_locale_str(code, k):
+                raise ValueError(f"playlist_actions locale {code!r} Str 0x{k:04X} already allocated")
+    if "play_next_atoms" not in composer.meta:
+        raise ValueError("playlist_actions requires play_next resource state (play_next_atoms)")
+    pn_screen = composer.meta["play_next_atoms"][0]
+
+    # 1. Menu 0x619B (2 rows: Play Next, Play Last — omitting Add to On-The-Go for active OTG row)
+    m6192_rows = pixo_records(composer.get("Menu", 0x6192))
+    if len(m6192_rows) != 3:
+        raise ValueError(f"Expected 3-row Menu 0x6192 for playlist_actions, found {len(m6192_rows)}")
+    composer.put("Menu", 0x619B, struct.pack("<I", 2) + m6192_rows[0] + m6192_rows[1], require_new=True)
+
+    # 2. Root View 0x250D + Views 0x619C (clone of 0x261A) & 0x619B (clone of 0x278D)
+    root_rows = _append_root_view_row(composer, 0x2790, 0x619C)
+    v261a = bytearray(composer.get("View", 0x261A))
+    if (
+        len(v261a) != 96
+        or word(v261a, 0) != 1
+        or word(v261a, 8) != 0x1800
+        or struct.unpack_from("<3I", v261a, 32) != (0, 0x80000002, 1)
+    ):
+        raise ValueError("Unexpected stock View 0x261A layout for playlist_actions")
+    struct.pack_into("<II", v261a, 16, 0x619B, 0xFFFFFFFF)
+    composer.put("View", 0x619C, bytes(v261a), require_new=True)
+
+    v278d = composer.get("View", 0x278D)
+    v278d_recs = pixo_records(v278d)
+    if (
+        len(v278d) != 84
+        or len(v278d_recs) != 1
+        or len(v278d_recs[0]) != 80
+        or word(v278d_recs[0], 4) != 0x1780
+        or word(v278d_recs[0], 12) != 0xFF1E
+    ):
+        raise ValueError("Unexpected stock View 0x278D layout for playlist_actions")
+    composer.put("View", 0x619B, v278d, require_new=True)
+
+    # 3. TCmd 0x2380: allocate pa_otg_pl_screen and rewrite Atom 1909 (0x0775)
+    tcmd_blob = composer.get("TCmd", 0x2380)
+    max_atom, head, _, _, explicit_ids, footer, orig_funcs = tcmd_parse(tcmd_blob)
+    pa_otg_pl_screen = max(max_atom, 2287)
+    composer.meta["playlist_actions_atoms"] = (pa_otg_pl_screen,)
+
+    finish = b"\x43\x05"
+    title = lambda key: tcmd_call(1751, tcmd_int(0x80), tcmd_int(key))
+    sel_ee = lambda arg, keep=False: tcmd_method(0xEE, arg, owner=0x8B9, keep=keep)
+    read_selected_row = (
+        tcmd_method(0xA8, owner=0x8AA, keep=True) + tcmd_op(0x57, 0) + b"\x51"
+    )
+    cond_ge0 = tcmd_op(0x56, 0) + b"\x3e\x17"
+    encoded_pl = tcmd_int(0x4000) + tcmd_int(12) + b"\x18\x22" + tcmd_op(0x56, 0) + b"\x1c"
+    stage_call = sel_ee(encoded_pl, keep=True) + tcmd_op(0x57, 1) + b"\x51"
+    push_pn = tcmd_method(0x74, tcmd_sym(pn_screen), owner=0x8A9)
+    push_otg = tcmd_method(0x74, tcmd_sym(pa_otg_pl_screen), owner=0x8A9)
+    then_otg = push_otg + tcmd_op(0x06, 3 + len(push_pn))
+    choose_screen = (
+        tcmd_op(0x56, 1)
+        + tcmd_int(2)
+        + b"\x12"
+        + tcmd_op(0x07, 3 + len(then_otg))
+        + then_otg
+        + push_pn
+    )
+    open_seq = title(0x6190) + choose_screen + tcmd_call(1802)
+    stage_and_open = stage_call + tcmd_op(0x56, 1) + tcmd_op(0x07, 3 + len(open_seq)) + open_seq
+    bind_release_noop = tcmd_method(0x68, tcmd_int(3), tcmd_int(0x6F), tcmd_sym(1740), owner=0x8A9)
+    new_1909 = (
+        read_selected_row
+        + cond_ge0
+        + tcmd_op(0x07, 3 + len(stage_and_open))
+        + stage_and_open
+        + bind_release_noop
+        + finish
+    )
+
+    updated_funcs: list[tuple[int, int, int, int, bytes]] = []
+    rewrote_1909 = False
+    for atom, argc, local, stack, code in orig_funcs:
+        if atom == 1909:
+            if (argc, local, stack, len(code)) != (1, 2, 5, 116) or code[114:] != finish:
+                raise ValueError(
+                    f"Unexpected stock Playlist-list TCmd atom 1909 header/size: {(argc, local, stack, len(code))}"
+                )
+            updated_funcs.append((atom, 1, 2, 6, new_1909))
+            rewrote_1909 = True
+        else:
+            updated_funcs.append((atom, argc, local, stack, code))
+    if not rewrote_1909:
+        raise ValueError("Missing stock Playlist-list TCmd atom 1909")
+
+    added = [
+        (pa_otg_pl_screen, 1, 0, 6, _np_screen_bytecode(0x619C, call_atom=False)),
+    ]
+    new_explicit = explicit_ids + (pa_otg_pl_screen,)
+    composer.put(
+        "TCmd",
+        0x2380,
+        tcmd_serialize(
+            tcmd_blob,
+            pa_otg_pl_screen + 1,
+            head,
+            new_explicit,
+            footer,
+            updated_funcs + added,
+        ),
+    )
+
+    info = {
+        "feature": "playlist_actions",
+        "root_view_rows": root_rows,
+        "views": ["0x619B", "0x619C"],
+        "menus": ["0x619B"],
+        "tcmd_rewrites": [1909],
+        "tcmd_atoms": [pa_otg_pl_screen],
+    }
+    composer.change_log.append(info)
+    return info
+
+
+def mutate_bt_accessory_resources(composer: PixoResourceComposer) -> dict:
+    """Insert BT Adapter submenu (0x61B9..0x61BD) into Settings Menu 0x278D after Jack Mode / Sound Check."""
+    for k in range(0x61B9, 0x61C0):
+        for tag in composer.headers:
+            if composer.has_key(tag, k):
+                raise ValueError(f"bt_accessory key {tag} 0x{k:04X} already allocated")
+        for code in composer.locales:
+            if composer.has_locale_str(code, k):
+                raise ValueError(f"bt_accessory locale {code!r} Str 0x{k:04X} already allocated")
+
+    # 1. Root View 0x250D + View 0x61BA (screen container from View 0x261A) + View 0x61B9 (list from View 0x278D)
+    root_rows = _append_root_view_row(composer, 0x2790, 0x61BA)
+    v261a = bytearray(composer.get("View", 0x261A))
+    if (
+        len(v261a) != 96
+        or word(v261a, 0) != 1
+        or word(v261a, 8) != 0x1800
+        or struct.unpack_from("<3I", v261a, 32) != (0, 0x80000002, 1)
+    ):
+        raise ValueError("Unexpected stock View 0x261A layout for bt_accessory")
+    struct.pack_into("<II", v261a, 16, 0x61B9, 0xFFFFFFFF)
+    composer.put("View", 0x61BA, bytes(v261a), require_new=True)
+
+    v278d = composer.get("View", 0x278D)
+    v278d_recs = pixo_records(v278d)
+    if (
+        len(v278d) != 84
+        or len(v278d_recs) != 1
+        or word(v278d_recs[0], 4) != 0x1780
+        or word(v278d_recs[0], 12) != 0xFF1E
+    ):
+        raise ValueError("Unexpected stock View 0x278D layout for bt_accessory")
+    composer.put("View", 0x61B9, v278d, require_new=True)
+
+    # 2. TCmd 0x2380: dynamically allocate bt_open / bt_screen after max_atom (>= 2287)
+    tcmd_blob = composer.get("TCmd", 0x2380)
+    max_atom, head, _, _, explicit_ids, footer, orig_funcs = tcmd_parse(tcmd_blob)
+    bt_base = max(max_atom, 2287)
+    bt_open, bt_screen = bt_base, bt_base + 1
+    composer.meta["bt_accessory_atoms"] = (bt_open, bt_screen)
+
+    opening = (
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(0x61B9))
+        + tcmd_method(0x74, tcmd_sym(bt_screen), owner=0x8A9)
+        + tcmd_call(1802)
+        + b"\x43\x05"
+    )
+    screen = (
+        tcmd_call(1744)
+        + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
+        + tcmd_call(1718, tcmd_int(0x61BA))
+        + b"\x43\x05"
+    )
+    added = [
+        (bt_open, 1, 0, 4, opening),
+        (bt_screen, 1, 0, 4, screen),
+    ]
+    composer.put(
+        "TCmd",
+        0x2380,
+        tcmd_serialize(
+            tcmd_blob,
+            bt_screen + 1,
+            head,
+            explicit_ids + (bt_open, bt_screen),
+            footer,
+            list(orig_funcs) + added,
+        ),
+    )
+
+    # 3. Insert BT Adapter chevron row in Settings Menu 0x278D after Jack Mode (0x61D4) or Sound Check (0x283E/0xFF9F)
+    rows = pixo_records(composer.get("Menu", 0x278D))
+    jm_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 24) == 0x61D4]
+    sc_idxs = [
+        i
+        for i, r in enumerate(rows)
+        if len(r) == 40 and word(r, 24) == 0x283E and word(r, 32) == 0x0000FF9F
+    ]
+    repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
+    if len(jm_idxs) == 1:
+        insert_at = jm_idxs[0] + 1
+    elif len(jm_idxs) == 0 and len(sc_idxs) == 1:
+        insert_at = sc_idxs[0] + 1
+    else:
+        raise ValueError(
+            f"Unexpected Settings Menu 0x278D layout for bt_accessory (jack_mode={jm_idxs}, sound_check={sc_idxs})"
+        )
+    if len(repeat_matches) != 1:
+        raise ValueError(f"Unexpected Settings Menu 0x278D Repeat count ({len(repeat_matches)})")
+    template = repeat_matches[0]
+    if (word(template, 4), word(template, 8), word(template, 12), word(template, 28)) != (
+        0x26,
+        0x1B42,
+        2007 * 4 + 2,
+        0x2780,
+    ):
+        raise ValueError("Unexpected Settings Menu 0x278D Repeat template row")
+
+    chev = bytearray(template)
+    for off, val in ((12, bt_open * 4 + 2), (16, 0), (20, 0x61B9), (24, 0x61B9), (32, 0x61B9)):
+        struct.pack_into("<I", chev, off, val)
+    new_278d = rows[:insert_at] + [bytes(chev)] + rows[insert_at:]
+    composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
+
+    # Build 2-row Menu 0x61B9 (Pin 18 (3.3V) & Wheel Vol)
+    sub_rows = []
+    for key in (0x61BA, 0x61BB):
+        row = bytearray(template)
+        for off, val in ((16, 0), (20, key), (24, key), (32, key)):
+            struct.pack_into("<I", row, off, val)
+        sub_rows.append(bytes(row))
+    composer.put("Menu", 0x61B9, struct.pack("<I", len(sub_rows)) + b"".join(sub_rows), require_new=True)
+
+    # 4. MAIN Str resources 0x61B9..0x61BD (0x61BE..0x61BF unallocated)
+    entries = (
+        (0x61B9, b"BT Adapter\x00"),
+        (0x61BA, b"Pin 18 (3.3V)\x00"),
+        (0x61BB, b"Wheel Vol\x00"),
+        (0x61BC, b"3.3V\x00"),
+        (0x61BD, b"Vol\x00"),
+    )
+    for key, blob in entries:
+        composer.put("Str ", key, blob, require_new=True)
+
+    info = {
+        "feature": "bt_accessory",
+        "root_view_rows": root_rows,
+        "views": ["0x61B9", "0x61BA"],
+        "menus": ["0x278D", "0x61B9"],
+        "menu_278d_row_index": insert_at,
+        "menu_278d_rows": len(new_278d),
+        "menu_61b9_rows": len(sub_rows),
+        "tcmd_atoms": [bt_open, bt_screen],
+        "str_ids": [f"0x{key:04X}" for key, _ in entries],
+    }
+    composer.change_log.append(info)
+    return info
+
+
+def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
+    """Insert inline cycle rows for Now Playing (0x61BE) & Menu Scroll (0x61BF) into Settings Menu 0x278D."""
+    enabled = set(composer.meta.get("enabled_features", ()))
+    with_av = "album_view" in enabled
+    with_ms = "menu_scroll" in enabled
+    if not with_av and not with_ms:
+        return {}
+
+    active_keys: list[int] = []
+    if with_av:
+        active_keys.extend((0x61BE, 0x618C, 0x618D))
+    if with_ms:
+        active_keys.extend((0x61BF, 0x61C1, 0x61C2, 0x618E, 0x618F))
+
+    for k in active_keys:
+        for tag in ("View", "Menu", "Str "):
+            if composer.has_key(tag, k):
+                raise ValueError(f"display_opts key {tag} 0x{k:04X} already allocated")
+        for code in composer.locales:
+            if composer.has_locale_str(code, k):
+                raise ValueError(f"display_opts locale {code!r} Str 0x{k:04X} already allocated")
+
+    rows = pixo_records(composer.get("Menu", 0x278D))
+    al_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 24) == 0x6150]
+    bl_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 24) == 0x27A3]
+    repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
+    if len(al_idxs) == 1:
+        insert_at = al_idxs[0] + 1
+    elif len(al_idxs) == 0 and len(bl_idxs) == 1:
+        insert_at = bl_idxs[0] + 1
+    else:
+        raise ValueError(
+            f"Unexpected Settings Menu 0x278D layout for display_opts (alarm={al_idxs}, backlight={bl_idxs})"
+        )
+    if len(repeat_matches) != 1:
+        raise ValueError(f"Unexpected Settings Menu 0x278D Repeat count ({len(repeat_matches)})")
+    template = repeat_matches[0]
+    if (word(template, 4), word(template, 8), word(template, 12), word(template, 28)) != (
+        0x26,
+        0x1B42,
+        2007 * 4 + 2,
+        0x2780,
+    ):
+        raise ValueError("Unexpected Settings Menu 0x278D Repeat template row")
+
+    added_rows: list[bytes] = []
+    prop_ids: list[int] = []
+    if with_av:
+        prop_ids.append(0x61BE)
+    if with_ms:
+        prop_ids.append(0x61BF)
+    for key in prop_ids:
+        row = bytearray(template)
+        for off, val in ((16, 0), (20, key), (24, key), (32, key)):
+            struct.pack_into("<I", row, off, val)
+        added_rows.append(bytes(row))
+
+    new_278d = rows[:insert_at] + added_rows + rows[insert_at:]
+    composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
+
+    entries: list[tuple[int, bytes]] = []
+    if with_av:
+        entries.extend((
+            (0x61BE, b"Now Playing\x00"),
+            (0x618C, b"3 Lines\x00"),
+            (0x618D, b"2 Lines\x00"),
+        ))
+    if with_ms:
+        entries.extend((
+            (0x61BF, b"Menu Scroll\x00"),
+            (0x61C1, b"Normal\x00"),
+            (0x61C2, b"Slow\x00"),
+            (0x618E, b"Fast\x00"),
+            (0x618F, b"Faster\x00"),
+        ))
+    for key, blob in entries:
+        composer.put("Str ", key, blob, require_new=True)
+
+    info = {
+        "feature": "display_opts",
+        "menu": "0x278D",
+        "insert_at": insert_at,
+        "menu_278d_rows": len(new_278d),
+        "prop_ids": [f"0x{k:04X}" for k in prop_ids],
+        "str_ids": [f"0x{k:04X}" for k, _ in entries],
+    }
+    composer.change_log.append(info)
+    return info
+
+
 def mutate_i18n_resources(composer: PixoResourceComposer) -> dict:
     """Externalize runtime Str IDs to MAIN and emit active-feature localized Str tables."""
     table_path = PATCHES_DIR / "i18n" / "translations.json"
@@ -4271,13 +4635,9 @@ def build_gapless_feature(with_letters: bool = False, with_sleep_eot: bool = Fal
 
 
 def build_menu_scroll_feature() -> FeatureSpec:
-    """Return the modular FeatureSpec for 1.4.1 highlighted-name menu scroll + 840ms dwell."""
-    mdir = PATCHES_DIR / "menu_scroll"
+    """Return the modular FeatureSpec for 1.4.1 highlighted-name menu scroll resources."""
     return FeatureSpec(
         name="menu_scroll",
-        asm_sources=(mdir / "menu_scroll_pause.S",),
-        keep_symbols=("menu_scroll_pause",),
-        branch_hooks=(BranchHook(0x0CB938, 0xEBFD2553, "menu_scroll_pause", "bl"),),
         resource_mutator=mutate_menu_scroll_resources,
     )
 
@@ -4335,22 +4695,27 @@ def build_hold_menu_feature() -> FeatureSpec:
     )
 
 
-def build_volume_limit_feature(with_iem_audio: bool = False) -> FeatureSpec:
+def build_volume_limit_feature(
+    with_iem_audio: bool = False, with_bt_accessory: bool = False
+) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 persistent Volume Limit + WM8711LG post-trim ceiling."""
     vdir = PATCHES_DIR / "volume_limit"
     c_sources = [vdir / "volume.c"]
     asm_sources: list[Path] = []
+    defines = ("VOL_LIMIT_WITH_BT_ACC",) if with_bt_accessory else ()
     keep_syms = ["volume_load", "volume_control", "g_vol_limit_cap"]
     branch_hooks = [BranchHook(0x088D68, 0xEB0098DB, "volume_load", "bl")]
     if not with_iem_audio:
         c_sources.append(vdir / "volume_output.c")
         asm_sources.append(vdir / "volume_hooks.S")
         keep_syms.extend(["volume_wm8711_vol_hook", "volume_wm8711_vol"])
-        branch_hooks.append(BranchHook(0x146440, 0xE92D407C, "volume_wm8711_vol_hook", "b"))
+        if not with_bt_accessory:
+            branch_hooks.append(BranchHook(0x146440, 0xE92D407C, "volume_wm8711_vol_hook", "b"))
     return FeatureSpec(
         name="volume_limit",
         c_sources=tuple(c_sources),
         asm_sources=tuple(asm_sources),
+        defines=defines,
         keep_symbols=tuple(keep_syms),
         branch_hooks=tuple(branch_hooks),
         ptr_edits=(PtrEdit(0x1C7DC8, 0x0001BACC, "volume_control"),),
@@ -4893,6 +5258,7 @@ def build_play_next_feature(
     with_artist_chrono: bool = False,
     with_browse_backstack: bool = False,
     with_up_next: bool = False,
+    with_playlist_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 track-list Hold-Center Play Next."""
     defines: list[str] = []
@@ -4912,6 +5278,10 @@ def build_play_next_feature(
     if with_up_next:
         defines.append("PLAY_NEXT_WITH_UP_NEXT")
         keep_syms.append("play_next_detach_otg_queue")
+    if with_playlist_actions:
+        defines.append("PLAY_NEXT_WITH_PLAYLIST_ACTIONS")
+        if "play_next_detach_otg_queue" not in keep_syms:
+            keep_syms.append("play_next_detach_otg_queue")
     return FeatureSpec(
         name="play_next",
         c_sources=(PATCHES_DIR / "play_next" / "play_next.c",),
@@ -4927,6 +5297,14 @@ def build_queue_actions_feature() -> FeatureSpec:
     return FeatureSpec(
         name="queue_actions",
         resource_mutator=mutate_queue_actions_resources,
+    )
+
+
+def build_playlist_actions_feature() -> FeatureSpec:
+    """Return the modular FeatureSpec for 1.4.1 Music->Playlists Hold-Center action sheet."""
+    return FeatureSpec(
+        name="playlist_actions",
+        resource_mutator=mutate_playlist_actions_resources,
     )
 
 
@@ -4947,6 +5325,8 @@ def build_header_battery_feature(
     with_hw_tone: bool = False,
     with_artist_chrono: bool = False,
     with_iem_audio: bool = False,
+    with_bt_accessory: bool = False,
+    with_display_opts: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 live header-bar battery percentage."""
     hdir = PATCHES_DIR / "header_battery"
@@ -4966,7 +5346,14 @@ def build_header_battery_feature(
         BranchHook(0x099DB8, 0xEA00FBB2, "header_battery_notify_tail_hook", "b"),
         BranchHook(0x071710, 0xE3A07000, "header_battery_media_get_hook", "b"),
     ]
-    if not with_jack_resume and not with_hw_tone and not with_artist_chrono and not with_iem_audio:
+    if (
+        not with_jack_resume
+        and not with_hw_tone
+        and not with_artist_chrono
+        and not with_iem_audio
+        and not with_bt_accessory
+        and not with_display_opts
+    ):
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "header_battery_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "header_battery_settings_set_hook", "b"),
@@ -5008,16 +5395,19 @@ def build_header_battery_feature(
     )
 
 
-def build_sleep_eot_feature(with_gapless: bool = False) -> FeatureSpec:
+def build_sleep_eot_feature(
+    with_gapless: bool = False, with_bt_accessory: bool = False
+) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 End-of-Track Sleep Timer."""
     sdir = PATCHES_DIR / "sleep_eot"
     branch_hooks = [
         BranchHook(0x0705AC, 0xE1510000, "sleep_eot_settings_get_hook", "b"),
         BranchHook(0x0C5A40, 0xE1D500B0, "sleep_eot_settings_set_hook", "b"),
-        BranchHook(0x0CA444, 0xE92D4010, "sleep_eot_do_sleep_hook", "b"),
         BranchHook(0x08549C, 0xEB00735F, "sleep_eot_early_advance_hook", "bl"),
         BranchHook(0x0854DC, 0xEB00734F, "sleep_eot_eof_advance_hook", "bl"),
     ]
+    if not with_bt_accessory:
+        branch_hooks.insert(2, BranchHook(0x0CA444, 0xE92D4010, "sleep_eot_do_sleep_hook", "b"))
     keep_syms = [
         "sleep_eot_settings_get_hook",
         "sleep_eot_settings_set_hook",
@@ -5061,6 +5451,8 @@ def build_jack_resume_feature(
     with_hw_tone: bool = False,
     with_artist_chrono: bool = False,
     with_iem_audio: bool = False,
+    with_bt_accessory: bool = False,
+    with_display_opts: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 3-state Headphone Jack Mode & auto-resume."""
     jdir = PATCHES_DIR / "jack_resume"
@@ -5078,8 +5470,17 @@ def build_jack_resume_feature(
         BranchHook(0x0A2E00, 0xE92D40F8, "jack_resume_toggle_pause_hook", "b"),
         BranchHook(0x0A2EC0, 0xE92D4FF0, "jack_resume_play_item_hook", "b"),
         BranchHook(0x0A410C, 0xE92D4038, "jack_resume_stop_hook", "b"),
+        BranchHook(0x14FD94, 0xEBFEDAB1, "jack_resume_monitor_hook", "b"),
+        BranchHook(0x14FDE0, 0xEBFD279F, "jack_resume_post_hook", "bl"),
+        BranchHook(0x07D0D4, 0xEBFF0672, "jack_resume_reconcile_hook", "bl"),
     ]
-    if not with_hw_tone and not with_artist_chrono and not with_iem_audio:
+    if (
+        not with_hw_tone
+        and not with_artist_chrono
+        and not with_iem_audio
+        and not with_bt_accessory
+        and not with_display_opts
+    ):
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "jack_resume_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "jack_resume_settings_set_hook", "b"),
@@ -5094,9 +5495,15 @@ def build_jack_resume_feature(
             "jack_resume_toggle_pause_hook",
             "jack_resume_play_item_hook",
             "jack_resume_stop_hook",
+            "jack_resume_monitor_hook",
+            "jack_resume_post_hook",
+            "jack_resume_reconcile_hook",
             "jack_resume_settings_get_hook",
             "jack_resume_settings_set_hook",
+            "jack_resume_debounce",
+            "jack_resume_post_sensor",
             "jack_resume_on_jack",
+            "jack_resume_reconcile",
             "jack_resume_set",
             "g_jack_paused",
         ),
@@ -5146,12 +5553,16 @@ def build_hw_tone_feature(
     with_alarm_light: bool = False,
     with_artist_chrono: bool = False,
     with_iem_audio: bool = False,
+    with_bt_accessory: bool = False,
+    with_display_opts: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for PP5022 COP Shelving Biquad EQ & zero-clipping Tone Control."""
     hdir = PATCHES_DIR / "hw_tone"
     defines: list[str] = []
     if with_iem_audio:
         defines.append("HW_TONE_WITH_IEM_AUDIO")
+    if with_bt_accessory:
+        defines.append("HW_TONE_WITH_BT_ACC")
     if with_jack_resume:
         defines.append("HW_TONE_NEXT_JACK_RESUME")
     elif with_header_battery:
@@ -5167,12 +5578,12 @@ def build_hw_tone_feature(
         BranchHook(0x14E8B8, 0xE92D4070, "hw_tone_output_stop_hook", "b"),
         BranchHook(0x13B504, 0xE59F1010, "hw_tone_reset_outptrs_hook", "b"),
     ]
-    if not with_iem_audio:
+    if not with_iem_audio and not with_bt_accessory and not with_display_opts:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "hw_tone_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "hw_tone_prefs_reset_hook", "b"),
         ])
-    if not with_artist_chrono and not with_iem_audio:
+    if not with_artist_chrono and not with_iem_audio and not with_bt_accessory and not with_display_opts:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "hw_tone_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "hw_tone_settings_set_hook", "b"),
@@ -5226,6 +5637,8 @@ def build_artist_chrono_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
     with_iem_audio: bool = False,
+    with_bt_accessory: bool = False,
+    with_display_opts: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 chronological Artist albums & All-songs ordering."""
     adir = PATCHES_DIR / "artist_chrono"
@@ -5255,7 +5668,7 @@ def build_artist_chrono_feature(
         BranchHook(0x047980, 0xE92D4FFF, "artist_chrono_copy_matching_hook", "b"),
         BranchHook(0x0463F8, 0xE92D4FF8, "artist_chrono_copy_nth_hook", "b"),
     ]
-    if not with_iem_audio:
+    if not with_iem_audio and not with_bt_accessory and not with_display_opts:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "artist_chrono_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "artist_chrono_settings_set_hook", "b"),
@@ -5388,12 +5801,16 @@ def build_iem_audio_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
     with_volume_limit: bool = False,
+    with_bt_accessory: bool = False,
+    with_display_opts: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 WM8711LG + PP5022 COP Audio Output engine."""
     idir = PATCHES_DIR / "iem_audio"
     defines: list[str] = []
     if with_volume_limit:
         defines.append("IEM_WITH_VOLUME_LIMIT")
+    if with_bt_accessory:
+        defines.append("IEM_WITH_BT_ACC")
     if with_hw_tone:
         defines.append("IEM_WITH_HW_TONE")
         defines.append("IEM_NEXT_HW_TONE_PREFS")
@@ -5431,19 +5848,24 @@ def build_iem_audio_feature(
         "g_iem_str_buf",
     ]
     branch_hooks = [
-        BranchHook(0x146440, 0xE92D407C, "iem_audio_wm8711_vol_hook", "b"),
         BranchHook(0x14FD78, 0xE5850004, "iem_audio_hp_init_hook", "bl"),
         BranchHook(0x14FDC0, 0xE5854004, "iem_audio_hp_change_hook", "bl"),
-        BranchHook(0x0AF228, 0xE8BD8070, "iem_audio_prefs_load_hook", "b"),
-        BranchHook(0x088CCC, 0xE8BD8038, "iem_audio_prefs_reset_hook", "b"),
-        BranchHook(0x070A30, 0xE3A00000, "iem_audio_settings_get_hook", "b"),
-        BranchHook(0x0C5EA8, 0xE3A08000, "iem_audio_settings_set_hook", "b"),
     ]
-    if with_hw_tone:
+    if not with_bt_accessory:
+        branch_hooks.insert(0, BranchHook(0x146440, 0xE92D407C, "iem_audio_wm8711_vol_hook", "b"))
+    if not with_bt_accessory and not with_display_opts:
+        branch_hooks.extend([
+            BranchHook(0x0AF228, 0xE8BD8070, "iem_audio_prefs_load_hook", "b"),
+            BranchHook(0x088CCC, 0xE8BD8038, "iem_audio_prefs_reset_hook", "b"),
+            BranchHook(0x070A30, 0xE3A00000, "iem_audio_settings_get_hook", "b"),
+            BranchHook(0x0C5EA8, 0xE3A08000, "iem_audio_settings_set_hook", "b"),
+        ])
+    if with_hw_tone or with_bt_accessory:
         keep_syms.append("k_iem_hdb_q15")
-    else:
+    if not with_hw_tone:
         keep_syms.insert(1, "iem_audio_pcm_hook")
-        branch_hooks.insert(1, BranchHook(0x151424, 0xEBFB3E19, "iem_audio_pcm_hook", "bl"))
+        pcm_idx = 0 if with_bt_accessory else 1
+        branch_hooks.insert(pcm_idx, BranchHook(0x151424, 0xEBFB3E19, "iem_audio_pcm_hook", "bl"))
     return FeatureSpec(
         name="iem_audio",
         c_sources=(idir / "iem_audio.c",),
@@ -5452,6 +5874,183 @@ def build_iem_audio_feature(
         keep_symbols=tuple(keep_syms),
         branch_hooks=tuple(branch_hooks),
         resource_mutator=mutate_iem_audio_resources,
+    )
+
+
+def build_bt_accessory_feature(
+    with_iem_audio: bool = False,
+    with_artist_chrono: bool = False,
+    with_hw_tone: bool = False,
+    with_jack_resume: bool = False,
+    with_header_battery: bool = False,
+    with_skip_guard: bool = False,
+    with_media_actions: bool = False,
+    with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
+    with_sleep_eot: bool = False,
+    with_display_opts: bool = False,
+) -> FeatureSpec:
+    """Return the modular FeatureSpec for 1.4.1 30-pin Bluetooth adapter power & digital Line-Out volume."""
+    bdir = PATCHES_DIR / "bt_accessory"
+    defines: list[str] = []
+    if with_iem_audio:
+        defines.append("BT_ACC_WITH_IEM_AUDIO")
+    if with_hw_tone:
+        defines.append("BT_ACC_WITH_HW_TONE")
+    if with_volume_limit:
+        defines.append("BT_ACC_WITH_VOLUME_LIMIT")
+    if with_sleep_eot:
+        defines.append("BT_ACC_WITH_SLEEP_EOT")
+    for cname, enabled in (
+        ("IEM_AUDIO", with_iem_audio),
+        ("ARTIST_CHRONO", with_artist_chrono),
+        ("HW_TONE", with_hw_tone),
+        ("JACK_RESUME", with_jack_resume),
+        ("HEADER_BATTERY", with_header_battery),
+        ("SKIP_GUARD", with_skip_guard),
+        ("MEDIA_ACTIONS", with_media_actions),
+        ("ALARM_LIGHT", with_alarm_light),
+    ):
+        if enabled:
+            defines.append(f"BT_ACC_NEXT_{cname}")
+            break
+    keep_syms = [
+        "bt_acc_power_hook",
+        "bt_acc_do_sleep_hook",
+        "bt_acc_deep_sleep_hook",
+        "bt_acc_wake_hook",
+        "bt_acc_wm8711_vol_hook",
+        "bt_acc_prefs_load_hook",
+        "bt_acc_prefs_reset_hook",
+        "bt_acc_settings_get_hook",
+        "bt_acc_settings_set_hook",
+        "bt_acc_current_raw_vol",
+        "bt_acc_on_vol_change",
+        "bt_acc_refresh_lo",
+        "bt_acc_sync_prefs",
+        "bt_acc_reset_prefs",
+        "bt_acc_on_sleep",
+        "bt_acc_on_wake",
+        "bt_acc_get",
+        "bt_acc_set",
+        "bt_acc_process_pcm",
+        "g_bt_flags",
+        "g_bt_lo_cfg",
+    ]
+    branch_hooks = [
+        BranchHook(0x1054D8, 0xE92D4038, "bt_acc_power_hook", "b"),
+        BranchHook(0x0CA444, 0xE92D4010, "bt_acc_do_sleep_hook", "b"),
+        BranchHook(0x0CA2B4, 0xE92D4030, "bt_acc_deep_sleep_hook", "b"),
+        BranchHook(0x0CC330, 0xEBFF3685, "bt_acc_wake_hook", "bl"),
+        BranchHook(0x146440, 0xE92D407C, "bt_acc_wm8711_vol_hook", "b"),
+    ]
+    if not with_display_opts:
+        branch_hooks.extend([
+            BranchHook(0x0AF228, 0xE8BD8070, "bt_acc_prefs_load_hook", "b"),
+            BranchHook(0x088CCC, 0xE8BD8038, "bt_acc_prefs_reset_hook", "b"),
+            BranchHook(0x070A30, 0xE3A00000, "bt_acc_settings_get_hook", "b"),
+            BranchHook(0x0C5EA8, 0xE3A08000, "bt_acc_settings_set_hook", "b"),
+        ])
+    if not with_hw_tone and not with_iem_audio:
+        keep_syms.append("bt_acc_pcm_hook")
+        branch_hooks.append(BranchHook(0x151424, 0xEBFB3E19, "bt_acc_pcm_hook", "bl"))
+    if not with_iem_audio:
+        keep_syms.extend(["bt_acc_hp_init_hook", "bt_acc_hp_change_hook", "bt_acc_on_hp_change", "g_bt_hp_plugged"])
+        branch_hooks.extend([
+            BranchHook(0x14FD78, 0xE5850004, "bt_acc_hp_init_hook", "bl"),
+            BranchHook(0x14FDC0, 0xE5854004, "bt_acc_hp_change_hook", "bl"),
+        ])
+    return FeatureSpec(
+        name="bt_accessory",
+        c_sources=(bdir / "bt_accessory.c",),
+        asm_sources=(bdir / "bt_accessory_hooks.S",),
+        defines=tuple(defines),
+        keep_symbols=tuple(keep_syms),
+        branch_hooks=tuple(branch_hooks),
+        resource_mutator=mutate_bt_accessory_resources,
+    )
+
+
+def build_display_opts_feature(
+    with_album_view: bool = False,
+    with_menu_scroll: bool = False,
+    with_bt_accessory: bool = False,
+    with_iem_audio: bool = False,
+    with_artist_chrono: bool = False,
+    with_hw_tone: bool = False,
+    with_jack_resume: bool = False,
+    with_header_battery: bool = False,
+    with_skip_guard: bool = False,
+    with_media_actions: bool = False,
+    with_alarm_light: bool = False,
+) -> FeatureSpec:
+    """Return the internal FeatureSpec for Display Options (Now Playing 3/2-Line & 5-speed Menu Scroll)."""
+    ddir = PATCHES_DIR / "display_opts"
+    defines: list[str] = []
+    if with_album_view:
+        defines.append("DISPLAY_OPTS_WITH_ALBUM_VIEW")
+    if with_menu_scroll:
+        defines.append("DISPLAY_OPTS_WITH_MENU_SCROLL")
+    for cname, enabled in (
+        ("BT_ACC", with_bt_accessory),
+        ("IEM_AUDIO", with_iem_audio),
+        ("HW_TONE", with_hw_tone),
+    ):
+        if enabled:
+            defines.append(f"DISPLAY_OPTS_NEXT_PREFS_{cname}")
+            break
+    for cname, enabled in (
+        ("BT_ACC", with_bt_accessory),
+        ("IEM_AUDIO", with_iem_audio),
+        ("ARTIST_CHRONO", with_artist_chrono),
+        ("HW_TONE", with_hw_tone),
+        ("JACK_RESUME", with_jack_resume),
+        ("HEADER_BATTERY", with_header_battery),
+        ("SKIP_GUARD", with_skip_guard),
+        ("MEDIA_ACTIONS", with_media_actions),
+        ("ALARM_LIGHT", with_alarm_light),
+    ):
+        if enabled:
+            defines.append(f"DISPLAY_OPTS_NEXT_{cname}")
+            break
+
+    keep_syms = [
+        "display_opts_prefs_load_hook",
+        "display_opts_prefs_reset_hook",
+        "display_opts_settings_get_hook",
+        "display_opts_settings_set_hook",
+        "display_opts_sync_prefs",
+        "display_opts_reset_prefs",
+        "display_opts_get",
+        "display_opts_set",
+        "g_display_opts",
+    ]
+    branch_hooks = [
+        BranchHook(0x0AF228, 0xE8BD8070, "display_opts_prefs_load_hook", "b"),
+        BranchHook(0x088CCC, 0xE8BD8038, "display_opts_prefs_reset_hook", "b"),
+        BranchHook(0x070A30, 0xE3A00000, "display_opts_settings_get_hook", "b"),
+        BranchHook(0x0C5EA8, 0xE3A08000, "display_opts_settings_set_hook", "b"),
+    ]
+    if with_album_view:
+        keep_syms.extend(["np_layout_init_hook", "np_layout_reload_hook", "np_layout_apply", "display_opts_on_view_ready"])
+        branch_hooks.extend([
+            BranchHook(0x0492D8, 0xE5940018, "np_layout_init_hook", "b"),
+            BranchHook(0x0DC3D4, 0xE92D4010, "np_layout_reload_hook", "b"),
+        ])
+    if with_menu_scroll:
+        keep_syms.extend(["menu_scroll_draw_hook", "menu_scroll_sched_hook", "display_opts_sched_menu"])
+        branch_hooks.extend([
+            BranchHook(0x05948C, 0xE92D43F0, "menu_scroll_draw_hook", "b"),
+            BranchHook(0x0CB914, 0xE1A00005, "menu_scroll_sched_hook", "b"),
+        ])
+    return FeatureSpec(
+        name="display_opts",
+        c_sources=(ddir / "display_opts.c",),
+        asm_sources=(ddir / "display_opts_hooks.S",),
+        defines=tuple(defines),
+        keep_symbols=tuple(keep_syms),
+        branch_hooks=tuple(branch_hooks),
+        resource_mutator=mutate_display_opts_resources,
     )
 
 
@@ -5501,6 +6100,8 @@ FEATURE_REGISTRY = {
     "up_next": build_up_next_feature,
     "smart_scrobble": build_smart_scrobble_feature,
     "iem_audio": build_iem_audio_feature,
+    "playlist_actions": build_playlist_actions_feature,
+    "bt_accessory": build_bt_accessory_feature,
     "i18n": build_i18n_feature,
 }
 
@@ -5658,6 +6259,8 @@ def compile_and_link_features(
         + (20 if "up_next" in feat_names else 0)
         + (24 if "smart_scrobble" in feat_names else 0)
         + (28 if "iem_audio" in feat_names else 0)
+        + ((8 if "iem_audio" in feat_names else 12) if "bt_accessory" in feat_names else 0)
+        + (4 if ("album_view" in feat_names or "menu_scroll" in feat_names) else 0)
     )
     if bss_size != expected_bss:
         raise ValueError(f"Unexpected .bss size {bss_size}B (expected {expected_bss}B)")
@@ -6448,6 +7051,8 @@ def main() -> int:
         for dep in FEATURE_DEPENDENCIES.get(name, ()):
             if dep not in feature_set:
                 raise ValueError(f"Feature {name!r} requires dependency {dep!r}")
+    has_display_opts = ("album_view" in feature_set or "menu_scroll" in feature_set)
+
     def instantiate_feature(name: str) -> FeatureSpec:
         if name == "gapless":
             return build_gapless_feature(
@@ -6459,7 +7064,10 @@ def main() -> int:
         if name == "media_filter":
             return build_media_filter_feature(with_artists_comp=("artists_comp" in feature_set))
         if name == "volume_limit":
-            return build_volume_limit_feature(with_iem_audio=("iem_audio" in feature_set))
+            return build_volume_limit_feature(
+                with_iem_audio=("iem_audio" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+            )
         if name == "np_actions":
             return build_np_actions_feature(
                 with_otg=("otg_actions" in feature_set),
@@ -6475,12 +7083,14 @@ def main() -> int:
             return build_alarm_light_feature(
                 with_media_actions=("media_actions" in feature_set),
                 with_skip_guard=(
-                    "skip_guard" in feature_set
+                    has_display_opts
+                    or "skip_guard" in feature_set
                     or "header_battery" in feature_set
                     or "jack_resume" in feature_set
                     or "hw_tone" in feature_set
                     or "artist_chrono" in feature_set
                     or "iem_audio" in feature_set
+                    or "bt_accessory" in feature_set
                 ),
             )
         if name == "media_actions":
@@ -6488,12 +7098,14 @@ def main() -> int:
                 with_otg=("otg_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_skip_guard=(
-                    "skip_guard" in feature_set
+                    has_display_opts
+                    or "skip_guard" in feature_set
                     or "header_battery" in feature_set
                     or "jack_resume" in feature_set
                     or "hw_tone" in feature_set
                     or "artist_chrono" in feature_set
                     or "iem_audio" in feature_set
+                    or "bt_accessory" in feature_set
                 ),
             )
         if name == "skip_guard":
@@ -6501,11 +7113,13 @@ def main() -> int:
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_header_battery=(
-                    "header_battery" in feature_set
+                    has_display_opts
+                    or "header_battery" in feature_set
                     or "jack_resume" in feature_set
                     or "hw_tone" in feature_set
                     or "artist_chrono" in feature_set
                     or "iem_audio" in feature_set
+                    or "bt_accessory" in feature_set
                 ),
             )
         if name == "about_battery":
@@ -6522,6 +7136,8 @@ def main() -> int:
                 with_hw_tone=("hw_tone" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_display_opts=has_display_opts,
             )
         if name == "jack_resume":
             return build_jack_resume_feature(
@@ -6532,6 +7148,8 @@ def main() -> int:
                 with_hw_tone=("hw_tone" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_display_opts=has_display_opts,
             )
         if name == "hw_tone":
             return build_hw_tone_feature(
@@ -6542,6 +7160,8 @@ def main() -> int:
                 with_alarm_light=("alarm_light" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_display_opts=has_display_opts,
             )
         if name == "artist_chrono":
             return build_artist_chrono_feature(
@@ -6555,6 +7175,8 @@ def main() -> int:
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_display_opts=has_display_opts,
             )
         if name == "iem_audio":
             return build_iem_audio_feature(
@@ -6566,6 +7188,22 @@ def main() -> int:
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_volume_limit=("volume_limit" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_display_opts=has_display_opts,
+            )
+        if name == "bt_accessory":
+            return build_bt_accessory_feature(
+                with_iem_audio=("iem_audio" in feature_set),
+                with_artist_chrono=("artist_chrono" in feature_set),
+                with_hw_tone=("hw_tone" in feature_set),
+                with_jack_resume=("jack_resume" in feature_set),
+                with_header_battery=("header_battery" in feature_set),
+                with_skip_guard=("skip_guard" in feature_set),
+                with_media_actions=("media_actions" in feature_set),
+                with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
+                with_sleep_eot=("sleep_eot" in feature_set),
+                with_display_opts=has_display_opts,
             )
         if name == "letters_scroll":
             return build_letters_scroll_feature(
@@ -6592,14 +7230,34 @@ def main() -> int:
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_up_next=("up_next" in feature_set),
+                with_playlist_actions=("playlist_actions" in feature_set),
             )
         if name == "up_next":
             return build_up_next_feature(with_gapless=("gapless" in feature_set))
         if name == "sleep_eot":
-            return build_sleep_eot_feature(with_gapless=("gapless" in feature_set))
+            return build_sleep_eot_feature(
+                with_gapless=("gapless" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+            )
         return FEATURE_REGISTRY[name]()
 
     features = [instantiate_feature(name) for name in feature_names]
+    if has_display_opts:
+        features.append(
+            build_display_opts_feature(
+                with_album_view=("album_view" in feature_set),
+                with_menu_scroll=("menu_scroll" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_iem_audio=("iem_audio" in feature_set),
+                with_artist_chrono=("artist_chrono" in feature_set),
+                with_hw_tone=("hw_tone" in feature_set),
+                with_jack_resume=("jack_resume" in feature_set),
+                with_header_battery=("header_battery" in feature_set),
+                with_skip_guard=("skip_guard" in feature_set),
+                with_media_actions=("media_actions" in feature_set),
+                with_alarm_light=("alarm_light" in feature_set),
+            )
+        )
 
     base_ata, ipsw_meta = load_ata_image_bytes(args.input)
     parsed = parse_ata_container(base_ata)

@@ -10,6 +10,10 @@ typedef unsigned int u32;
 
 /* Uncached 0x1452xxxx mirror: 0 = uninitialized, else 0x80000000 | cap_256. */
 volatile u32 g_vol_limit_cap;
+#ifdef VOL_LIMIT_WITH_BT_ACC
+extern u32 bt_acc_current_raw_vol(void);
+extern void bt_acc_refresh_lo(u32 raw_vol);
+#endif
 
 typedef struct {
     u32 magic, generation, generation_inverse, cap, cap_inverse;
@@ -109,6 +113,9 @@ int volume_load(u8 *prefs) {
     if (cap > 256u)
         cap = 256u;
     g_vol_limit_cap = 0x80000000u | cap;
+#ifdef VOL_LIMIT_WITH_BT_ACC
+    bt_acc_refresh_lo(bt_acc_current_raw_vol());
+#endif
     return result;
 }
 
@@ -158,6 +165,9 @@ int volume_control(u8 *renderer, int operation) {
         WORD(prefs, 0xb48) = cap;
         WORD(ui, 0x184c) = cap;
         g_vol_limit_cap = 0x80000000u | cap;
+#ifdef VOL_LIMIT_WITH_BT_ACC
+        bt_acc_refresh_lo(bt_acc_current_raw_vol());
+#endif
         u8 *audio = (u8 *)WORD(prefs, 4);
         int result = 0;
         if (audio && cap != previous)

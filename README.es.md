@@ -2,20 +2,22 @@
 
 [English](README.md) · [Manual de Usuario](docs/MANUAL_DE_USUARIO.md) · [User Manual](docs/USER_MANUAL.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Notas de versión](RELEASE_NOTES.md)
 
-38 mejoras verificadas en hardware real para el firmware final `1.4.1` de Apple en el **iPod mini 2G** (PortalPlayer `PP5022`, modelo `A1051`). Funciona con iPod mini formateados en Mac (`HFS+`) o Windows (`FAT32`), y con modificaciones CompactFlash / SD / iFlash / Microdrive.
+40 mejoras (`39` verificadas en hardware + `1` módulo `[Experimental]` para adaptador Bluetooth de 30 patillas) en `5` idiomas completos de interfaz para el firmware final `1.4.1` de Apple en el **iPod mini 2G** (PortalPlayer `PP5022`, modelo `A1051`). Funciona con iPod mini formateados en Mac (`HFS+`) o Windows (`FAT32`), y con modificaciones CompactFlash / SD / iFlash / Microdrive.
 
 No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu propio** firmware original. No hace falta compilador ni Windows.
 
-## Funciones (38)
+## Funciones (40)
 
 ### Audio, gapless y DSP por hardware
 - `gapless` — reproducción gapless exacta de AAC / MP3 / ALAC, con pre-activación asíncrona de `-3,5 s` para CF-a-SD / iFlash / Microdrive y traspaso seguro para el COP.
 - `hw_tone` — graves / agudos con biquad shelving `Q2.30` Direct Form I en el COP del `PP5022` + contorno de sonoridad adaptativo a `130 Hz`; evita el ecualizador por software de Apple, que satura.
 - `iem_audio` — curva IEM híbrida del `WM8711LG` de `-79..+6 dB` en pasos de `0,5 dB`, balance L/R por hardware en 13 pasos, mezcla Mono BIBO sin recorte, bypass automático a nivel unitario en la salida Line-Out del Dock.
 - `volume_limit` — tope de volumen por hardware aplicado tras el trim en el `WM8711LG`.
+- `bt_accessory` **`[Experimental]`** — `Ajustes → Adaptador BT`: alimentación de `Pin 18 (3.3V)` para transmisores A2DP de 30 patillas sin batería ni autenticación (como WyMod AeroStream V1/V2, **no** adaptadores con chip MFi de Apple como Kokkia), con apagado total a `0 µA` en reposo profundo (manual, temporizado o tras 2 minutos de inactividad); control digital de volumen `Vol. rueda` en Line-Out únicamente con los auriculares de 3,5 mm desconectados (`0 dB` bit a bit en `No`, nunca refuerza por encima de `0 dBFS` y respeta `Límite de volumen` y `Curva IEM`); compatible con Simple Remote Lingo `0x02` (`Play/Pause/Next/Prev`) por el puerto serie del dock. **Todavía no se probó en hardware físico de dongle Bluetooth: agradecemos los comentarios y reportes de errores mediante GitHub Issues.**
 
 ### Cola, navegación y biblioteca
 - `play_next`, `queue_actions` — *Reproducir a continuación* / *al final* de pistas y álbumes en Música y On-The-Go.
+- `playlist_actions` — menú de acciones `Opciones` al mantener Select sobre una lista en `Música → Listas reprod.` (`A continuación`, `Al final`, `Añadir a On-The-Go`; hoja de 2 filas `A continuación` / `Al final` en una lista `On-The-Go` activa con pistas), ignorando listas vacías y evaluando listas inteligentes en vivo.
 - `up_next` — visor en vivo de `Playing Queue`: salto directo, `Move to Play Next`, `Remove`, `Clear Upcoming`.
 - `browse_actions`, `browse_backstack` — desvíos `MAX_DEPTH = 1` con Hold-Select (`View Album` / `View Artist`) desde Listas, Canciones, Álbumes, OTG y Reproduciendo, con restauración exacta de scroll/consulta y foco en la misma vista (`0x0D59B0`).
 - `artist_chrono` — orden de álbumes por `Title` / `Year+` / `Year-`.
@@ -24,26 +26,26 @@ No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu 
 - `np_actions`, `otg_actions`, `sleep_shortcut` — menús de acción con Hold-Select.
 
 ### Experiencia de reproducción y voz hablada
-- `album_view` — título del álbum en la línea 3 de Reproduciendo.
+- `album_view` — cambio en vivo desde `Ajustes → Ahora suena` entre **`3 lín.`** (`Título`, `Artista`, `Álbum` / fecha de podcast — por defecto) y el modo clásico de fábrica **`2 lín.`** (`Título`, `Artista`), conservando los contadores `Cap. X de Y` en el encabezado en ambos diseños.
 - `np_spoken_meta` — programa y fecha de episodios; capítulos `.m4b`/`.aa` y contadores en vivo.
 - `skip_guard` — intervalos de salto configurables para Podcasts / Audiolibros.
 - `media_restart` — `Start Over` en las hojas de voz hablada.
 - `sleep_eot` — temporizador de sueño `End of Track`.
-- `jack_resume` — `Pause` / `Resume` / `Off` al desconectar los auriculares.
+- `jack_resume` — conector de auriculares `Pausar` / `Reanudar` / `No`, con pausa rápida de `60 ms` al desconectar, estabilización de `280 ms` al conectar, confirmación de desplazamiento activo al desconectar y reconciliación autorreparable del GPIO.
 - `smart_scrobble` — registra reproducciones y fecha al `50%` o `4 min` (a prueba de saltos) + `|<<` Run-It-Back.
 
 ### Sistema, energía y localización
 - `header_battery`, `about_battery` — curva de voltaje `Q4` calibrada, bloqueo de arranque del Microdrive, `XX%` arriba a la derecha con iconos Batería / Rayo / Enchufe y eliminación automática de la fila duplicada en `About`.
 - `pomodoro`, `timer_recovery`, `alarm_light`, `alarm_pattern`, `clock_shortcuts`.
-- `hold_menu` (`Hold MENU` → Inicio), marquesinas `menu_scroll`, `perf_fixes`, `lcd_serialization`.
-- `i18n` — localización completa `esES` (`81` cadenas traducidas, `0` glifos faltantes).
+- `hold_menu` (`Hold MENU` → Inicio; si ya estás en el menú principal, enciende/apaga la luz de fondo del LCD), `menu_scroll` (`Ajustes → Desplaz.` con 5 velocidades de marquesina: `Normal` [por defecto] / `Lento` [paso suave de `4 px` al ritmo de Ahora suena de fábrica] / `Rápido` / `Rápido+` / `No` [recorte estático con `...` de fábrica]), `perf_fixes`, `lcd_serialization`.
+- `i18n` — `5` idiomas completos de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano` — `94` claves localizadas / `376` cadenas traducidas, `0` glifos faltantes) con respaldo automático en inglés para los `14` paquetes restantes de fábrica.
 
 ## Cómo instalar
 
 ### Lo más fácil: parchear el IPSW original de Apple (sin volcado ni `ipodpatcher`)
 
 > [!NOTE]
-> Verificado: el archivo oficial de Apple de abajo se parchea al `osos` esperado (`3dda3702…695459`), y el mantenedor confirmó que la imagen parcheada funciona en un mini 2G. Si a vos no te funciona, usá la app de flasheo o el método clásico de abajo, y abrí un issue.
+> Verificado: el archivo oficial de Apple de abajo se parchea al `osos` esperado (`20bbd692…5eea6f`), coincidiendo con el oráculo congelado de `v1.1.0`. Si a vos no te funciona, usá la app de flasheo o el método clásico de abajo, y abrí un issue.
 
 1. Descargá desde Apple el archivo original para el iPod mini 2G, `iPod_7.1.4.1.ipsw`: [https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`).
 2. Parchealo con el [parcheador en el navegador](https://rosselman.github.io/ipod-mini-pixo-plus/web/) o la aplicación de un clic de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest). El firmware interno es una imagen `!ATA` compacta que la herramienta maneja sola.
@@ -75,7 +77,7 @@ Necesitás tres cosas: **tu propio volcado de firmware**, **una forma de aplicar
 |---|---|---|
 | **A. Parcheador en el navegador** | Cualquiera; sin instalar nada | Abrí **https://rosselman.github.io/ipod-mini-pixo-plus/web/**, soltá tu archivo de firmware y descargá el resultado. Se ejecuta localmente en la página. |
 | **B. Aplicación precompilada** | Sin Python | Descargá `pixo141plus-patcher-<windows-x64.exe / macos / linux-x64>` de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), hacé doble clic (o arrastrá tu archivo encima) y elegí tu firmware. |
-| **C. Script de Python** | Desarrolladores | `python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch ENTRADA SALIDA` (Python 3.9+, solo biblioteca estándar). |
+| **C. Script de Python** | Desarrolladores | `python3 scripts/apply_patch.py dist/pixo141plus-v1.1.0.ipepatch ENTRADA SALIDA` (Python 3.9+, solo biblioteca estándar). |
 
 Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirlas en Ajustes del Sistema → Privacidad y seguridad, y Windows SmartScreen puede mostrar «Más información → Ejecutar de todas formas». Siempre podés usar `scripts/apply_patch.py`.
 
@@ -88,7 +90,7 @@ Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirl
    ```
 3. Aplicá el parche con la opción A, B o C. Para la opción C:
    ```sh
-   python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
+   python3 scripts/apply_patch.py dist/pixo141plus-v1.1.0.ipepatch stock_mdfw.bin pixo141plus_mdfw.bin
    ```
    Entradas aceptadas: volcado MacPod de 32 MiB · WinPod de 39,19 MiB (`41.094.144` B) · imagen `!ATA` compacta · `.ipsw` de Apple · `osos` crudo (`ipodpatcher -rb`). Las entradas `1.4.1` original y `miniwithAlbumV2-2G` producen un `osos` idéntico bit a bit. La salida se verifica por hash antes de escribirse y nunca se sobrescriben archivos.
 4. Flasheá el mismo tipo de archivo que volcaste:
@@ -98,7 +100,7 @@ Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirl
    sudo dd if=pixo141plus_mdfw.bin of=/dev/sdX2 bs=1M conv=fsync   # alternativa cruda
    ```
 
-Comprobación: un volcado MacPod original debe producir `112a618c…a021` (ver tabla).
+Comprobación: un volcado MacPod original debe producir `8ff3f64e…75ebeb` (ver tabla).
 
 ## Compilar desde el código fuente
 
@@ -117,12 +119,12 @@ Salida canónica congelada (entrada MacPod original):
 
 | Archivo | SHA-256 |
 |---|---|
-| `mini2g_141_enhanced_mdfw.bin` | `112a618c1ea1a1d891dbdb976b9ec5c486168d71f2b04285514b1009de02a021` |
-| `mini2g_141_enhanced_osos.bin` | `3dda370209092ebcccc3ebe12d867005600939a44187c22e872d7121df695459` |
-| `enhanced_141.elf` | `e1dd30f1b5dac5bed7138da63a431634ba38914ea77e5fc3c16e57e44d6f2311` |
-| `pixo141plus-v1.0.0.ipepatch` | `dd78d8d029616464fc8bc6da748979526329ad09b247079bc33f6f74e862d71e` |
+| `mini2g_141_enhanced_mdfw.bin` | `8ff3f64e7fd80fdbafe708b3776c57b8b97defad08fa35b01eaaa2a88f75ebeb` |
+| `mini2g_141_enhanced_osos.bin` | `20bbd69280226c235d6b3c268d1475483aa0229dc5ff233bb73ce971bb5eea6f` |
+| `enhanced_141.elf` | `2608c6a37b4d01f0d421d2046deb037c4912092056f4d9d9cc5dc58749482c9b` |
+| `pixo141plus-v1.1.0.ipepatch` | `4b26150b24367b0b8a9a87eac241f73719e7213eaaea54bdec6abdc715f1b267` |
 
-`osos` crece de `3.402.816` a `3.584.832` B (`.text` `80.724` B, quedan `150.720` B libres).
+`osos` crece de `3.402.816` a `3.615.164` B (`.text` `88.040` B, quedan `120.388` B libres).
 
 ## Estructura del repositorio
 

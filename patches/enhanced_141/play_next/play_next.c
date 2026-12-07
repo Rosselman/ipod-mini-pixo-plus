@@ -56,6 +56,10 @@ extern u8 *artist_chrono_nth_song(u8 *query, u8 *src_pl, u32 filter_flag, u32 n)
 #define FW_SELECT_ALBUM        CALL(0x000BE920, int (*)(u8 *, int))
 #define FW_QUERY_ALBUM_COUNT   CALL(0x0006E3D0, u32 (*)(u8 *))
 #define FW_REMOVE_ITEM         CALL(0x0004F610, int (*)(u8 *))
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+#define PLAY_NEXT_MAX_OTG 1000u
+#define FW_EVAL_SMART_PL  CALL(0x000DAB64, int (*)(u8 *, int))
+#endif
 #ifdef PLAY_NEXT_WITH_BROWSE_ACTIONS
 #ifdef PLAY_NEXT_WITH_BROWSE_BACKSTACK
 #include "../browse_backstack/browse_backstack.h"
@@ -194,6 +198,9 @@ static u8 *detach_otg_queue(u8 *query, u8 *audio, u8 *otg, u8 *cur_item, u8 **ou
     }
 
     BYTE(new_q, 0xE4) = (u8)((BYTE(new_q, 0xE4) & ~0x03u) | (BYTE(otg, 0xE4) & 0x03u));
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    BYTE(new_q, 0xE5) = (u8)((BYTE(new_q, 0xE5) & ~0x80u) | (BYTE(otg, 0xE5) & 0x80u));
+#endif
     WORD(new_q, 0xE0) = WORD(otg, 0xE0);
     FW_INVALIDATE_SLOT(new_q, 2u);
     BYTE(otg, 0xE4) = (u8)(BYTE(otg, 0xE4) & ~0x02u);
@@ -232,7 +239,9 @@ static u8 *detach_otg_queue(u8 *query, u8 *audio, u8 *otg, u8 *cur_item, u8 **ou
 
 #ifdef PLAY_NEXT_WITH_UP_NEXT
 extern int up_next_dispatch(u8 *music_ui, int op);
+#endif
 
+#if defined(PLAY_NEXT_WITH_UP_NEXT) || defined(PLAY_NEXT_WITH_PLAYLIST_ACTIONS)
 u8 *play_next_detach_otg_queue(u8 *query, u8 *audio, u8 *otg, u8 *cur_item, u8 **out_cur) {
     return detach_otg_queue(query, audio, otg, cur_item, out_cur);
 }
@@ -279,6 +288,174 @@ static void rollback_spliced_range(u8 *first_new, u8 *last_new) {
     }
 }
 
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+static u8 *resolve_playlist_by_row(u8 *query, u32 row) {
+    if (!query)
+        return 0;
+    u32 pl_cnt = WORD(query, 0xA80);
+    u8 **pl_arr = (u8 **)WORD(query, 0xA7C);
+    if (!pl_arr || pl_cnt < 2u || pl_cnt > 4096u || row >= (pl_cnt - 1u))
+        return 0;
+    u8 *pl = pl_arr[row + 1u];
+    return (pl && WORD(pl, 0x24) != 0u) ? pl : 0;
+}
+
+static int playlist_item_valid(u8 *it) {
+    return (it && (BYTE(it, 0x1D) & 1u) == 0u && WORD(it, 0x20) != 0u) ? 1 : 0;
+}
+
+static u32 count_playlist_valid_items(u8 *src_pl) {
+    u8 *rt = src_pl ? (u8 *)WORD(src_pl, 0x24) : 0;
+    if (!rt)
+        return 0u;
+    u32 total = HALF(rt, 0x2E);
+    u32 cnt = 0u;
+    for (u32 i = 0u; i < total; ++i) {
+        u8 *it = FW_ITEM_AT(src_pl, 1u, 0u, i);
+        if (!it)
+            break;
+        if (playlist_item_valid(it))
+            ++cnt;
+    }
+    return cnt;
+}
+
+static int queue_is_aliased_playlist(u8 *query, u8 *queue, u8 *src_pl) {
+    if (!queue)
+        return 0;
+    if (src_pl && queue == src_pl)
+        return 1;
+    if (!query)
+        return 0;
+    if (queue == (u8 *)WORD(query, 0x48) ||
+        queue == (u8 *)WORD(query, 0x50) ||
+        queue == (u8 *)WORD(query, 0x54) ||
+        queue == (u8 *)WORD(query, 0x58))
+        return 1;
+    u32 pl_cnt = WORD(query, 0xA80);
+    u8 **pl_arr = (u8 **)WORD(query, 0xA7C);
+    if (pl_arr && pl_cnt <= 4096u) {
+        for (u32 i = 0u; i < pl_cnt; ++i) {
+            if (pl_arr[i] == queue)
+                return 1;
+        }
+    }
+    return 0;
+}
+
+static int stage_playlist_op(u8 *music_ui, u32 row) {
+    u8 *query = music_ui ? (u8 *)WORD(music_ui, 0x1C) : 0;
+    u8 *src_pl = (music_ui && query && row <= 0x007FFFFFu) ? resolve_playlist_by_row(query, row) : 0;
+    if (!src_pl) {
+        g_play_next_ctx = 0u;
+        return 0;
+    }
+
+    FW_EVAL_SMART_PL(src_pl, 0);
+
+    u8 *lock = (u8 *)WORD(query, 0xA70);
+    if (lock)
+        FW_DB_LOCK(lock);
+
+    u32 cnt = 0u;
+    int is_otg = 0;
+    if (resolve_playlist_by_row(query, row) == src_pl) {
+        cnt = count_playlist_valid_items(src_pl);
+        is_otg = (src_pl == (u8 *)WORD(query, 0x48)) ? 1 : 0;
+    }
+
+    if (lock)
+        FW_DB_UNLOCK(lock);
+
+    if (cnt == 0u) {
+        g_play_next_ctx = 0u;
+        return 0;
+    }
+
+    g_play_next_ctx = PN_CTX_VALID | (4u << 24) | row;
+    return is_otg ? 2 : 1;
+}
+
+static int add_playlist_to_otg_preserve_mode(u8 *music_ui, u32 row) {
+    if (!music_ui)
+        return 0;
+    u8 *query = (u8 *)WORD(music_ui, 0x1C);
+    u8 *app = query ? (u8 *)WORD(query, 0x00) : 0;
+    u8 *otg = query ? (u8 *)WORD(query, 0x48) : 0;
+    u8 *src_pl = query ? resolve_playlist_by_row(query, row) : 0;
+    if (!app || !otg || !src_pl || src_pl == otg)
+        return 0;
+
+    FW_EVAL_SMART_PL(src_pl, 0);
+
+    u8 *lock = (u8 *)WORD(query, 0xA70);
+    if (lock)
+        FW_DB_LOCK(lock);
+
+    otg = (u8 *)WORD(query, 0x48);
+    if (!otg || resolve_playlist_by_row(query, row) != src_pl || src_pl == otg) {
+        if (lock)
+            FW_DB_UNLOCK(lock);
+        return 0;
+    }
+
+    u8 *src_rt = (u8 *)WORD(src_pl, 0x24);
+    u8 *otg_rt = (u8 *)WORD(otg, 0x24);
+    if (!src_rt || !otg_rt) {
+        if (lock)
+            FW_DB_UNLOCK(lock);
+        return 0;
+    }
+
+    u32 add_count = count_playlist_valid_items(src_pl);
+    u32 otg_count = HALF(otg_rt, 0x2E);
+    if (add_count == 0u || otg_count + add_count > PLAY_NEXT_MAX_OTG) {
+        if (lock)
+            FW_DB_UNLOCK(lock);
+        return 0;
+    }
+
+    u32 total = HALF(src_rt, 0x2E);
+    u8 *first_new = 0;
+    u8 *last_new = 0;
+    u32 inserted = 0u;
+    for (u32 i = 0u; i < total; ++i) {
+        u8 *it = FW_ITEM_AT(src_pl, 1u, 0u, i);
+        if (!it)
+            break;
+        if (!playlist_item_valid(it))
+            continue;
+        u8 *ni = FW_CLONE_ITEM(it, otg, 0, 0u);
+        if (!ni) {
+            if (first_new)
+                rollback_spliced_range(first_new, last_new);
+            if (lock)
+                FW_DB_UNLOCK(lock);
+            return 0;
+        }
+        if (!first_new)
+            first_new = ni;
+        last_new = ni;
+        ++inserted;
+        if (inserted >= add_count)
+            break;
+    }
+
+    if (inserted == 0u) {
+        if (lock)
+            FW_DB_UNLOCK(lock);
+        return 0;
+    }
+
+    BYTE(app, 0xB46) = 1u;
+    if (lock)
+        FW_DB_UNLOCK(lock);
+
+    FW_MUSIC_UI_REFRESH(music_ui);
+    return 1;
+}
+#endif
+
 static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
     if (!music_ui)
         return 0;
@@ -295,6 +472,16 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
     if (kind == 3u && !select_album_preserve_mode(music_ui, row))
         return 0;
 
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    u8 *pl_src = 0;
+    if (kind == 4u) {
+        pl_src = resolve_playlist_by_row(query, row);
+        if (!pl_src)
+            return 0;
+        FW_EVAL_SMART_PL(pl_src, 0);
+    }
+#endif
+
     u8 *lock = (u8 *)WORD(query, 0xA70);
     if (lock)
         FW_DB_LOCK(lock);
@@ -304,6 +491,9 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
     u32 album_total = 0u;
     u32 album_filter = 0u;
     u32 add_count = 0u;
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    u32 pl_total = 0u;
+#endif
 
     if (kind == 3u) {
         album_src_pl = FW_QUERY_CUR_PL(query);
@@ -327,6 +517,24 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
                 FW_DB_UNLOCK(lock);
             return 0;
         }
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    } else if (kind == 4u) {
+        u8 *pl_root = (resolve_playlist_by_row(query, row) == pl_src)
+                          ? (u8 *)WORD(pl_src, 0x24)
+                          : 0;
+        if (!pl_root) {
+            if (lock)
+                FW_DB_UNLOCK(lock);
+            return 0;
+        }
+        pl_total = HALF(pl_root, 0x2E);
+        add_count = count_playlist_valid_items(pl_src);
+        if (add_count == 0u || add_count > PLAY_NEXT_MAX_QUEUE) {
+            if (lock)
+                FW_DB_UNLOCK(lock);
+            return 0;
+        }
+#endif
     } else {
         src_item = resolve_source_item(query, kind, row);
         if (!src_item) {
@@ -353,6 +561,17 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
         }
 
         int detached_otg = 0;
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+        if (queue_is_aliased_playlist(query, queue, pl_src)) {
+            queue = play_next_detach_otg_queue(query, audio, queue, cur_item, &cur_item);
+            if (!queue) {
+                if (lock)
+                    FW_DB_UNLOCK(lock);
+                return 0;
+            }
+            detached_otg = 1;
+        }
+#else
         if (queue == (u8 *)WORD(query, 0x48)) {
             queue = detach_otg_queue(query, audio, queue, cur_item, &cur_item);
             if (!queue) {
@@ -362,6 +581,7 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
             }
             detached_otg = 1;
         }
+#endif
 
         u8 *q_root = (u8 *)WORD(queue, 0x24);
         if (!q_root || (u32)HALF(q_root, 0x2E) + add_count > PLAY_NEXT_MAX_QUEUE) {
@@ -420,6 +640,36 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
                     FW_DB_UNLOCK(lock);
                 return 0;
             }
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+        } else if (kind == 4u) {
+            for (u32 i = 0u; i < pl_total; ++i) {
+                u8 *it = FW_ITEM_AT(pl_src, 1u, 0u, i);
+                if (!it)
+                    break;
+                if (!playlist_item_valid(it))
+                    continue;
+                u8 *ni = FW_CLONE_ITEM(it, queue, is_last ? 0 : pos_spec, 0u);
+                if (!ni) {
+                    if (first_new)
+                        rollback_spliced_range(first_new, last_new);
+                    if (lock)
+                        FW_DB_UNLOCK(lock);
+                    return 0;
+                }
+                if (!first_new)
+                    first_new = ni;
+                last_new = ni;
+                pos_spec[1] = (u32)ni;
+                ++inserted;
+                if (inserted >= add_count)
+                    break;
+            }
+            if (inserted == 0u) {
+                if (lock)
+                    FW_DB_UNLOCK(lock);
+                return 0;
+            }
+#endif
         } else {
             u8 *ni = FW_CLONE_ITEM(src_item, queue, is_last ? 0 : pos_spec, 0u);
             if (!ni) {
@@ -467,7 +717,14 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
         return 1;
     }
 
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    if (queue_is_aliased_playlist(query, (u8 *)WORD(query, 0x44), 0))
+        WORD(query, 0x44) = 0u;
+    else
+        FW_DESTROY_EPHEM_QUEUE(query);
+#else
     FW_DESTROY_EPHEM_QUEUE(query);
+#endif
     u8 *new_q = 0;
     if (FW_CREATE_EPHEM_QUEUE(query, &new_q) != 0 || !new_q) {
         if (lock)
@@ -526,6 +783,48 @@ static int execute_queue_op(u8 *music_ui, u32 kind, u32 row, int is_last) {
                 FW_INVALIDATE_SLOT(new_q, 2u);
             }
         }
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    } else if (kind == 4u) {
+        u32 cloned_cnt = 0u;
+        for (u32 i = 0u; i < pl_total; ++i) {
+            u8 *it = FW_ITEM_AT(pl_src, 1u, 0u, i);
+            if (!it)
+                break;
+            if (!playlist_item_valid(it))
+                continue;
+            u8 *ni = FW_CLONE_ITEM(it, new_q, 0, 0u);
+            if (!ni) {
+                FW_DESTROY_PLAYLIST(new_q, 0u);
+                if (lock)
+                    FW_DB_UNLOCK(lock);
+                return 0;
+            }
+            if (!first_ins)
+                first_ins = ni;
+            ++cloned_cnt;
+            if (cloned_cnt >= add_count)
+                break;
+        }
+        if (!first_ins) {
+            FW_DESTROY_PLAYLIST(new_q, 0u);
+            if (lock)
+                FW_DB_UNLOCK(lock);
+            return 0;
+        }
+        if ((BYTE(new_q, 0xE4) & 0x01u) != 0u) {
+            u8 *new_root = (u8 *)WORD(new_q, 0x24);
+            u32 k = 0u;
+            if (new_root) {
+                for (u8 *it = (u8 *)WORD(new_root, 0x20); it != 0; it = (u8 *)WORD(it, 0x08)) {
+                    WORD(it, 0x24) = k;
+                    ++k;
+                }
+                BYTE(new_q, 0xE4) = (u8)(BYTE(new_q, 0xE4) | 0x02u);
+                WORD(new_q, 0xE0) = WORD(new_q, 0xE0) + 1u;
+                FW_INVALIDATE_SLOT(new_q, 2u);
+            }
+        }
+#endif
     } else {
         first_ins = FW_CLONE_ITEM(src_item, new_q, 0, 0u);
         if (!first_ins) {
@@ -861,6 +1160,11 @@ int play_next_dispatch(u8 *music_ui, int op) {
         return up_next_dispatch(music_ui, op);
 #endif
 
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+    if ((u32)op >= 0xFB800001u && (u32)op <= 0xFC000000u)
+        return stage_playlist_op(music_ui, 0xFC000000u - (u32)op);
+#endif
+
     if (op <= -16) {
         u32 packed = (u32)(-16 - op);
         u32 kind = packed & 3u;
@@ -905,7 +1209,11 @@ int play_next_dispatch(u8 *music_ui, int op) {
         if ((g_play_next_ctx & PN_CTX_VALID) == 0u)
             return 0;
         u32 ctx = g_play_next_ctx;
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+        u32 kind = (ctx >> 24) & 7u;
+#else
         u32 kind = (ctx >> 24) & 3u;
+#endif
         u32 row = ctx & 0x007FFFFFu;
         return preflight_browse_op(music_ui, kind, row, (op == -6) ? 1 : 0);
     }
@@ -918,7 +1226,11 @@ int play_next_dispatch(u8 *music_ui, int op) {
         if ((g_play_next_ctx & PN_CTX_VALID) == 0u)
             return 0;
         u32 ctx = g_play_next_ctx;
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+        u32 kind = (ctx >> 24) & 7u;
+#else
         u32 kind = (ctx >> 24) & 3u;
+#endif
         u32 row = ctx & 0x007FFFFFu;
         int rc = 0;
         if (op == -2) {
@@ -932,6 +1244,10 @@ int play_next_dispatch(u8 *music_ui, int op) {
                 rc = FW_ADD_OTG_AUDIOBOOK(music_ui, (int)row);
             else if (kind == 3u && select_album_preserve_mode(music_ui, row))
                 rc = FW_ADD_OTG_SONG(music_ui, -1);
+#ifdef PLAY_NEXT_WITH_PLAYLIST_ACTIONS
+            else if (kind == 4u)
+                rc = add_playlist_to_otg_preserve_mode(music_ui, row);
+#endif
         } else {
             if (kind == 2u)
                 rc = FW_REMOVE_OTG_ROW(music_ui, (int)row);

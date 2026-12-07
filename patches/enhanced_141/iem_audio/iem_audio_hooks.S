@@ -29,6 +29,33 @@ iem_audio_wm8711_vol_hook:
 .global iem_audio_pcm_hook
 .type iem_audio_pcm_hook, %function
 iem_audio_pcm_hook:
+#ifdef IEM_WITH_BT_ACC
+    ldr r3, =g_iem_hp_plugged
+    ldr r3, [r3]
+    tst r3, #1
+    beq .Liem_pcm_bt
+    ldr r12, =g_iem_desired_cfg
+    ldr r12, [r12]
+    cmp r12, #0
+    ldreq pc, =0x00020C90
+    push {r0-r3, r12, lr}
+    mov r1, r5
+    mov r2, r12
+    bl iem_audio_process_pcm
+    pop {r0-r3, r12, lr}
+    ldr pc, =0x00020C90
+.Liem_pcm_bt:
+    ldr r12, =g_bt_lo_cfg
+    ldr r12, [r12]
+    cmp r12, #0
+    ldreq pc, =0x00020C90
+    push {r0-r3, r12, lr}
+    mov r1, r5
+    mov r2, r12
+    bl bt_acc_process_pcm
+    pop {r0-r3, r12, lr}
+    ldr pc, =0x00020C90
+#else
     ldr r12, =g_iem_desired_cfg
     ldr r12, [r12]
     cmp r12, #0
@@ -43,6 +70,7 @@ iem_audio_pcm_hook:
     bl iem_audio_process_pcm
     pop {r0-r3, r12, lr}
     ldr pc, =0x00020C90
+#endif
 .ltorg
 .size iem_audio_pcm_hook, .-iem_audio_pcm_hook
 #endif

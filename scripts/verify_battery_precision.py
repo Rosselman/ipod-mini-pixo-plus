@@ -825,12 +825,24 @@ def run_bp6_parity_and_modes(
 
         p_m, sz_m = lookup(make_rf(pixo_root, 0x26E80), 0x61B0)
         assert p_m and sz_m == 10 and read_cstr(emu, p_m) == b"Battery %"
-        p_fr, sz_fr = lookup(make_rf(locales["frFR"]["root"], locales["frFR"]["size"]), 0x61B0)
-        assert p_fr == 0 and sz_fr == 0
+        p_nl, sz_nl = lookup(make_rf(locales["nlNL"]["root"], locales["nlNL"]["size"]), 0x61B0)
+        assert p_nl == 0 and sz_nl == 0
+        hb_loc_exp = (
+            ("esES", "% bater\u00eda".encode("utf-8")),
+            ("deDE", b"Batterie %"),
+            ("frFR", b"% batterie"),
+            ("itIT", b"% batt."),
+        )
         if "i18n" in feat_set:
-            p_es, sz_es = lookup(make_rf(locales["esES"]["root"], locales["esES"]["size"]), 0x61B0)
-            exp_es = "% bater\u00eda".encode("utf-8")
-            assert p_es and sz_es == len(exp_es) + 1 and read_cstr(emu, p_es) == exp_es
+            for lcode, exp_b in hb_loc_exp:
+                p_loc, sz_loc = lookup(make_rf(locales[lcode]["root"], locales[lcode]["size"]), 0x61B0)
+                assert p_loc and sz_loc == len(exp_b) + 1 and read_cstr(emu, p_loc) == exp_b, (
+                    f"{lcode} 0x61B0 mismatch: ptr=0x{p_loc:X} sz={sz_loc}"
+                )
+        else:
+            for lcode, _ in hb_loc_exp:
+                p_loc, sz_loc = lookup(make_rf(locales[lcode]["root"], locales[lcode]["size"]), 0x61B0)
+                assert p_loc == 0 and sz_loc == 0, f"{lcode} leaked 0x61B0 when i18n disabled"
         parts.append(f"header(0x03BEB4+0x0DA800 0..3/20/4..19/21..23, sig=1096/charge_1->3, 0x61B0, chains={chained}, 0x077338)")
 
     return "PASS: BP-6 " + " & ".join(parts) + "."

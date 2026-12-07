@@ -126,7 +126,9 @@ def _check_ma_static_and_rd_rm(
         else:
             assert _word(enhanced_osos, 0x088D68) == 0xEB0098DB
 
-        if "iem_audio" in feat_set:
+        if "bt_accessory" in feat_set:
+            assert branch_hooks.get(0x146440) == ("b", "bt_acc_wm8711_vol_hook")
+        elif "iem_audio" in feat_set:
             assert branch_hooks.get(0x146440) == ("b", "iem_audio_wm8711_vol_hook")
         elif "volume_limit" in feat_set:
             assert branch_hooks.get(0x146440) == ("b", "volume_wm8711_vol_hook")
@@ -144,6 +146,10 @@ def _check_ma_static_and_rd_rm(
             assert branch_hooks.get(0x151424) == ("bl", "iem_audio_pcm_hook")
             assert _word(enhanced_osos, 0x14E8B8) == 0xE92D4070
             assert _word(enhanced_osos, 0x13B504) == 0xE59F1010
+        elif "bt_accessory" in feat_set:
+            assert branch_hooks.get(0x151424) == ("bl", "bt_acc_pcm_hook")
+            assert _word(enhanced_osos, 0x14E8B8) == 0xE92D4070
+            assert _word(enhanced_osos, 0x13B504) == 0xE59F1010
         else:
             assert _word(enhanced_osos, 0x151424) == 0xEBFB3E19
             assert _word(enhanced_osos, 0x14E8B8) == 0xE92D4070
@@ -153,7 +159,8 @@ def _check_ma_static_and_rd_rm(
             f"PASS: MA-1 static hook ownership & uncached 0x1452xxxx .bss verified "
             f"(vol={'ON' if 'volume_limit' in feat_set else 'OFF'}, "
             f"ht={'ON' if 'hw_tone' in feat_set else 'OFF'}, "
-            f"iem={'ON' if 'iem_audio' in feat_set else 'OFF'}; 0x1465A4/0x0EB210/0x12B078 stock)."
+            f"iem={'ON' if 'iem_audio' in feat_set else 'OFF'}, "
+            f"bt={'ON' if 'bt_accessory' in feat_set else 'OFF'}; 0x1465A4/0x0EB210/0x12B078 stock)."
         )
     except AssertionError as exc:
         ok = False
@@ -221,7 +228,7 @@ def _check_ma_static_and_rd_rm(
                 for addr, insn, _, _ in muls:
                     assert ((insn >> 8) & 0xF) == 14, f"{fn}@0x{addr:06X} alpha_q14 not in Rs"
 
-        for fn_pfx in ("volume_wm8711_vol", "hw_tone_", "iem_audio_"):
+        for fn_pfx in ("volume_wm8711_vol", "hw_tone_", "iem_audio_", "bt_acc_"):
             for ln in elf_dis_stdout.splitlines():
                 if "00014dcc" in ln.lower() and fn_pfx in ln:
                     raise AssertionError(f"Forbidden 0x14DCC call in {ln.strip()}")
@@ -588,6 +595,10 @@ def _check_hw_tone_dsp_emu(
             if "iem_audio" in feat_set:
                 emu.write32(symbols["g_iem_desired_cfg"], 0)
                 emu.write32(symbols["g_iem_hp_plugged"], 1)
+            if "bt_accessory" in feat_set:
+                emu.write32(symbols["g_bt_lo_cfg"], 0)
+                if "iem_audio" not in feat_set:
+                    emu.write32(symbols["g_bt_hp_plugged"], 1)
 
         def set_eq(b_raw: int, t_raw: int) -> None:
             emu.write8(prefs + 0xB3D, b_raw)

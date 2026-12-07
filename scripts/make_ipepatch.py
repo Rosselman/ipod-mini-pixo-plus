@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate dist/pixo141plus-v1.0.0.ipepatch from the frozen build (read-only on build/ and extracted/).
+"""Generate dist/pixo141plus-v1.1.0.ipepatch from the frozen build (read-only on build/ and extracted/).
 
 Patch = op stream rebuilding the final osos:
   ["c", src_off, len]   copy from the USER'S input osos (no Apple bytes stored)
@@ -29,13 +29,13 @@ STOCK = ROOT / "extracted" / "stock_osos.bin"
 ALBUM = ROOT / "extracted" / "clean_album_osos.bin"
 FINAL = ROOT / "build" / "mini2g_141_enhanced_osos.bin"
 MANIFEST = ROOT / "build" / "build_manifest.json"
-OUT = ROOT / "dist" / "pixo141plus-v1.0.0.ipepatch"
+OUT = ROOT / "dist" / "pixo141plus-v1.1.0.ipepatch"
 
 H_STOCK = "346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d"
 H_ALBUM = "2370c1305b6bef59882edf228508d7e5a6effd79dd09bbe4657732d13f36b726"
-H_FINAL = "3dda370209092ebcccc3ebe12d867005600939a44187c22e872d7121df695459"
-H_MDFW = "112a618c1ea1a1d891dbdb976b9ec5c486168d71f2b04285514b1009de02a021"
-TAIL_START, TAIL_END = 0x33EC3C, 0x36B340
+H_FINAL = "20bbd69280226c235d6b3c268d1475483aa0229dc5ff233bb73ce971bb5eea6f"
+H_MDFW = "8ff3f64e7fd80fdbafe708b3776c57b8b97defad08fa35b01eaaa2a88f75ebeb"
+TAIL_START, TAIL_END = 0x33EC3C, 0x3729BC
 GAP, MIN_COPY, WIN = 16, 32, 16
 
 
@@ -134,12 +134,14 @@ def main() -> int:
     ops, blob, hunks, album_pos = build(stock, album, final)
     man = json.loads(MANIFEST.read_text())
     meta = {
-        "name": "Pixo OS 1.4.1 Plus", "version": "1.0.0",
+        "name": "Pixo OS 1.4.1 Plus", "version": "1.1.0",
         "target": "iPod mini 2G (PP5022, A1051) Apple firmware 1.4.1",
         "src_len": len(stock), "dst_len": len(final),
         "stock_osos_sha256": H_STOCK, "album_osos_sha256": H_ALBUM,
         "dst_osos_sha256": H_FINAL, "dst_osos_checksum": man["osos_checksum"],
         "macpod_32m_output_sha256": H_MDFW,
+        "macpod_dpua_shift_bytes": man["dpua_shift_bytes"],
+        "macpod_dpua_dev_offset": man["new_dpua_dev_offset"],
         "album_view_positions": len(album_pos),
         "tail": [TAIL_START, TAIL_END],
         "blob_sha256": sha(blob), "blob_len": len(blob), "hunks": len(hunks),

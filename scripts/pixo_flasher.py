@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply_patch as ap  # noqa: E402
 
-PATCH_NAME = "pixo141plus-v1.0.0.ipepatch"
+PATCH_NAME = "pixo141plus-v1.1.0.ipepatch"
 TOOL_NAMES = ("ipodpatcher", "ipodpatcher.exe", "ipodpatcher-linux", "ipodpatcher-macos", "ipodpatcher-win32.exe")
 
 

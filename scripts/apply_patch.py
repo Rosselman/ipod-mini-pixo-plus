@@ -15,7 +15,7 @@ Accepted inputs (auto-detected):
 Stock 1.4.1 and `miniwithAlbumV2-2G` (Album View) pre-patched osos both yield a
 bit-identical patched osos.
 
-Usage:  python3 scripts/apply_patch.py dist/pixo141plus-v1.0.0.ipepatch INPUT OUTPUT
+Usage:  python3 scripts/apply_patch.py dist/pixo141plus-v1.1.0.ipepatch INPUT OUTPUT
 """
 
 from __future__ import annotations

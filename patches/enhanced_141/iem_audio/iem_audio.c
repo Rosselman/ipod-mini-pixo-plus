@@ -24,6 +24,10 @@ typedef int s32;
 #ifdef IEM_WITH_VOLUME_LIMIT
 extern volatile u32 g_vol_limit_cap;
 #endif
+#ifdef IEM_WITH_BT_ACC
+extern u32 bt_acc_current_raw_vol(void);
+extern void bt_acc_refresh_lo(u32 raw_vol);
+#endif
 
 /* Uncached 0x1452xxxx cross-core state (28 B .bss total). */
 volatile u32 g_iem_desired_cfg;
@@ -33,7 +37,7 @@ volatile u32 g_iem_last_vol;
 char g_iem_str_buf[12];
 
 /* Q15 digital attenuation multipliers for 0..24 half-dB (0.0..-12.0 dB). */
-#ifdef IEM_WITH_HW_TONE
+#if defined(IEM_WITH_HW_TONE) || defined(IEM_WITH_BT_ACC)
 const u16 k_iem_hdb_q15[25] = {
 #define k_hdb_q15 k_iem_hdb_q15
 #else
@@ -209,6 +213,9 @@ static void iem_audio_reapply_live(void) {
     u8 *drv = WM8711_DRV;
     u32 raw_vol;
 
+#ifdef IEM_WITH_BT_ACC
+    bt_acc_refresh_lo(bt_acc_current_raw_vol());
+#endif
     if (CALL(0x00105B9Cu, u32 (*)(void))() == 0u)
         return;
     if (WORD(drv, 0x60u) == 0u || WORD(drv, 0x18u) == 0u) {
