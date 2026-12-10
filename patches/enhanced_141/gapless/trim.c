@@ -301,7 +301,7 @@ void gapless_restore_monitor_period(void) {
 }
 
 /* Called from gapless_monitor_request (.Lmonitor_publish) on Queue 5 (CPU 0x55)
- * after sleep_eot, Repeat One ([audio+0x233]), rank+1 < count, and NEXT_ITEM pass.
+ * after sleep_eot, Repeat One ([audio+0x233]), queue successor, and NEXT_ITEM checks pass.
  */
 void gapless_maybe_prewake(const uint8_t *audio, const uint8_t *req, uint32_t cookie) {
   if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
