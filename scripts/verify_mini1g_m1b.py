@@ -413,6 +413,7 @@ def _make_mini1g_gapless_emu(enhanced_osos: bytes, syms: dict[str, int]):
         "tmr": tmr,
         "audio": audio,
         "req": req,
+        "plst": plst,
         "next_item": next_item,
     }
 
@@ -698,6 +699,7 @@ def suite_3_gapless_behavioral_parity(
             "elapsed_ms": 200_000,
             "hdd": 0,
             "rank": 0,
+            "item_at_calls": [],
             "pm_hold": [],
             "pm_tmo": [],
             "early_wake": 0,
@@ -708,7 +710,7 @@ def suite_3_gapless_behavioral_parity(
         em.stubs[0x0004B804] = lambda m: (st["pm_hold"].append((m.regs[0], m.regs[1])), setattr(m, "regs", [0] + m.regs[1:]))[1]
         em.stubs[0x0004B734] = lambda m: (st["pm_tmo"].append((m.regs[0], m.regs[1])), setattr(m, "regs", [0] + m.regs[1:]))[1]
         em.stubs[0x0006E940] = lambda m: setattr(m, "regs", [st["rank"]] + m.regs[1:])
-        em.stubs[0x0006B2C8] = lambda m: setattr(m, "regs", [c["next_item"]] + m.regs[1:])
+        em.stubs[0x0006B2C8] = lambda m: (st["item_at_calls"].append(tuple(m.regs[1:4])), setattr(m, "regs", [c["next_item"]] + m.regs[1:]))[1]
         em.stubs[0x000A49F4] = lambda m: setattr(m, "regs", [1] + m.regs[1:])
         em.stubs[0x00085164] = lambda m: (st.__setitem__("early_wake", st["early_wake"] + 1), em.SENTINEL_LR)[1]
         em.stubs[0x0010DC20] = lambda m: (st.__setitem__("eof_drain", st["eof_drain"] + 1), setattr(m, "regs", [0] + m.regs[1:]))[1]
@@ -737,6 +739,41 @@ def suite_3_gapless_behavioral_parity(
     em.run(syms["gapless_monitor_request"])
     assert st["early_wake"] == 1 and em.read32(c["ghs"] + 60) == ck and em.read32(c["tmr"] + 4) == 500
 
+    # Repeat All publishes both the next row and the final-row -> row-zero successor.
+    for rank in (0, 9):
+        em, c, st = make_prewake()
+        ck = 7
+        em.write32(c["ghs"] + 0, ck)
+        em.write32(c["ghs"] + 40, c["req"])
+        em.write32(c["getm"] + 0x20, ck)
+        em.write32(c["req"] + 0x2CC, ck)
+        em.write16(c["plst"] + 0xDC, 1)
+        st["rank"] = rank
+        st["elapsed_ms"] = 238_000
+        em.reset_regs()
+        em.regs[4], em.regs[5], em.regs[6] = c["req"], c["audio"], c["req"] + 0x14
+        em.run(syms["gapless_monitor_request"])
+        expected_index = 0 if rank == 9 else rank + 1
+        assert em.read32(c["ghs"] + 44) == ck
+        assert st["item_at_calls"][-1] == (39, 0, expected_index)
+        assert st["pm_hold"] == [(5, 0)] and st["pm_tmo"] == [(5, 6000)]
+
+    # Real Repeat One state (queue=2, audio repeat-one=1) and Repeat Off's final row drain.
+    for repeat_mode, audio_repeat_one, rank in ((2, 1, 0), (0, 0, 9)):
+        em, c, st = make_prewake()
+        em.write32(c["ghs"] + 0, ck)
+        em.write32(c["ghs"] + 40, c["req"])
+        em.write32(c["getm"] + 0x20, ck)
+        em.write32(c["req"] + 0x2CC, ck)
+        em.write16(c["plst"] + 0xDC, repeat_mode)
+        em.write8(c["audio"] + 0x233, audio_repeat_one)
+        st["rank"] = rank
+        st["elapsed_ms"] = 238_000
+        em.reset_regs()
+        em.regs[4], em.regs[5], em.regs[6] = c["req"], c["audio"], c["req"] + 0x14
+        em.run(syms["gapless_monitor_request"])
+        assert em.read32(c["ghs"] + 44) == 0 and st["pm_hold"] == []
+
     # Timeout (> 900ms) -> clean drain
     em, c, st = make_prewake()
     em.write32(c["ghs"] + 32, 1); em.write32(c["ghs"] + 36, c["engine"])
@@ -746,7 +783,7 @@ def suite_3_gapless_behavioral_parity(
     em.regs[4] = c["engine_hi"]; em.regs[5] = c["engine"]
     em.run(syms["gapless_match_decoder"])
     assert em.read32(c["ghs"] + 32) == 0 and st["eof_drain"] == 1
-    details.append("PASS [Suite 3e]: Mini 1G pre-wake (5,0)/(5,6000), Queue-5 40ms->500ms poll, 580ms wake, >900ms drain.")
+    details.append("PASS [Suite 3e]: Mini 1G pre-wake, Repeat All linear+wrap successors, Repeat One/Off-last suppression, 580ms wake, >900ms drain.")
 
     # 3f: ov[3] COP Mailbox / Publish / Reserve-Slot / Seek Round-Trips
     e, ctx = _make_mini1g_gapless_emu(enhanced_osos, syms)

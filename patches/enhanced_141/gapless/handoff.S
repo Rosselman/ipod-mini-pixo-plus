@@ -775,8 +775,11 @@ gapless_monitor_request:
     cmp r0, r9
     bne .Lmonitor_invalidate
     ldrh r0, [r9, #0xdc]
-    cmp r0, #0
+    cmp r0, #0                  /* Repeat Off=0 and Repeat All=1 have successors. */
+    beq .Lmonitor_repeat_ok
+    cmp r0, #1                  /* Repeat One=2 remains a stock-drain transition. */
     bne .Lmonitor_invalidate
+.Lmonitor_repeat_ok:
     ldrb r0, [r9, #0xe4]
     tst r0, #1
     ldrbeq r0, [r9, #0xe5]
@@ -798,7 +801,12 @@ gapless_monitor_request:
     blt .Lmonitor_invalidate
     add r3, r0, #1
     cmp r3, r11
-    bhs .Lmonitor_invalidate
+    blo .Lmonitor_have_next_index
+    ldrh r0, [r9, #0xdc]
+    cmp r0, #1                  /* Repeat All wraps the final item to row zero. */
+    bne .Lmonitor_invalidate
+    mov r3, #0
+.Lmonitor_have_next_index:
     mov r0, r9
     mov r1, #39
     mov r2, #0

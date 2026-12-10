@@ -5405,7 +5405,7 @@ def audit_elf_and_hooks(
 
         # Check objdump -d on ELF for blx instructions (and inline overflow guard in gapless_trim_publish)
         elf_dis = subprocess.run(
-            ["arm-none-eabi-objdump", "-d", str(elf_path)],
+            ["arm-none-eabi-objdump", "-m", "armv4t", "-d", str(elf_path)],
             capture_output=True,
             text=True,
             check=True,
@@ -22276,6 +22276,7 @@ def emulate_gapless_prewake_behavior(
                 "elapsed_ms": 200_000,
                 "hdd": 0,
                 "rank": 0,
+                "item_at_calls": [],
                 "pm_hold": [],
                 "pm_tmo": [],
                 "tmr_calls": [],
@@ -22300,7 +22301,7 @@ def emulate_gapless_prewake_behavior(
             e.stubs[0x0009A21C] = lambda em: (st["mutex_calls"].append(("lock", em.regs[0])), setattr(em, "regs", [0] + em.regs[1:]))[1]
             e.stubs[0x0009A85C] = lambda em: (st["mutex_calls"].append(("unlock", em.regs[0], e.read32(tmr + 4))), setattr(em, "regs", [0] + em.regs[1:]))[1]
             e.stubs[0x0006EC8C] = lambda em: setattr(em, "regs", [st["rank"]] + em.regs[1:])
-            e.stubs[0x0006B614] = lambda em: setattr(em, "regs", [next_item] + em.regs[1:])
+            e.stubs[0x0006B614] = lambda em: (st["item_at_calls"].append(tuple(em.regs[1:4])), setattr(em, "regs", [next_item] + em.regs[1:]))[1]
             e.stubs[0x000A4D28] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
             e.stubs[0x00085498] = lambda em: (st.__setitem__("early_wake", st["early_wake"] + 1), e.SENTINEL_LR)[1]
             e.stubs[0x0010DD90] = lambda em: (st.__setitem__("eof_drain", st["eof_drain"] + 1), setattr(em, "regs", [0] + em.regs[1:]))[1]
@@ -22310,7 +22311,7 @@ def emulate_gapless_prewake_behavior(
 
             return e, {
                 "ghs": ghs, "getm": getm, "engine": engine, "output": output, "ring": ring,
-                "table": table, "tmr": tmr, "audio": audio, "req": req, "next_item": next_item,
+                "table": table, "tmr": tmr, "audio": audio, "req": req, "plst": plst, "next_item": next_item,
                 "st": st, "sync_usec": sync_usec,
             }
 
@@ -22447,8 +22448,8 @@ def emulate_gapless_prewake_behavior(
         e.run(symbols["gapless_monitor_request"])
         assert len(st["pm_hold"]) == 2 and len(st["pm_tmo"]) == 2
 
-        # Test 5: Pre-wake suppressed on sleep_eot armed, Repeat One ([audio+0x233]==1), and last track
-        for subcase in ("sleep_eot", "repeat_one", "last_track"):
+        # Test 5: Pre-wake suppressed on sleep_eot armed, Repeat One, and Repeat Off's last track
+        for subcase in ("sleep_eot", "repeat_one", "repeat_one_queue", "last_track"):
             if subcase == "sleep_eot" and "sleep_eot" not in feat_set:
                 continue
             e, ctx = make_g_emu()
@@ -22463,12 +22464,35 @@ def emulate_gapless_prewake_behavior(
                 e.write32(symbols["g_sleep_eot_armed"], 1)
             elif subcase == "repeat_one":
                 e.write8(ctx["audio"] + 0x233, 1)
+                e.write16(ctx["plst"] + 0xDC, 2)
+            elif subcase == "repeat_one_queue":
+                e.write16(ctx["plst"] + 0xDC, 2)
             elif subcase == "last_track":
                 st["rank"] = 9
             e.reset_regs()
             e.regs[4], e.regs[5], e.regs[6] = ctx["req"], ctx["audio"], ctx["req"] + 0x14
             e.run(0x085330 if "sleep_eot" in feat_set else symbols["gapless_monitor_request"], stop_addrs={e.SENTINEL_LR, 0x085334})
             assert e.read32(ghs + 44) == 0 and st["pm_hold"] == [], f"{subcase} leaked prewake!"
+
+        # Test 5b: Repeat All publishes ordinary successors and wraps the final row to row zero
+        for rank in (0, 9):
+            e, ctx = make_g_emu()
+            ghs, getm, st = ctx["ghs"], ctx["getm"], ctx["st"]
+            cookie = 23
+            e.write32(ghs + 0, cookie)
+            e.write32(ghs + 40, ctx["req"])
+            e.write32(getm + 0x20, cookie)
+            e.write32(ctx["req"] + 0x2CC, cookie)
+            e.write16(ctx["plst"] + 0xDC, 1)  # Stock 0x6DDBC: Repeat All=1; Repeat One=2.
+            st["rank"] = rank
+            st["elapsed_ms"] = 238_000
+            e.reset_regs()
+            e.regs[4], e.regs[5], e.regs[6] = ctx["req"], ctx["audio"], ctx["req"] + 0x14
+            e.run(0x085330 if "sleep_eot" in feat_set else symbols["gapless_monitor_request"], stop_addrs={e.SENTINEL_LR, 0x085334})
+            expected_index = 0 if rank == 9 else rank + 1
+            assert e.read32(ghs + 44) == cookie, f"Repeat All rank {rank} lost its successor"
+            assert st["item_at_calls"][-1] == (39, 0, expected_index)
+            assert st["pm_hold"] == [(5, 0)] and st["pm_tmo"] == [(5, 6000)]
 
         # Test 6: Pre-wake suppressed when >3500ms early OR when already spinning (hdd==1)
         e, ctx = make_g_emu()
@@ -22493,7 +22517,8 @@ def emulate_gapless_prewake_behavior(
 
         details.append(
             "PASS: ARMv4TEmu Phase 23.6B/23.9 gapless (0-RTOS COP EOF, Queue-5 40ms->500ms poll, 580ms cold open, "
-            "680ms 0-slot drain, -3500ms async pre-wake + >8s rewind re-arm, & sleep_eot/Repeat One/last/spinning suppression)."
+            "680ms 0-slot drain, -3500ms async pre-wake + >8s rewind re-arm, Repeat All linear+wrap successors, "
+            "& sleep_eot/Repeat One/Repeat Off-last/spinning suppression)."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False
