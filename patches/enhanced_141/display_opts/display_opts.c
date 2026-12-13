@@ -1,8 +1,9 @@
-/* Display & Menu Scroll Options for iPod Mini 2G (Pixo OS 1.4.1).
+/* Display, Menu Scroll & Hold Menu Options for iPod Mini 2G (Pixo OS 1.4.1).
  *
  * Persists in prefs[0xB22] (0x00 default, unused 2B struct pad in 0x0B3C payload):
  *   bit 0:    Now Playing Layout (0 = 3 Lines [Title/Artist/Album], 1 = 2 Lines [Stock])
  *   bits 1..3: Menu Scroll Speed (0 = Normal, 1 = Slow, 2 = Fast, 3 = Faster, 4 = Off)
+ *   bit 4:    Hold Menu Action (0 = Home, 1 = Backlight)
  *
  * Live view state & COP/CPU visibility: g_display_opts lives in uncached 0x1452xxxx .bss
  * (4 B .bss, 0 B .data).
@@ -24,6 +25,11 @@ typedef signed int s32;
 #define DO_STR_FASTER       0x618Fu
 #define STOCK_STR_OFF       0x27A2u
 
+#define DO_PROP_HOLD_MENU   0x61FDu
+#define DO_STR_HOME         0x61FEu
+#define DO_STR_BACKLIGHT    0x61FFu
+#define DO_HOLD_MENU_MASK   0x10u
+
 #define STOCK_CMD_TOGGLE    0x283Fu
 #define TAG_PRID            0x70724944u
 #define TAG_WILDCARD        0x2A2A2A2Au
@@ -39,8 +45,12 @@ volatile u32 g_display_opts;
 static u32 sanitize_display_opts(u32 raw) {
     u32 two = raw & 1u;
     u32 mode = (raw >> 1) & 7u;
+    u32 hold_menu = 0u;
+#ifdef DISPLAY_OPTS_WITH_HOLD_MENU
+    hold_menu = raw & DO_HOLD_MENU_MASK;
+#endif
     if (mode > 4u) mode = 0u;
-    return two | (mode << 1);
+    return two | (mode << 1) | hold_menu;
 }
 
 static void notify_settings_prop(u8 *settings, u32 prop) {
@@ -225,6 +235,10 @@ u32 display_opts_get(u8 *settings, u32 prop_id) {
     if (prop_id == DO_PROP_SCROLL)
         return (u32)k_scroll_str_ids[(raw >> 1) & 7u];
 #endif
+#ifdef DISPLAY_OPTS_WITH_HOLD_MENU
+    if (prop_id == DO_PROP_HOLD_MENU)
+        return ((raw & DO_HOLD_MENU_MASK) != 0u) ? DO_STR_BACKLIGHT : DO_STR_HOME;
+#endif
     (void)raw;
     (void)prop_id;
     return 0u;
@@ -283,12 +297,33 @@ int display_opts_set(u8 *settings, u32 tag, u32 prop_id, const u16 *val_ptr) {
             }
             if (!found) return 0;
         }
-        new_raw = (clean & 1u) | (mode << 1);
+        new_raw = (clean & ~0x0Eu) | (mode << 1);
         if (new_raw != old_raw) {
             prefs[PREFS_DO_OFF] = (u8)new_raw;
             g_display_opts = new_raw;
             CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
             notify_settings_prop(settings, DO_PROP_SCROLL);
+        }
+        return 1;
+    }
+#endif
+#ifdef DISPLAY_OPTS_WITH_HOLD_MENU
+    if (prop_id == DO_PROP_HOLD_MENU) {
+        u32 backlight;
+        if (val == STOCK_CMD_TOGGLE)
+            backlight = (clean & DO_HOLD_MENU_MASK) ^ DO_HOLD_MENU_MASK;
+        else if (val == DO_STR_HOME)
+            backlight = 0u;
+        else if (val == DO_STR_BACKLIGHT)
+            backlight = DO_HOLD_MENU_MASK;
+        else
+            return 0;
+        new_raw = (clean & ~DO_HOLD_MENU_MASK) | backlight;
+        if (new_raw != old_raw) {
+            prefs[PREFS_DO_OFF] = (u8)new_raw;
+            g_display_opts = new_raw;
+            CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
+            notify_settings_prop(settings, DO_PROP_HOLD_MENU);
         }
         return 1;
     }

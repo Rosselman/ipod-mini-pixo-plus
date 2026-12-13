@@ -1238,9 +1238,13 @@ def mutate_menu_scroll_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_hold_menu_resources(composer: PixoResourceComposer) -> dict:
-    """Patch TCmd 0x2380 atom 1972 (0x07B4) to toggle backlight on Main Menu (1734), else goHome."""
+    """Patch atom 1972 to select stock backlight handling or the existing no-animation goHome path."""
     old_code = bytes.fromhex("3b08b83500cb395400003a0001024305")
+    # Read the setting through the same Settings::sel_13F getter used by stock atom 1982.
+    # Backlight returns its string ID 0x61FF; Home returns 0x61FE. Query before App::sel_7F
+    # so both modes dispatch stock Dev::sel_CB(arg0) on the Main Menu.
     new_code = bytes.fromhex(
+        "3b08c635013f395861fd5827803a00025861ff13070013"
         "3b08a935007f393b06c63a0001070013"
         "3b08b83500cb395400003a0001024305"
         "3b06b8393b06ab3a000102430500"
@@ -1253,7 +1257,9 @@ def mutate_hold_menu_resources(composer: PixoResourceComposer) -> dict:
         if atom == 1972:
             if code != old_code:
                 raise ValueError(f"Unexpected 1.4.1 atom 1972 bytecode: {code.hex()}")
-            new_funcs.append((atom, argc, local, stack, new_code))
+            # Settings::sel_13F takes two arguments, so the query needs one more
+            # ScriptVM stack slot than the stock one-argument Dev::sel_CB call.
+            new_funcs.append((atom, argc, local, 4, new_code))
             patched = True
         else:
             new_funcs.append((atom, argc, local, stack, code))
@@ -4682,11 +4688,12 @@ def mutate_bt_accessory_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
-    """Insert inline cycle rows for Now Playing (0x61BE) & Text Speed (0x61BF) into Settings Menu 0x278D."""
+    """Insert inline Settings rows for Now Playing, Text Speed, and Hold Menu."""
     enabled = set(composer.meta.get("enabled_features", ()))
     with_av = "album_view" in enabled
     with_ms = "menu_scroll" in enabled
-    if not with_av and not with_ms:
+    with_hm = "hold_menu" in enabled
+    if not with_av and not with_ms and not with_hm:
         return {}
 
     active_keys: list[int] = []
@@ -4694,6 +4701,8 @@ def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
         active_keys.extend((0x61BE, 0x618C, 0x618D))
     if with_ms:
         active_keys.extend((0x61BF, 0x61C1, 0x61C2, 0x618E, 0x618F))
+    if with_hm:
+        active_keys.extend((0x61FD, 0x61FE, 0x61FF))
 
     for k in active_keys:
         for tag in ("View", "Menu", "Str "):
@@ -4732,6 +4741,8 @@ def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
         prop_ids.append(0x61BE)
     if with_ms:
         prop_ids.append(0x61BF)
+    if with_hm:
+        prop_ids.append(0x61FD)
     for key in prop_ids:
         row = bytearray(template)
         for off, val in ((16, 0), (20, key), (24, key), (32, key)):
@@ -4755,6 +4766,12 @@ def mutate_display_opts_resources(composer: PixoResourceComposer) -> dict:
             (0x61C2, b"Slow\x00"),
             (0x618E, b"Fast\x00"),
             (0x618F, b"Faster\x00"),
+        ))
+    if with_hm:
+        entries.extend((
+            (0x61FD, b"Hold Menu\x00"),
+            (0x61FE, b"Home\x00"),
+            (0x61FF, b"Backlight\x00"),
         ))
     for key, blob in entries:
         composer.put("Str ", key, blob, require_new=True)
@@ -5037,11 +5054,8 @@ def build_media_filter_feature(with_artists_comp: bool = False) -> FeatureSpec:
 
 
 def build_hold_menu_feature() -> FeatureSpec:
-    """Return the modular FeatureSpec for 1.4.1 Hold Menu -> Main Menu."""
-    return FeatureSpec(
-        name="hold_menu",
-        resource_mutator=mutate_hold_menu_resources,
-    )
+    """Return the modular FeatureSpec for persistent Hold Menu Home/Backlight modes."""
+    return FeatureSpec(name="hold_menu", resource_mutator=mutate_hold_menu_resources)
 
 
 def build_volume_limit_feature(
@@ -6323,6 +6337,7 @@ def build_bt_accessory_feature(
 def build_display_opts_feature(
     with_album_view: bool = False,
     with_menu_scroll: bool = False,
+    with_hold_menu: bool = False,
     with_bt_accessory: bool = False,
     with_iem_audio: bool = False,
     with_artist_chrono: bool = False,
@@ -6333,13 +6348,15 @@ def build_display_opts_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
 ) -> FeatureSpec:
-    """Return the internal FeatureSpec for Display Options (Now Playing 3/2-Line & 5-speed Text Speed)."""
+    """Return the internal FeatureSpec for Now Playing, Text Speed, and Hold Menu options."""
     ddir = PATCHES_DIR / "display_opts"
     defines: list[str] = []
     if with_album_view:
         defines.append("DISPLAY_OPTS_WITH_ALBUM_VIEW")
     if with_menu_scroll:
         defines.append("DISPLAY_OPTS_WITH_MENU_SCROLL")
+    if with_hold_menu:
+        defines.append("DISPLAY_OPTS_WITH_HOLD_MENU")
     for cname, enabled in (
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
@@ -6629,7 +6646,7 @@ def compile_and_link_features(
         + (24 if "smart_scrobble" in feat_names else 0)
         + (28 if "iem_audio" in feat_names else 0)
         + ((8 if "iem_audio" in feat_names else 12) if "bt_accessory" in feat_names else 0)
-        + (4 if ("album_view" in feat_names or "menu_scroll" in feat_names) else 0)
+        + (4 if ("album_view" in feat_names or "menu_scroll" in feat_names or "hold_menu" in feat_names) else 0)
     )
     if bss_size != expected_bss:
         raise ValueError(f"Unexpected .bss size {bss_size}B (expected {expected_bss}B)")
@@ -7502,7 +7519,11 @@ def main() -> int:
         for dep in FEATURE_DEPENDENCIES.get(name, ()):
             if dep not in feature_set:
                 raise ValueError(f"Feature {name!r} requires dependency {dep!r}")
-    has_display_opts = ("album_view" in feature_set or "menu_scroll" in feature_set)
+    has_display_opts = (
+        "album_view" in feature_set
+        or "menu_scroll" in feature_set
+        or "hold_menu" in feature_set
+    )
 
     def instantiate_feature(name: str) -> FeatureSpec:
         if name == "gapless":
@@ -7698,6 +7719,7 @@ def main() -> int:
             build_display_opts_feature(
                 with_album_view=("album_view" in feature_set),
                 with_menu_scroll=("menu_scroll" in feature_set),
+                with_hold_menu=("hold_menu" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),

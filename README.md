@@ -51,8 +51,8 @@ You do **not** have to guess when patching: the **browser patcher**, **`pixo141p
 ### System, power & localization
 - `header_battery`, `about_battery` — calibrated `Q4` voltage curve (using Apple's per-generation 15-point Li-Ion table: `0x103902C2` on 2G, `0x103902A4` on 1G across FireWire and USB), Microdrive spin-up blanker, top-right `XX%` with upright Battery / Bolt / Plug icons, automatic `About` row de-duplication.
 - `pomodoro`, `timer_recovery`, `alarm_light`, `alarm_pattern`, `clock_shortcuts`.
-- `hold_menu` (`Hold MENU` → Home; when already on the Main Menu, toggles the LCD backlight `On`/`Off`), `menu_scroll` (`Settings → Text Speed` 5-speed horizontal marquee scrolling in menus: `Normal` [default] / `Slow` [`4 px` smooth step matching stock Now Playing] / `Fast` / `Faster` / `Off` [stock static `...` truncation], without altering Now Playing's title scroll), `perf_fixes`, `lcd_serialization`.
-- `i18n` — `5` full UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano` — `94` localized UI keys / `376` translated strings, `0` missing glyphs) with automatic English fallback across the remaining `14` stock bundles.
+- `hold_menu` (`Settings → Hold Menu`: `Home` [default] — Hold MENU returns straight to the Main Menu from deeper screens without the slide-back animation, clearing any active `Browse` detour, or toggles the stock LCD backlight from the Main Menu; `Backlight` — stock backlight behavior on every screen with no Home navigation; persistent across reboots and restored to `Home` by Reset All Settings), `menu_scroll` (`Settings → Text Speed` 5-speed horizontal marquee scrolling in menus: `Normal` [default] / `Slow` [`4 px` smooth step matching stock Now Playing] / `Fast` / `Faster` / `Off` [stock static `...` truncation], without altering Now Playing's title scroll), `perf_fixes`, `lcd_serialization`.
+- `i18n` — `5` full UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano` — `97` localized UI keys / `388` translated strings, `0` missing glyphs) with automatic English fallback across the remaining `14` stock bundles.
 
 ## How to install
 

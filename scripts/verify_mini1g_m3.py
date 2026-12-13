@@ -393,7 +393,7 @@ def suite_m3_0_static_audit(
 
 
 # ---------------------------------------------------------------------------
-# Suite M3-1: Pixo Resources, ALBUM_VIEW_SPANS, 25-Row Menu 0x278D & 5-Locale i18n
+# Suite M3-1: Pixo Resources, ALBUM_VIEW_SPANS, 26-Row Menu 0x278D & 5-Locale i18n
 # ---------------------------------------------------------------------------
 def suite_m3_1_pixo_i18n_and_parity(
     enhanced_osos: bytes,
@@ -420,12 +420,12 @@ def suite_m3_1_pixo_i18n_and_parity(
     loc_s = _pixo_locale_directory_1g(stock_1g)
 
     if full_40:
-        exp_counts = {"BMap": 97, "LDTm": 1, "Menu": 37, "Str ": 576, "TCmd": 1, "Type": 116, "View": 356}
+        exp_counts = {"BMap": 97, "LDTm": 1, "Menu": 37, "Str ": 579, "TCmd": 1, "Type": 116, "View": 356}
         got_counts = {k: len(v) for k, v in main_e.items()}
         assert got_counts == exp_counts, f"MAIN counts {got_counts} != {exp_counts}"
         m278d_off, m278d_sz = main_e["Menu"][0x278D]
         m278d_rows = b141.pixo_records(enhanced_osos[m278d_off : m278d_off + m278d_sz])
-        assert len(m278d_rows) == 25, f"Menu 0x278D rows={len(m278d_rows)} != 25"
+        assert len(m278d_rows) == 26, f"Menu 0x278D rows={len(m278d_rows)} != 26"
 
     # 2. Reserved-ID leak & UTF-8 integrity across MAIN Str
     data = json.loads((b141.PATCHES_DIR / "i18n" / "translations.json").read_text(encoding="utf-8"))
@@ -505,7 +505,7 @@ def suite_m3_1_pixo_i18n_and_parity(
             extra_keys = set(eloc["entries"]) - set(sloc["entries"])
             assert extra_keys == set(expected_tr), f"Locale {code} custom keys mismatch"
             if full_40:
-                assert len(eloc["entries"]) == 493, f"Locale {code} count {len(eloc['entries'])} != 493"
+                assert len(eloc["entries"]) == 496, f"Locale {code} count {len(eloc['entries'])} != 496"
 
             # Reserved neutral MAIN-only keys must not leak into locales
             for nid in (*range(0x617A, 0x617E), *range(0x61E7, 0x61EB)):
@@ -563,11 +563,11 @@ def suite_m3_1_pixo_i18n_and_parity(
                 assert enhanced_osos[o1 : o1 + s1] == enh_2g[o2 : o2 + s2], (
                     f"MAIN {grp} 0x{key:04X} payload mismatch vs Mini 2G"
                 )
-        parity_msg = "100% byte-exact Menu 0x278D (25 rows), BMap, Str, View & TCmd parity vs Mini 2G"
+        parity_msg = "100% byte-exact Menu 0x278D (26 rows), BMap, Str, View & TCmd parity vs Mini 2G"
 
     return True, [
         f"PASS [Suite M3-1]: ALBUM_VIEW_SPANS ({len(span_diffs)} diff bytes), MAIN ({len(main_e['Str '])} Str, "
-        f"{len(main_e['Menu'])} Menu, {len(main_e['View'])} View), 4 locales (493 Str each) & 14 untouched "
+        f"{len(main_e['Menu'])} Menu, {len(main_e['View'])} View), 4 locales (496 Str each) & 14 untouched "
         f"locales (399 Str, 0 diffs), 0 glyph gaps across 4 fonts, Settings <=114px, {parity_msg}."
     ]
 
@@ -872,15 +872,21 @@ def suite_m3_2_scriptvm(
 
     if "hold_menu" in feat_set:
         for is_main in (1, 0):
-            vm = _new_vm()
-            vm.method_handlers[(0x8A9, 0x7F)] = lambda sel, im=is_main: im
-            vm.call(1972, 42)
-            if is_main:
-                assert ("method", (0x8B8, 0xCB, (42,))) in vm.calls
-                assert ("atom", (1720, (1707,))) not in vm.calls
-            else:
-                assert ("atom", (1720, (1707,))) in vm.calls
-                assert not any(c[0] == "method" and c[1][1] == 0xCB for c in vm.calls)
+            for backlight_mode in (0, 1):
+                vm = _new_vm()
+                vm.method_handlers[(0x8A9, 0x7F)] = lambda sel, im=is_main: im
+                vm.method_handlers[(0x8B8, 0xCB)] = lambda arg: 0
+                vm.method_handlers[(0x8C6, 0x13F)] = (
+                    lambda prop, dft, mode=backlight_mode: 0x61FF if mode else 0x61FE
+                )
+                vm.call(1972, 42)
+                assert ("method", (0x8C6, 0x13F, (0x61FD, 0x2780))) in vm.calls
+                if is_main or backlight_mode:
+                    assert ("method", (0x8B8, 0xCB, (42,))) in vm.calls
+                    assert ("atom", (1720, (1707,))) not in vm.calls
+                else:
+                    assert ("atom", (1720, (1707,))) in vm.calls
+                    assert ("method", (0x8B8, 0xCB, (42,))) not in vm.calls
         executed_flows.append("hold_menu")
 
     if "np_actions" in feat_set:
@@ -1099,7 +1105,7 @@ def suite_m3_3_settings_prefs_chain(
         assert (em.read32(prefs + 0xB34) & ~0x01000000) == 0x5A00C381
 
     # 1. Chained Preferences::load (0x0AEF14)
-    em.write8(prefs + 0xB22, 0xFF)  # invalid mode -> sanitizes to 1 (bits 1..3 cleared)
+    em.write8(prefs + 0xB22, 0xFF)  # invalid scroll mode clears; bit 0 and Hold Key bit 4 survive
     em.write8(prefs + 0xB39, 0xFF)  # bt_accessory sanitizes to 0x03
     em.write8(prefs + 0xB3A, 0xFF)  # iem_audio sanitizes
     em.write8(prefs + 0xB3B, 0xFF)
@@ -1111,14 +1117,14 @@ def suite_m3_3_settings_prefs_chain(
     em.write32(em.regs[13] + 12, ARMv4TEmu.SENTINEL_LR)
     em.run(_a1g(0x000AF228))
     assert em.regs[0] == 1
-    assert em.read8(prefs + 0xB22) == 0x01
-    assert em.read32(syms["g_display_opts"]) == 0x01
+    assert em.read8(prefs + 0xB22) == 0x11
+    assert em.read32(syms["g_display_opts"]) == 0x11
     assert em.read8(prefs + 0xB39) == 0x03
     assert em.read32(syms["g_iem_prefs_raw"]) == 0x0003  # 0xFF gain clamped >=13 -> 0
     _assert_canaries()
 
     # 2. Chained Preferences::reset_defaults (0x088998, r4 = prefs + 8)
-    em.write8(prefs + 0xB22, 0x05)
+    em.write8(prefs + 0xB22, 0x15)
     em.write8(prefs + 0xB39, 0x03)
     em.write8(prefs + 0xB3A, 0x11)
     em.write8(prefs + 0xB3B, 0x22)
@@ -1167,10 +1173,18 @@ def suite_m3_3_settings_prefs_chain(
     assert _sget(0x61FF)[0] == 0
 
     # Walk all 10 chained modules head-to-tail:
-    # (1) display_opts (0x61BE / 0x61BF -> 0xB22)
+    # (1) display_opts (0x61BE / 0x61BF / 0x61FD -> 0xB22)
     assert _sset(0x61BE, 0x618D) == 1 and _sget(0x61BE) == (1, 0x618D)
     assert _sset(0x61BF, 0x61C2) == 1 and _sget(0x61BF) == (1, 0x61C2)
     assert em.read8(prefs + 0xB22) == 0x03
+    assert _sset(0x61FD, 0x61FF) == 1 and _sget(0x61FD) == (1, 0x61FF)
+    assert em.read8(prefs + 0xB22) == 0x13
+    assert _sset(0x61BF, 0x61C1) == 1 and em.read8(prefs + 0xB22) == 0x11
+    assert _sset(0x61BE, 0x618C) == 1 and em.read8(prefs + 0xB22) == 0x10
+    assert _sset(0x61FD, 0x283F) == 1 and _sget(0x61FD) == (1, 0x61FE)
+    assert em.read8(prefs + 0xB22) == 0x00
+    assert _sset(0x61BE, 0x618D) == 1
+    assert _sset(0x61BF, 0x61C2) == 1 and em.read8(prefs + 0xB22) == 0x03
 
     # (2) bt_accessory (0x61B9 summary; 0x61BA / 0x61BB settable -> 0xB39)
     assert _sset(0x61BA, 0x27A1) == 1 and _sget(0x61BA) == (1, 0x27A1)
@@ -1231,7 +1245,8 @@ def suite_m3_3_settings_prefs_chain(
     return True, [
         "PASS [Suite M3-3]: Full 10-module Preferences::load (0x0AEF14), reset_defaults (0x088998), "
         "Settings::get/set_property (0x0706FC/0x0C5D10) chain verified end-to-end (0xB22..0xB43 + "
-        "0xB34 bit 24 + 0x6168; 0 cross-clobbers; 0xB21/0xB23/0xB38/0xB40 canaries intact)."
+        "0xB34 bit 24 + 0x6168; Hold Key native -1 query bit isolation; 0 cross-clobbers; "
+        "0xB21/0xB23/0xB38/0xB40 canaries intact)."
     ]
 
 

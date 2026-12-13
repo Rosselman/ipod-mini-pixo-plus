@@ -732,6 +732,7 @@ def audit_resources(
         + (5 if "bt_accessory" in features else 0)
         + (3 if "album_view" in features else 0)
         + (5 if "menu_scroll" in features else 0)
+        + (3 if "hold_menu" in features else 0)
     )
     if len(strs) != exp_main_strs:
         ok = False
@@ -903,16 +904,17 @@ def audit_resources(
 
     if "hold_menu" in features:
         exp_hold = bytes.fromhex(
+            "3b08c635013f395861fd5827803a00025861ff13070013"
             "3b08a935007f393b06c63a0001070013"
             "3b08b83500cb395400003a0001024305"
-            "3b06b8393b06ab3a000102430500"
+            "3b06b8393b06ab3a00010243050000"
         )
-        if funcs.get(1972) != (1, 0, 3, exp_hold):
+        if funcs.get(1972) != (1, 0, 4, exp_hold):
             ok = False
             details.append(f"FAIL: hold_menu atom 1972 mismatch: {funcs.get(1972)}")
         else:
             details.append(
-                "PASS: hold_menu TCmd atom 1972 (0x07B4) patched to App::sel_7F(1734) ? Dev::sel_CB(arg0) : withAnimationsDisabled(goHome)."
+                "PASS: hold_menu atom 1972 dispatches Main Menu backlight, deep-screen Home, or deep-screen stock backlight according to the saved mode."
             )
     else:
         if funcs.get(1972) != stock_funcs.get(1972):
@@ -988,6 +990,7 @@ def audit_resources(
             + (1 if "alarm_light" in features else 0)
             + (1 if "album_view" in features else 0)
             + (1 if "menu_scroll" in features else 0)
+            + (1 if "hold_menu" in features else 0)
             + (1 if "skip_guard" in features else 0)
             + (1 if "header_battery" in features else 0)
             + (1 if "jack_resume" in features else 0)
@@ -1307,6 +1310,7 @@ def audit_resources(
             + 1
             + (1 if "album_view" in features else 0)
             + (1 if "menu_scroll" in features else 0)
+            + (1 if "hold_menu" in features else 0)
             + (1 if "skip_guard" in features else 0)
             + (1 if "header_battery" in features else 0)
             + (1 if "jack_resume" in features else 0)
@@ -1737,6 +1741,7 @@ def audit_resources(
     ia_strs = set(range(0x6182, 0x618C)) if "iem_audio" in features else set()
     av_strs = {0x618C, 0x618D, 0x61BE} if "album_view" in features else set()
     ms_strs = {0x618E, 0x618F, 0x61BF, 0x61C1, 0x61C2} if "menu_scroll" in features else set()
+    hm_strs = {0x61FD, 0x61FE, 0x61FF} if "hold_menu" in features else set()
     bt_views = {0x61B9, 0x61BA} if "bt_accessory" in features else set()
     bt_menus = {0x61B9} if "bt_accessory" in features else set()
     bt_strs = set(range(0x61B9, 0x61BE)) if "bt_accessory" in features else set()
@@ -1765,7 +1770,7 @@ def audit_resources(
                 *range(0x61FD, 0x6200),
             )
             if k in groups[tag][2]
-            and not (tag == "Str " and (k in av_strs or k in ms_strs))
+            and not (tag == "Str " and (k in av_strs or k in ms_strs or k in hm_strs))
         ]
         + [
             (tag, "0x6181")
@@ -1957,6 +1962,7 @@ def audit_resources(
                     or ("bt_accessory" in features and k in bt_strs)
                     or ("album_view" in features and k in av_strs)
                     or ("menu_scroll" in features and k in ms_strs)
+                    or ("hold_menu" in features and k in hm_strs)
                 )
             )
         ]
@@ -1973,7 +1979,7 @@ def audit_resources(
         m_rows = pixo_records(enhanced_osos[m_off : m_off + m_sz])
         exp_rows = (
             15
-            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll") if f in features)
+            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu") if f in features)
             + 1
             + (1 if "header_battery" in features else 0)
             + (1 if "jack_resume" in features else 0)
@@ -1986,7 +1992,7 @@ def audit_resources(
             details.append(f"FAIL: skip_guard Menu 0x278D row count {len(m_rows)} != {exp_rows} or Audiobooks idx {ab_idxs}")
         else:
             ab = ab_idxs[0]
-            if ab != 5 + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll") if f in features):
+            if ab != 5 + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu") if f in features):
                 sg_ok = False
                 details.append(f"FAIL: skip_guard Audiobooks row index {ab} shifted unexpectedly")
             chev = m_rows[ab + 1]
@@ -2785,7 +2791,7 @@ def audit_resources(
         c_idxs = [i for i, r in enumerate(m_rows) if len(r) == 40 and word(r, 24) == 0x27B3 and word(r, 32) == 0x0000FF9E]
         exp_m278d_rows = (
             15
-            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "skip_guard") if f in features)
+            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu", "skip_guard") if f in features)
             + 1
             + (1 if "jack_resume" in features else 0)
             + (1 if "iem_audio" in features else 0)
@@ -3043,7 +3049,7 @@ def audit_resources(
         sc_idxs = [i for i, r in enumerate(m_rows) if len(r) == 40 and word(r, 24) == 0x283E and word(r, 32) == 0x0000FF9F]
         exp_278d = (
             15
-            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "skip_guard", "header_battery", "iem_audio", "bt_accessory") if f in features)
+            + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu", "skip_guard", "header_battery", "iem_audio", "bt_accessory") if f in features)
             + 1
         )
         if len(m_rows) != exp_278d or len(sc_idxs) != 1 or sc_idxs[0] + 1 >= len(m_rows):
@@ -3180,9 +3186,9 @@ def audit_resources(
     # Phase 16B hw_tone resource, Menu 0x278D[9] in-place replacement, TCmd & Espy 10B pixel width audit
     m278d_rows = pixo_records(enhanced_osos[menus[0x278D][0] : menus[0x278D][0] + menus[0x278D][1]])
     exp_278d_ht = 15 + sum(
-        1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "skip_guard", "header_battery", "jack_resume", "iem_audio", "bt_accessory") if f in features
+        1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu", "skip_guard", "header_battery", "jack_resume", "iem_audio", "bt_accessory") if f in features
     )
-    eq_idx_exp = 6 + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "skip_guard") if f in features)
+    eq_idx_exp = 6 + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu", "skip_guard") if f in features)
     if "hw_tone" in features:
         assert tone_base is not None
         tone_open, tone_screen = tone_base, tone_base + 1
@@ -3370,8 +3376,11 @@ def audit_resources(
         if 77 + 33 > 114:
             ac_ok = False
 
-        ac_spare_range = range(0x61FD, 0x6200) if "up_next" in features else range(0x61F3, 0x61FC)
-        ac_spare_label = "0x61FD..0x61FF" if "up_next" in features else "0x61F3..0x61FB"
+        ac_spare_range = [
+            k for k in (range(0x61FD, 0x6200) if "up_next" in features else range(0x61F3, 0x61FC))
+            if not ("hold_menu" in features and 0x61FD <= k < 0x6200)
+        ]
+        ac_spare_label = "0x61FD..0x61FF" if "up_next" in features and "hold_menu" not in features else ("0x61F3..0x61FB" if "up_next" not in features else "no spare IDs")
         leaked_ac_spare = [
             (tag, hex(k))
             for tag in groups
@@ -3401,6 +3410,8 @@ def audit_resources(
             if "up_next" in features
             else list(range(0x61F0, 0x6200))
         )
+        if "hold_menu" in features:
+            ac_dis_range = [k for k in ac_dis_range if not 0x61FD <= k < 0x6200]
         leaked_ac = [
             (tag, hex(k))
             for tag in groups
@@ -3596,15 +3607,16 @@ def audit_resources(
                     un_ok = False
                     details.append(f"FAIL: up_next MAIN Str 0x{sid:04X} ({txt!r}) width {w}>{budget} (miss={miss})")
 
+        un_spare_range = range(0x61FD, 0x6200) if "hold_menu" not in features else range(0)
         leaked_un_spare = [
             (tag, hex(k))
             for tag in groups
-            for k in range(0x61FD, 0x6200)
+            for k in un_spare_range
             if k in groups[tag][2]
         ] + [
             (f"locale:{code}", hex(k))
             for code, linfo in enh_locales_res.items()
-            for k in range(0x61FD, 0x6200)
+            for k in un_spare_range
             if k in linfo["entries"]
         ]
         if leaked_un_spare:
@@ -3614,12 +3626,15 @@ def audit_resources(
         if un_ok:
             details.append(
                 f"PASS: up_next verified (View 0x61F3..0x61FB, Menu 0x61F9[3]/0x61FB[1], "
-                f"MAIN Str 0x61F3..0x61F7 max={max_row_w}px<=124px marquee, TCmd {un_open}..{un_clr}, 0x61FD..0x61FF free)."
+                f"MAIN Str 0x61F3..0x61F7 max={max_row_w}px<=124px marquee, TCmd {un_open}..{un_clr}, "
+                f"{'0x61FD..0x61FF owned by hold_menu' if 'hold_menu' in features else '0x61FD..0x61FF free'})."
             )
         else:
             ok = False
     else:
         un_dis_range = [k for k in range(0x61F3, 0x6200) if not (k == 0x61FC and "artist_chrono" in features)]
+        if "hold_menu" in features:
+            un_dis_range = [k for k in un_dis_range if not 0x61FD <= k < 0x6200]
         leaked_un = [
             (tag, hex(k))
             for tag in groups
@@ -3647,7 +3662,7 @@ def audit_resources(
     # Phase 21B iem_audio resource, Menu 0x278D chevron row, Menu 0x6182 (4 rows), View 0x6182..0x6183 & Espy 10B audit
     m278d_ia_rows = pixo_records(enhanced_osos[menus[0x278D][0] : menus[0x278D][0] + menus[0x278D][1]])
     exp_278d_ia = 15 + sum(
-        1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "skip_guard", "header_battery", "jack_resume", "iem_audio", "bt_accessory") if f in features
+        1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "hold_menu", "skip_guard", "header_battery", "jack_resume", "iem_audio", "bt_accessory") if f in features
     )
     if "iem_audio" in features:
         assert iem_base is not None
@@ -4068,7 +4083,10 @@ def audit_resources(
                     f"FAIL: bt_accessory MAIN {combo_label} width {wa}+6+{wb}={wa + 6 + wb} > 114 px (miss={ma + mb})"
                 )
         bt_spare_set = tuple(
-            k for k, fn in ((0x61BE, "album_view"), (0x61BF, "menu_scroll")) if fn not in features
+            k for k, fn in (
+                (0x61BE, "album_view"), (0x61BF, "menu_scroll"),
+                (0x61FD, "hold_menu"), (0x61FE, "hold_menu"), (0x61FF, "hold_menu"),
+            ) if fn not in features
         )
         leaked_bt_spare = [
             (tag, hex(k))
@@ -4100,6 +4118,8 @@ def audit_resources(
             bt_dis_keys.append(0x61BE)
         if "menu_scroll" not in features:
             bt_dis_keys.append(0x61BF)
+        if "hold_menu" not in features:
+            bt_dis_keys.extend((0x61FD, 0x61FE, 0x61FF))
         leaked_bt = [
             (tag, hex(k))
             for tag in groups
@@ -4119,7 +4139,7 @@ def audit_resources(
 
     # Phase 28B display_opts resource, Menu 0x278D inline cycle rows & Espy 10B pixel width audit
     do_rows = pixo_records(enhanced_osos[menus[0x278D][0] : menus[0x278D][0] + menus[0x278D][1]])
-    if "album_view" in features or "menu_scroll" in features:
+    if "album_view" in features or "menu_scroll" in features or "hold_menu" in features:
         do_ok = True
         anchor_key = 0x6150 if "alarm_light" in features else 0x27A3
         do_anchor = [i for i, r in enumerate(do_rows) if len(r) == 40 and word(r, 24) == anchor_key]
@@ -4128,7 +4148,7 @@ def audit_resources(
             details.append(f"FAIL: display_opts Menu 0x278D anchor 0x{anchor_key:04X} invalid: {do_anchor}")
         else:
             pos = do_anchor[0] + 1
-            for prop_fn, prop_id in (("album_view", 0x61BE), ("menu_scroll", 0x61BF)):
+            for prop_fn, prop_id in (("album_view", 0x61BE), ("menu_scroll", 0x61BF), ("hold_menu", 0x61FD)):
                 if prop_fn in features:
                     if pos >= len(do_rows) or struct.unpack("<10I", do_rows[pos]) != (
                         0x24, 0x26, 0x1B42, 2007 * 4 + 2, 0, prop_id, prop_id, 0x2780, prop_id, 0
@@ -4157,6 +4177,13 @@ def audit_resources(
             })
             for v in ("Normal", "Slow", "Fast", "Faster", "Off"):
                 do_combos.append((f"Text Speed+{v}", "Text Speed", v))
+        if "hold_menu" in features:
+            exp_do_main.update({
+                0x61FD: b"Hold Menu\x00",
+                0x61FE: b"Home\x00",
+                0x61FF: b"Backlight\x00",
+            })
+            do_combos.extend((("Hold Menu+Home", "Hold Menu", "Home"), ("Hold Menu+Backlight", "Hold Menu", "Backlight")))
         for sid, exp_b in exp_do_main.items():
             soff, ssz = strs.get(sid, (0, 0))
             if ssz == 0 or enhanced_osos[soff : soff + ssz] != exp_b:
@@ -4165,21 +4192,25 @@ def audit_resources(
         for lbl, ta, tb in do_combos:
             wa, ma = f10_do.measure(ta)
             wb, mb = f10_do.measure(tb)
-            if ma or mb or (wa + 6 + wb) > 114:
+            # Hold Menu + Backlight uses 10px side gutters in the 138px content area.
+            width_limit = 118 if ta == "Hold Menu" else 114
+            if ma or mb or (wa + 6 + wb) > width_limit:
                 do_ok = False
-                details.append(f"FAIL: display_opts MAIN {lbl} width {wa}+6+{wb}={wa + 6 + wb} > 114 px")
+                details.append(
+                    f"FAIL: display_opts MAIN {lbl} width {wa}+6+{wb}={wa + 6 + wb} > {width_limit} px"
+                )
         if do_ok:
             details.append(
                 f"PASS: display_opts resources verified (Menu 0x278D[{do_anchor[0] + 1}..], "
-                f"{len(exp_do_main)} MAIN Str <= 114px, 0x61C3..0x61C7 free)."
+                f"{len(exp_do_main)} MAIN Str widths fit, 0x61C3..0x61C7 free)."
             )
         else:
             ok = False
     else:
-        stray_do = [i for i, r in enumerate(do_rows) if word(r, 24) in (0x61BE, 0x61BF)]
+        stray_do = [i for i, r in enumerate(do_rows) if word(r, 24) in (0x61BE, 0x61BF, 0x61FD)]
         if stray_do:
             ok = False
-            details.append(f"FAIL: display_opts disabled but Menu 0x278D contains 0x61BE/0x61BF at {stray_do}")
+            details.append(f"FAIL: display_opts disabled but Menu 0x278D contains 0x61BE/0x61BF/0x61FD at {stray_do}")
 
     return ok, details
 
@@ -5098,8 +5129,11 @@ def audit_i18n_resources(
                         ac_i18n_ok = False
                         ok = False
                         details.append(f"FAIL: artist_chrono esES Str 0x{sid:04X} ({exp_t!r}) width {w_es}!={exp_w} (miss={miss_es})")
-        ac_spare_es = range(0x61FD, 0x6200) if "up_next" in feat_set else range(0x61F3, 0x61FC)
-        ac_spare_es_lbl = "0x61FD..0x61FF" if "up_next" in feat_set else "0x61F3..0x61FB"
+        ac_spare_es = [
+            s for s in (range(0x61FD, 0x6200) if "up_next" in feat_set else range(0x61F3, 0x61FC))
+            if not ("hold_menu" in feat_set and 0x61FD <= s < 0x6200)
+        ]
+        ac_spare_es_lbl = "0x61FD..0x61FF" if "up_next" in feat_set and "hold_menu" not in feat_set else ("0x61F3..0x61FB" if "up_next" not in feat_set else "no spare IDs")
         if 73 + 32 > 114 or any(s in es_ent for s in ac_spare_es):
             ac_i18n_ok = False
             ok = False
@@ -5115,6 +5149,8 @@ def audit_i18n_resources(
             if "up_next" in feat_set
             else list(range(0x61F0, 0x6200))
         )
+        if "hold_menu" in feat_set:
+            ac_dis_es = [s for s in ac_dis_es if not 0x61FD <= s < 0x6200]
         leaked_ac_es = [hex(s) for s in ac_dis_es if s in enh_locales["esES"]["entries"]]
         if leaked_ac_es:
             ok = False
@@ -5149,17 +5185,20 @@ def audit_i18n_resources(
                         details.append(
                             f"FAIL: up_next esES Str 0x{sid:04X} ({exp_t!r}) width {w_es}!={exp_w} > {budget} (miss={miss_es})"
                         )
-        if any(s in es_ent for s in range(0x61FD, 0x6200)):
+        if "hold_menu" not in feat_set and any(s in es_ent for s in range(0x61FD, 0x6200)):
             un_i18n_ok = False
             ok = False
             details.append("FAIL: up_next esES leaked 0x61FD..0x61FF")
         if un_i18n_ok:
             details.append(
                 f"PASS: up_next i18n verified (esES Str 0x61F3..0x61F7 headers<=77px<=100px, "
-                f"rows<=101px<=114px, 0 missing glyphs, count={len(es_ent)}, 0x61FD..0x61FF absent)."
+                f"rows<=101px<=114px, 0 missing glyphs, count={len(es_ent)}, "
+                f"{'0x61FD..0x61FF owned by hold_menu' if 'hold_menu' in feat_set else '0x61FD..0x61FF absent'})."
             )
     else:
         un_dis_es_range = [s for s in range(0x61F3, 0x6200) if not (s == 0x61FC and "artist_chrono" in feat_set)]
+        if "hold_menu" in feat_set:
+            un_dis_es_range = [s for s in un_dis_es_range if not 0x61FD <= s < 0x6200]
         leaked_un_es = [hex(s) for s in un_dis_es_range if s in enh_locales["esES"]["entries"]]
         if leaked_un_es:
             ok = False
@@ -5283,7 +5322,12 @@ def audit_i18n_resources(
                 details.append(
                     f"FAIL: bt_accessory esES {combo_name} width {wa}+6+{wb}={wa + 6 + wb} > 114 px (miss={ma + mb})"
                 )
-        bt_es_spare = [s for s, fn in ((0x61BE, "album_view"), (0x61BF, "menu_scroll")) if fn not in feat_set]
+        bt_es_spare = [
+            s for s, fn in (
+                (0x61BE, "album_view"), (0x61BF, "menu_scroll"),
+                (0x61FD, "hold_menu"), (0x61FE, "hold_menu"), (0x61FF, "hold_menu"),
+            ) if fn not in feat_set
+        ]
         if any(s in es_ent for s in bt_es_spare):
             bt_i18n_ok = False
             ok = False
@@ -5340,7 +5384,7 @@ def audit_elf_and_hooks(
         + (24 if "smart_scrobble" in features else 0)
         + (28 if "iem_audio" in features else 0)
         + ((8 if "iem_audio" in features else 12) if "bt_accessory" in features else 0)
-        + (4 if ("album_view" in features or "menu_scroll" in features) else 0)
+        + (4 if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else 0)
     )
 
     if int(manifest["sections"].get("elf_bytes", 0)) == 0:
@@ -5705,7 +5749,7 @@ def audit_elf_and_hooks(
             )
 
     # 0x070A30 / 0x0C5EA8 head ownership across {display_opts, bt_accessory, iem_audio, artist_chrono, hw_tone, jack_resume, header_battery, skip_guard, media_actions, alarm_light} (1024 combinations)
-    if "album_view" in features or "menu_scroll" in features:
+    if "album_view" in features or "menu_scroll" in features or "hold_menu" in features:
         do_s_hooks = {
             0x070A30: ("b", "display_opts_settings_get_hook"),
             0x0C5EA8: ("b", "display_opts_settings_set_hook"),
@@ -6169,7 +6213,7 @@ def audit_elf_and_hooks(
         hb_mget_dis = extract_func_disasm("header_battery_media_get_hook")
         hb_sget_dis = extract_func_disasm("header_battery_settings_get_hook")
         hb_sset_dis = extract_func_disasm("header_battery_settings_set_hook")
-        has_do_head = ("album_view" in features or "menu_scroll" in features)
+        has_do_head = ("album_view" in features or "menu_scroll" in features or "hold_menu" in features)
         exp_hb_sget = (
             "display_opts_settings_get_hook"
             if has_do_head
@@ -6595,7 +6639,7 @@ def audit_elf_and_hooks(
             jr_next_s = ("<alarm_get_hook>", "<alarm_set_hook>")
         else:
             jr_next_s = ("00070a34", "000c5eac")
-        has_do_head = ("album_view" in features or "menu_scroll" in features)
+        has_do_head = ("album_view" in features or "menu_scroll" in features or "hold_menu" in features)
         exp_jr_sget = (
             "display_opts_settings_get_hook"
             if has_do_head
@@ -6817,7 +6861,7 @@ def audit_elf_and_hooks(
             ht_next_s = ("<alarm_get_hook>", "<alarm_set_hook>")
         else:
             ht_next_s = ("00070a34", "000c5eac")
-        has_do_head = ("album_view" in features or "menu_scroll" in features)
+        has_do_head = ("album_view" in features or "menu_scroll" in features or "hold_menu" in features)
         exp_ht_pload_sym = (
             "display_opts_prefs_load_hook"
             if has_do_head
@@ -6924,7 +6968,7 @@ def audit_elf_and_hooks(
         }
         if "iem_audio" not in features and "bt_accessory" not in features:
             stock_ht[0x151424] = 0xEBFB3E19
-            if "album_view" not in features and "menu_scroll" not in features:
+            if "album_view" not in features and "menu_scroll" not in features and "hold_menu" not in features:
                 stock_ht[0x0AF228] = 0xE8BD8070
                 stock_ht[0x088CCC] = 0xE8BD8038
         bad_stock_ht = [
@@ -6983,7 +7027,7 @@ def audit_elf_and_hooks(
             and hook_mnem_map.get(0x070A30) == "b"
             and hook_sym_map.get(0x070A30) == (
                 "display_opts_settings_get_hook"
-                if ("album_view" in features or "menu_scroll" in features)
+                if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features)
                 else (
                     "bt_acc_settings_get_hook"
                     if "bt_accessory" in features
@@ -6993,7 +7037,7 @@ def audit_elf_and_hooks(
             and hook_mnem_map.get(0x0C5EA8) == "b"
             and hook_sym_map.get(0x0C5EA8) == (
                 "display_opts_settings_set_hook"
-                if ("album_view" in features or "menu_scroll" in features)
+                if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features)
                 else (
                     "bt_acc_settings_set_hook"
                     if "bt_accessory" in features
@@ -7386,13 +7430,13 @@ def audit_elf_and_hooks(
             and hook_mnem_map.get(0x14FDC0) == "bl"
             and hook_sym_map.get(0x14FDC0) == "iem_audio_hp_change_hook"
             and hook_mnem_map.get(0x0AF228) == "b"
-            and hook_sym_map.get(0x0AF228) == ("display_opts_prefs_load_hook" if ("album_view" in features or "menu_scroll" in features) else ("bt_acc_prefs_load_hook" if "bt_accessory" in features else "iem_audio_prefs_load_hook"))
+            and hook_sym_map.get(0x0AF228) == ("display_opts_prefs_load_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else ("bt_acc_prefs_load_hook" if "bt_accessory" in features else "iem_audio_prefs_load_hook"))
             and hook_mnem_map.get(0x088CCC) == "b"
-            and hook_sym_map.get(0x088CCC) == ("display_opts_prefs_reset_hook" if ("album_view" in features or "menu_scroll" in features) else ("bt_acc_prefs_reset_hook" if "bt_accessory" in features else "iem_audio_prefs_reset_hook"))
+            and hook_sym_map.get(0x088CCC) == ("display_opts_prefs_reset_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else ("bt_acc_prefs_reset_hook" if "bt_accessory" in features else "iem_audio_prefs_reset_hook"))
             and hook_mnem_map.get(0x070A30) == "b"
-            and hook_sym_map.get(0x070A30) == ("display_opts_settings_get_hook" if ("album_view" in features or "menu_scroll" in features) else ("bt_acc_settings_get_hook" if "bt_accessory" in features else "iem_audio_settings_get_hook"))
+            and hook_sym_map.get(0x070A30) == ("display_opts_settings_get_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else ("bt_acc_settings_get_hook" if "bt_accessory" in features else "iem_audio_settings_get_hook"))
             and hook_mnem_map.get(0x0C5EA8) == "b"
-            and hook_sym_map.get(0x0C5EA8) == ("display_opts_settings_set_hook" if ("album_view" in features or "menu_scroll" in features) else ("bt_acc_settings_set_hook" if "bt_accessory" in features else "iem_audio_settings_set_hook"))
+            and hook_sym_map.get(0x0C5EA8) == ("display_opts_settings_set_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else ("bt_acc_settings_set_hook" if "bt_accessory" in features else "iem_audio_settings_set_hook"))
             and bool(ia_vol_dis and ia_hpi_dis and ia_hpc_dis and ia_pl_dis and ia_pr_dis and ia_sg_dis and ia_ss_dis)
             and bool(ia_c_vol_dis and ia_c_pcm_dis and ia_c_sync_dis and ia_c_get_dis and ia_c_set_dis)
             and "00146444" in ia_vol_dis
@@ -7434,7 +7478,7 @@ def audit_elf_and_hooks(
             stock_ia[0x146440] = 0xE92D407C
         if "hw_tone" not in features and "bt_accessory" not in features:
             stock_ia[0x151424] = 0xEBFB3E19
-            if "album_view" not in features and "menu_scroll" not in features:
+            if "album_view" not in features and "menu_scroll" not in features and "hold_menu" not in features:
                 stock_ia[0x0AF228] = 0xE8BD8070
                 stock_ia[0x088CCC] = 0xE8BD8038
         bad_stock_ia = [
@@ -7575,13 +7619,13 @@ def audit_elf_and_hooks(
             and hook_sym_map.get(0x151424) == exp_bt_151424_sym
             and bt_hp_ok
             and hook_mnem_map.get(0x0AF228) == "b"
-            and hook_sym_map.get(0x0AF228) == ("display_opts_prefs_load_hook" if ("album_view" in features or "menu_scroll" in features) else "bt_acc_prefs_load_hook")
+            and hook_sym_map.get(0x0AF228) == ("display_opts_prefs_load_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else "bt_acc_prefs_load_hook")
             and hook_mnem_map.get(0x088CCC) == "b"
-            and hook_sym_map.get(0x088CCC) == ("display_opts_prefs_reset_hook" if ("album_view" in features or "menu_scroll" in features) else "bt_acc_prefs_reset_hook")
+            and hook_sym_map.get(0x088CCC) == ("display_opts_prefs_reset_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else "bt_acc_prefs_reset_hook")
             and hook_mnem_map.get(0x070A30) == "b"
-            and hook_sym_map.get(0x070A30) == ("display_opts_settings_get_hook" if ("album_view" in features or "menu_scroll" in features) else "bt_acc_settings_get_hook")
+            and hook_sym_map.get(0x070A30) == ("display_opts_settings_get_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else "bt_acc_settings_get_hook")
             and hook_mnem_map.get(0x0C5EA8) == "b"
-            and hook_sym_map.get(0x0C5EA8) == ("display_opts_settings_set_hook" if ("album_view" in features or "menu_scroll" in features) else "bt_acc_settings_set_hook")
+            and hook_sym_map.get(0x0C5EA8) == ("display_opts_settings_set_hook" if ("album_view" in features or "menu_scroll" in features or "hold_menu" in features) else "bt_acc_settings_set_hook")
             and bool(bt_pwr_dis and bt_dosleep_dis and bt_deepsleep_dis and bt_wake_dis and bt_vol_dis and bt_pl_dis and bt_pr_dis and bt_sg_dis and bt_ss_dis)
             and bool(bt_c_sync_dis and bt_c_rst_dis and bt_c_get_dis and bt_c_set_dis and bt_c_pcm_dis and bt_c_curvol_dis and bt_c_onvol_dis and bt_c_ref_dis)
             and "001054dc" in bt_pwr_dis
@@ -7631,7 +7675,7 @@ def audit_elf_and_hooks(
                 stock_bt[0x146440] = 0xE92D407C
             if "hw_tone" not in features:
                 stock_bt[0x151424] = 0xEBFB3E19
-                if "album_view" not in features and "menu_scroll" not in features:
+                if "album_view" not in features and "menu_scroll" not in features and "hold_menu" not in features:
                     stock_bt[0x0AF228] = 0xE8BD8070
                     stock_bt[0x088CCC] = 0xE8BD8038
         bad_stock_bt = [
@@ -7647,7 +7691,7 @@ def audit_elf_and_hooks(
                 "PASS: bt_accessory disabled — 0x1054D8/0x0CA2B4/0x0CC330 (and unowned shared hooks) remain stock & bt_acc_*/g_bt_* absent."
             )
 
-    if "album_view" in features or "menu_scroll" in features:
+    if "album_view" in features or "menu_scroll" in features or "hold_menu" in features:
         do_pl_dis = extract_func_disasm("display_opts_prefs_load_hook")
         do_pr_dis = extract_func_disasm("display_opts_prefs_reset_hook")
         do_sg_dis = extract_func_disasm("display_opts_settings_get_hook")
@@ -15350,7 +15394,7 @@ def emulate_hw_tone_behavior(
         }
         if "iem_audio" not in feat_set and "bt_accessory" not in feat_set:
             stock_ht[0x151424] = 0xEBFB3E19
-            if "album_view" not in feat_set and "menu_scroll" not in feat_set:
+            if "album_view" not in feat_set and "menu_scroll" not in feat_set and "hold_menu" not in feat_set:
                 stock_ht[0x0AF228] = 0xE8BD8070
                 stock_ht[0x088CCC] = 0xE8BD8038
         if any(word(enhanced_osos, off) != exp for off, exp in stock_ht.items()) or any(
@@ -21013,7 +21057,7 @@ def emulate_iem_audio_behavior(
             stock_ia[0x146440] = 0xE92D407C
         if "hw_tone" not in feat_set and "bt_accessory" not in feat_set:
             stock_ia[0x151424] = 0xEBFB3E19
-            if "album_view" not in feat_set and "menu_scroll" not in feat_set:
+            if "album_view" not in feat_set and "menu_scroll" not in feat_set and "hold_menu" not in feat_set:
                 stock_ia[0x0AF228] = 0xE8BD8070
                 stock_ia[0x088CCC] = 0xE8BD8038
         if any(word(enhanced_osos, off) != exp for off, exp in stock_ia.items()) or any(
@@ -22553,11 +22597,12 @@ def emulate_hold_menu_behavior(
     details: list[str] = []
 
     exp_hold = bytes.fromhex(
+        "3b08c635013f395861fd5827803a00025861ff13070013"
         "3b08a935007f393b06c63a0001070013"
         "3b08b83500cb395400003a0001024305"
-        "3b06b8393b06ab3a000102430500"
+        "3b06b8393b06ab3a00010243050000"
     )
-    if funcs.get(1972) != (1, 0, 3, exp_hold):
+    if funcs.get(1972) != (1, 0, 4, exp_hold):
         return False, [f"FAIL: ARMv4TEmu hold_menu Atom 1972 mismatch: {funcs.get(1972)}"]
 
     def make_hm_emu() -> tuple[ARMv4TEmu, dict]:
@@ -22579,6 +22624,7 @@ def emulate_hold_menu_behavior(
             "hist_nodes": [],
             "calls": [],
             "globals": {0x08AC: 1},
+            "g_opts": symbols["g_display_opts"],
         }
 
         def s_a9658(em: ARMv4TEmu) -> int:
@@ -22631,7 +22677,7 @@ def emulate_hold_menu_behavior(
             e.reset_regs()
             sp0 = e.regs[13]
             e.regs[0] = dev
-            e.regs[1] = ev_arg
+            e.regs[1] = ev_arg & e.M32
             e.run(0x0A77C0)
             assert e.regs[13] == sp0
             state["calls"].append(("bl_ret", e.regs[0]))  # type: ignore[attr-defined]
@@ -22694,6 +22740,11 @@ def emulate_hold_menu_behavior(
                                     sync_hist()
                         elif owner == 0x8B8 and sel == 0xCB:
                             res = call_dev_cb(int(call_args[0]))
+                        elif owner == 0x8C6 and sel == 0x13F:
+                            assert call_args == [0x61FD, 0x2780]
+                            mode = (e.read32(int(state["g_opts"])) >> 4) & 1
+                            res = 0x61FF if mode else 0x61FE
+                            state["calls"].append(("settings_get_hold", mode))  # type: ignore[attr-defined]
                     else:
                         sym = int(fn)
                         state["calls"].append(("atom", sym))  # type: ignore[attr-defined]
@@ -22738,11 +22789,17 @@ def emulate_hold_menu_behavior(
                 elif op == 0x54:
                     stk.append(args[struct.unpack_from(">H", code, pc + 1)[0]])
                     pc += 3
+                elif op == 0x22:
+                    stk.append(-int(stk.pop()))
+                    pc += 1
                 elif op == 0x56:
                     stk.append(locals_arr[struct.unpack_from(">H", code, pc + 1)[0]])
                     pc += 3
                 elif op == 0x57:
                     locals_arr[struct.unpack_from(">H", code, pc + 1)[0]] = int(stk[-1])
+                    pc += 3
+                elif op == 0x58:
+                    stk.append(struct.unpack_from(">H", code, pc + 1)[0])
                     pc += 3
                 elif op == 0x6C:
                     sym = struct.unpack_from(">H", code, pc + 1)[0]
@@ -22763,6 +22820,7 @@ def emulate_hold_menu_behavior(
         state["set_stack"] = set_stack
         state["call_sel_7f"] = call_sel_7f
         state["call_bl_ev"] = call_bl_ev
+        state["call_dev_cb"] = call_dev_cb
         state["run_tcmd"] = run_tcmd
         return e, state
 
@@ -22838,12 +22896,41 @@ def emulate_hold_menu_behavior(
         ok = False
         details.append(f"FAIL: ARMv4TEmu HM-3: {exc}")
 
-    # --- HM-4: TCmd 0x2380 standalone size & browse_backstack goHome reset ---
+    # --- HM-4: Backlight mode on Main Menu/deep screens & untouched stock dispatcher ---
+    try:
+        emu, st = make_hm_emu()
+        ev_ptr = st["ev_ptr"]
+        g_opts = symbols["g_display_opts"]
+        assert word(enhanced_osos, 0x0A77C0) == 0xE1A02001
+        for stack in ([1734], [1734, 1870]):
+            st["set_stack"]([(atom, 0) for atom in stack])
+            for idx in range(5):
+                emu.write8(st["bl_st"] + idx, 0)
+            emu.write32(g_opts, 0x11)  # bit 4 selects Backlight; unrelated bit 0 is ignored
+            st["calls"].clear()
+            assert st["run_tcmd"](1972, ev_ptr) == 1
+            assert ("settings_get_hold", 1) in st["calls"]
+            assert st["screen_stack"] == stack
+            assert ("dev_sel_cb",) in st["calls"]
+            assert ("atom", 1720) not in st["calls"] and not any(c[0] == "go_home" for c in st["calls"])
+            assert emu.read8(st["bl_st"] + 3) == 1
+
+        emu.write32(g_opts, 0x01)
+        st["calls"].clear()
+        stock_ret = st["call_dev_cb"](ev_ptr)
+        assert st["calls"] == [("dev_sel_cb",), ("bl_ret", stock_ret)]
+        details.append("PASS: ARMv4TEmu HM-4 (Settings getter selects Backlight on every screen; stock 0x0A77C0 dispatcher remains byte-identical).")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: ARMv4TEmu HM-4: {exc}")
+
+    # --- HM-5: TCmd 0x2380 standalone size & browse_backstack goHome reset ---
     try:
         if feat_set == {"hold_menu"}:
-            assert len(tcmd_blob) == 39638, f"standalone hold_menu TCmd len {len(tcmd_blob)} != 39638"
-        else:
-            assert len(tcmd_blob) >= 39638
+            exp_tcmd_len = st_sz + len(exp_hold) - len(stock_funcs[1972][3])
+            assert len(tcmd_blob) == exp_tcmd_len, f"standalone hold_menu TCmd len {len(tcmd_blob)} != {exp_tcmd_len}"
+        # Other resource mutators can shrink TCmd (notably album_view), so only
+        # the standalone configuration has a feature-independent total size.
         if "browse_backstack" in feat_set:
             w = word(enhanced_osos, 0x0A4F10)
             assert (w & 0xFF000000) == 0xEB000000
@@ -22877,10 +22964,10 @@ def emulate_hold_menu_behavior(
             emu.regs[1] = 1734 * 4 + 2
             emu.run(symbols["bb_on_pop_pre"])
             assert emu.read32(g_snap + 0x00) == 0 and emu.read32(g_pend + 0x00) == 0
-        details.append("PASS: ARMv4TEmu HM-4 (TCmd 0x2380 size & browse_backstack goHome reset).")
+        details.append("PASS: ARMv4TEmu HM-5 (TCmd 0x2380 size & browse_backstack goHome reset).")
     except (AssertionError, RuntimeError) as exc:
         ok = False
-        details.append(f"FAIL: ARMv4TEmu HM-4: {exc}")
+        details.append(f"FAIL: ARMv4TEmu HM-5: {exc}")
 
     return ok, details
 
@@ -23761,7 +23848,7 @@ def emulate_bt_accessory_behavior(
                 stock_bt[0x146440] = 0xE92D407C
             if "hw_tone" not in feat_set:
                 stock_bt[0x151424] = 0xEBFB3E19
-                if "album_view" not in feat_set and "menu_scroll" not in feat_set:
+                if "album_view" not in feat_set and "menu_scroll" not in feat_set and "hold_menu" not in feat_set:
                     stock_bt[0x0AF228] = 0xE8BD8070
                     stock_bt[0x088CCC] = 0xE8BD8038
         if any(word(enhanced_osos, off) != exp for off, exp in stock_bt.items()) or any(
@@ -24651,7 +24738,7 @@ def emulate_display_opts_behavior(
             assert emu.regs[i] == v, f"0x{pc:06X} clobbered r{i}"
         return emu.regs[0]
 
-    if "album_view" not in feat_set and "menu_scroll" not in feat_set:
+    if not feat_set.intersection({"album_view", "menu_scroll", "hold_menu"}):
         stock_do = {
             0x0492D8: 0xE5940018,
             0x0DC3D4: 0xE92D4010,
@@ -24939,11 +25026,15 @@ def emulate_display_opts_behavior(
             assert env["call_sget"](0x61BF, TAG_PRID) == (1, 0x61C1)
             rc, ptr = env["call_sget"](0x61BF, TAG_STR)
             assert rc == 1 and read_cstr(emu, ptr) == b"Normal"
+        if "hold_menu" in feat_set:
+            assert env["call_sget"](0x61FD, TAG_PRID) == (1, 0x61FE)
+            rc, ptr = env["call_sget"](0x61FD, TAG_STR)
+            assert rc == 1 and read_cstr(emu, ptr) == b"Home"
         if "bt_accessory" in feat_set:
             assert env["call_sget"](0x61B9, TAG_PRID) == (1, 0x27A2)
         else:
             assert env["call_sget"](0x9999, TAG_PRID)[0] == 0
-        details.append("PASS: ARMv4TEmu DO-1 (factory defaults 0x61BE->0x618C, 0x61BF->0x61C1 & downstream fallthrough).")
+        details.append("PASS: ARMv4TEmu DO-1 (factory defaults 0x61BE->0x618C, 0x61BF->0x61C1, 0x61FD->0x61FE & downstream fallthrough).")
     except (AssertionError, RuntimeError) as exc:
         ok = False
         details.append(f"FAIL: ARMv4TEmu DO-1: {exc}")
@@ -25117,6 +25208,59 @@ def emulate_display_opts_behavior(
             ok = False
             details.append(f"FAIL: ARMv4TEmu DO-6..DO-7: {exc}")
 
+    # --- DO-10: Persistent Hold Menu Home/Backlight setting & shared-byte isolation ---
+    if "hold_menu" in feat_set:
+        try:
+            emu, env = make_do_emu()
+            prefs, settings, st = env["prefs"], env["settings"], env["st"]
+            g_opts = symbols["g_display_opts"]
+            assert env["call_sget"](0x61FD, TAG_PRID) == (1, 0x61FE)
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x61FF) == 1
+            assert (
+                emu.read8(prefs + 0xB22) == 0x10
+                and emu.read32(g_opts) == 0x10
+                and env["call_sget"](0x61FD, TAG_PRID) == (1, 0x61FF)
+                and int(st["dirty_calls"]) == 1
+                and (settings, TAG_WILDCARD, 0x61FD) in st["notified"]
+            )
+            # A repeated explicit write is a no-op; toggle returns to Home and saves again.
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x61FF) == 1
+            assert int(st["dirty_calls"]) == 1
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x283F) == 1
+            assert (
+                emu.read8(prefs + 0xB22) == 0
+                and emu.read32(g_opts) == 0
+                and env["call_sget"](0x61FD, TAG_PRID) == (1, 0x61FE)
+                and int(st["dirty_calls"]) == 2
+            )
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x9999) == 0
+
+            # Changing any other display option must preserve Hold Menu, and vice versa.
+            emu.write8(prefs + 0xB22, 0x1F)
+            emu.write32(g_opts, 0x1F)
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x61FE) == 1
+            assert emu.read8(prefs + 0xB22) == 0x01  # invalid mode 7 sanitizes to Normal
+            assert env["call_sset"](0x61FD, TAG_PRID, 0x61FF) == 1
+            assert emu.read8(prefs + 0xB22) == 0x11
+            if "menu_scroll" in feat_set:
+                assert env["call_sset"](0x61BF, TAG_PRID, 0x618F) == 1
+                assert emu.read8(prefs + 0xB22) == 0x17
+                assert env["call_sset"](0x61FD, TAG_PRID, 0x61FE) == 1
+                assert emu.read8(prefs + 0xB22) == 0x07
+                assert env["call_sset"](0x61FD, TAG_PRID, 0x61FF) == 1
+                assert emu.read8(prefs + 0xB22) == 0x17
+            if "album_view" in feat_set:
+                before = emu.read8(prefs + 0xB22)
+                assert env["call_sset"](0x61BE, TAG_PRID, 0x283F) == 1
+                assert emu.read8(prefs + 0xB22) == (before ^ 1)
+                assert env["call_sset"](0x61FD, TAG_PRID, 0x61FE) == 1
+                assert emu.read8(prefs + 0xB22) == ((before ^ 1) & ~0x10)
+
+            details.append("PASS: ARMv4TEmu DO-10 (Hold Menu get/set/toggle/save, no-op writes & prefs[0xB22] cross-bit isolation).")
+        except (AssertionError, RuntimeError) as exc:
+            ok = False
+            details.append(f"FAIL: ARMv4TEmu DO-10: {exc}")
+
     # --- DO-8 & DO-9: Cold-Boot 0x0AF228 Sanitization, 0x088CCC Reset, Canaries (0xB21/0xB23/0xB38) & 5-Locale Str ---
     try:
         emu, env = make_do_emu()
@@ -25125,7 +25269,9 @@ def emulate_display_opts_behavior(
         emu.write8(prefs + 0xB23, 0xA5)
         emu.write8(prefs + 0xB38, 0x5A)
 
-        for raw_in, exp_clean in ((0xFF, 0x01), (0x0A, 0x00), (0xF9, 0x09), (0x03, 0x03)):
+        hold_mask = 0x10 if "hold_menu" in feat_set else 0
+        for raw_in, base_clean in ((0xFF, 0x01), (0x0A, 0x00), (0xF9, 0x09), (0x03, 0x03)):
+            exp_clean = base_clean | (raw_in & hold_mask)
             env["set_3line_geom"]()
             emu.write8(prefs + 0xB22, raw_in)
             emu.reset_regs()
@@ -25147,8 +25293,8 @@ def emulate_display_opts_behavior(
                 assert env["read_layout"]() == (LAYOUT_2LINE if (exp_clean & 1) else LAYOUT_3LINE)
 
         # Reset All Settings 0x088CCC (r4 = prefs + 8) clears 0xB22, restores 3-Line, preserves 0xB21/0xB23/0xB38
-        emu.write8(prefs + 0xB22, 0x09)
-        emu.write32(symbols["g_display_opts"], 0x09)
+        emu.write8(prefs + 0xB22, 0x09 | hold_mask)
+        emu.write32(symbols["g_display_opts"], 0x09 | hold_mask)
         emu.reset_regs()
         sp0 = emu.regs[13]
         emu.regs[13] = sp0 - 16
@@ -25169,16 +25315,18 @@ def emulate_display_opts_behavior(
         )
         if "album_view" in feat_set:
             assert env["read_layout"]() == LAYOUT_3LINE
+        if "hold_menu" in feat_set:
+            assert env["call_sget"](0x61FD, TAG_PRID) == (1, 0x61FE)
 
         # DO-9: 5-locale Str parity via 0x06FEE0(TAG_STR) + 0x073898
         if "i18n" in feat_set:
             exp_loc_strs = {
-                "esES": ("2 l\u00edn.", "Lento"),
-                "deDE": ("2 Zeilen", "Langsam"),
-                "frFR": ("2 lignes", "Lent"),
-                "itIT": ("2 righe", "Lento"),
+                "esES": ("2 l\u00edn.", "Lento", "Luz de fondo"),
+                "deDE": ("2 Zeilen", "Langsam", "Beleuchtung"),
+                "frFR": ("2 lignes", "Lent", "R\u00e9tro\u00e9clairage"),
+                "itIT": ("2 righe", "Lento", "Retroillum."),
             }
-            for loc, (s_2l, s_slow) in exp_loc_strs.items():
+            for loc, (s_2l, s_slow, s_backlight) in exp_loc_strs.items():
                 st["locale"] = loc
                 if "album_view" in feat_set:
                     assert env["call_sset"](0x61BE, TAG_PRID, 0x618D) == 1
@@ -25188,6 +25336,10 @@ def emulate_display_opts_behavior(
                     assert env["call_sset"](0x61BF, TAG_PRID, 0x61C2) == 1
                     rc, ptr = env["call_sget"](0x61BF, TAG_STR)
                     assert rc == 1 and read_cstr(emu, ptr) == s_slow.encode("utf-8")
+                if "hold_menu" in feat_set:
+                    assert env["call_sset"](0x61FD, TAG_PRID, 0x61FF) == 1
+                    rc, ptr = env["call_sget"](0x61FD, TAG_STR)
+                    assert rc == 1 and read_cstr(emu, ptr) == s_backlight.encode("utf-8")
 
         details.append(
             "PASS: ARMv4TEmu DO-8..DO-9 (0x0AF228 sanitize, 0x088CCC reset->0, canaries 0xB21/0xB23/0xB38 preserved, "
@@ -25245,7 +25397,7 @@ def write_report(
         "- **Phase 19B `up_next` (`Playing Queue` Live Virtual Viewer & Queue Editor, `0` B prefs, `20` B `.bss`):** Prepends `\"Playing Queue\"` (`0x61F3`) to Music (`Menu 0x6102`/`0x6109`) & Spoken-Word (`Menu 0x6162`/`0x6165`) Now Playing sheets (`0x61F3..0x61FB`, `Menu 0x61F9`/`0x61FB`, `esES` `0x61F3..0x61F7`, `0x61FC..0x61FF` unallocated), renders lazily via `0x070FA8` (`up_next_get_prop_hook`) and `0x06C350` (`up_next_get_indexed_prop_hook` with `<= 120` char UTF-16 clamp before `0x0C4E74`), jumps non-destructively in-place via `0x0A2EC0` (and stopped-at-EOF restart), updates `ListView` live on track change via `0x0D96CC`, stages `PlaylistItem *` pointer identity under `0x093A78` for Hold-Center `Queue Options` (`Move to Play Next` w/ `sort`/`rev` normalization, `Remove from Queue`, `Clear Upcoming`, OTG/playlist alias detach & `gapless` successor flush), and unwinds cleanly under `browse_backstack`.",
         "- **Phase 20B `smart_scrobble` (Path A Scrub-Proof `50%` / `4 min` Music Play-Count & Timestamp Engine, `0` B prefs, `0` B `.rodata`, `0` B `resource_tail`, `24` B `.bss`):** Preserves stock `0x14`-byte `Play Counts` (`mhdp`) untouched, hooks `0x085154` (`bleq`, `r0` preserved across `0x000DAAE8`), `0x0A2220` (`0` B stack delta for `gapless`), `0x0A22EC` (reads/clears `eof_suppress` isolated from Hook 4 inside `0x0A22D8`), `0x0A3FC8` (`seek_ms`), and `0x0A2FF0` (`play_item`), commits mid-track via `0x047F0C(track, 1)` (`prefs[0xB45] = 1`) at `min(dur>>1, 240000 ms)` for music `> 30 s`, protects `5–30 s` interludes at EOF with `1500 ms` `gapless`/drain catch-up, supports `|<<` \"Run It Back\" (`<= 2000 ms`), preserves pass credit across pause/`jack_resume`/deep sleep/`Repeat One`/`sleep_eot`, and bypasses Podcasts, Audiobooks (with or without `media_filter`), and live streams 100%.",
         "- **Phase 21B `iem_audio` (`Settings -> Audio Output`: Real `WM8711LG` `R2`/`R3` + `PP5022` COP Q15/Mono Stage, `prefs[0xB3A..0xB3B]`, `0` B `.data`, `28` B `.bss`):** Unlocks `-73.0..+6.0 dB` `WM8711LG` (`0x14503D54`) headphone PGA + independent `R2 | 0x080`/`R3 | 0x080` Balance (`R2 | 0x180` when equal), hybrid `0.5 dB` `-79.0..+2.0 dB` IEM curve (`iem_udiv` zero `0x14DCC` ABI risk), BIBO non-clipping COP `(L+R)>>1` Mono Mix & Q15 scaling (`0x151424` across all `MMAP1`/`MMAP2`/`IRAM` buffers, `gapless` `0x151364`/`0x12A4C0`/`0x151468` untouched), debounced jack Dock Line-Out unity auto-bypass (`0x14FD78`/`0x14FDC0`), lock-free single-writer uncached `.bss`, `0x6182..0x618B` (`esES` + `MAIN`), and 256-way `Settings` head chaining.",
-        "- **Phase 24B `hold_menu` Main Menu Backlight Fix & Feature #39 `playlist_actions` (`Music -> Playlists` Hold-Center Options):** Restores `Dev(0x8B8)::sel_CB` backlight toggle on Main Menu (`App(0x8A9)::sel_7F(sym(1734)) != 0`) while keeping `withAnimationsDisabled(goHome)` everywhere else (`+0` B `.text`/`.rodata`/`.bss`), and adds non-mutating Playlist Hold-Center `Options` (`View 0x619B..0x619C`, `Menu 0x619B`, `Atom 1909` + `pa_otg_pl_screen`, `0` new `Str ` IDs, `+0` B `.bss`, live `0x0DAB64` Smart Playlist evaluation before `FW_DB_LOCK`, folder leaf flattening, `queue_is_aliased_playlist` detach, Shuffle `+M` order, conditional `gapless` invalidation, and `1,000`-track OTG cap).",
+        "- **Phase 24B `hold_menu` Configurable Hold Menu & Feature #39 `playlist_actions` (`Music -> Playlists` Hold-Center Options):** Adds `Settings -> Hold Menu` (`Home` default / `Backlight`), persisted in `prefs[0xB22]` bit 4 and shared `display_opts` `.bss`. Atom 1972 reads the mode through stock `Settings::sel_13F`: `Home` keeps no-animation navigation and Browse-backstack cleanup, while `Backlight` uses the stock handler without navigating; Main Menu retains the stock backlight toggle and `Dev::sel_CB` remains byte-identical. `playlist_actions` adds non-mutating Playlist Hold-Center `Options` (`View 0x619B..0x619C`, `Menu 0x619B`, `Atom 1909` + `pa_otg_pl_screen`, `0` new `Str ` IDs, `+0` B `.bss`, live `0x0DAB64` Smart Playlist evaluation before `FW_DB_LOCK`, folder leaf flattening, `queue_is_aliased_playlist` detach, Shuffle `+M` order, conditional `gapless` invalidation, and `1,000`-track OTG cap).",
         "- **Phase 26B `bt_accessory` (`Settings -> BT Adapter`, `prefs[0xB39]`, `8`/`12` B `.bss`):** Adds 30-pin Pin 18 `3.3V` (`PCF50606` `D2REGC1 = 0xF8` full active ON via `0x1054D8` with stock probe-timeout override & dual-path deep-sleep `0 uA` protection at `0x0CA444` + `0x0CA2B4` and `0x0CC330` wake restore) plus Click Wheel Digital Line-Out Volume (`0x146440` + COP `0x151424` Q15/zero-mute scaling isolated strictly to 3.5mm unplugged, Standard & `iem_audio` IEM Curve, Sound Check `<= 0.0 dBFS` clamp, `volume_limit` ceiling, `hw_tone` coefficient folding + Instant Zero Mute & post-Adaptive scaling, `g_bt_flags[3]` CPU/COP `raw_vol` coherency, `View 0x61B9..0x61BA`, `Menu 0x61B9`, `Str 0x61B9..0x61BD` in `MAIN`+`esES`, and 512-way `Settings` head chaining).",
         "- **Phase 28B `display_opts` (`Settings -> Now Playing` & `Text Speed`, `prefs[0xB22]`, `4` B `.bss`):** Adds live `3 Lines` / `2 Lines` `Now Playing` layout switching via `np_layout_apply` (`0x0492D8`, `0x0DC3D4`, `0x061848`, `0x0C9898`, `0x0C4650`, `BMap 0x2624` pinned at `y=4`, mid-track `v3322` rebind, `ALBUM_VIEW_SPANS` & `View 0x3313` 100% untouched on disk) and 5-speed `Text Speed` (`Normal` / `Slow` `4 px` / `Fast` / `Faster` / `Off` static `...` via `0x0CB914` & `0x05948C`, leaving Now Playing `5000 ms` / `4 px` untouched), `prefs[0xB38]` untouched, 5-locale `i18n`, and 1024-way `Settings` head chaining.",
         f"- **Freestanding ARMv4T Toolchain Purity:** Zero `libgcc` / `__aeabi_*div*` / `SHN_UNDEF` / `BLX` / Thumb symbols; `.data == 0` B; `.bss` (`{sec.get('bss', 0):,}` B) and `resource_tail` (`{res_tail:,}` B) scale cleanly by active feature flags.",
@@ -25371,6 +25523,7 @@ def run_verification(
                 + (1084 if "bt_accessory" in feat_set else 0)
                 + (564 if "menu_scroll" in feat_set else 0)
                 + (376 if "album_view" in feat_set else 0)
+                + (436 if "hold_menu" in feat_set else 0)
             )
             n_feat_label = f"{len(feat_set)}-feature"
             if res_tail != exp_full_tail:
@@ -25393,6 +25546,7 @@ def run_verification(
                 frozenset({"media_filter", "artists_comp", "letters_scroll", "disc_headings", "play_next", "queue_actions", "i18n"}): 78168,
                 frozenset({"np_actions", "otg_actions", "media_filter", "media_actions", "play_next", "queue_actions", "i18n"}): 83584,
                 frozenset({"play_next", "queue_actions", "browse_actions", "i18n"}): 79808,
+                frozenset({"hold_menu", "i18n"}): 65772,
                 frozenset({"sleep_eot", "i18n"}): 65080,
                 frozenset({"gapless", "sleep_eot", "i18n"}): 65080,
                 frozenset({"media_filter", "np_spoken_meta", "i18n"}): 25784,
@@ -25439,11 +25593,26 @@ def run_verification(
         else:
             resource_details.append("PASS: Consolidated resource_tail == 52,460 bytes (combined album_view + menu_scroll).")
     elif feat_set == {"hold_menu"}:
-        if res_tail != 39652:
+        if res_tail != 46316:
             resource_ok = False
-            resource_details.append(f"FAIL: Expected standalone hold_menu resource_tail == 39,652B, got {res_tail}B")
+            resource_details.append(f"FAIL: Expected standalone hold_menu resource_tail == 46,316B, got {res_tail}B")
         else:
-            resource_details.append("PASS: Consolidated resource_tail == 39,652 bytes (standalone hold_menu).")
+            resource_details.append("PASS: Consolidated resource_tail == 46,316 bytes (standalone hold_menu).")
+    elif feat_set in (
+        {"album_view", "hold_menu"},
+        {"menu_scroll", "hold_menu"},
+        {"album_view", "menu_scroll", "hold_menu"},
+    ):
+        exp_tail = {
+            frozenset({"album_view", "hold_menu"}): 46388,
+            frozenset({"menu_scroll", "hold_menu"}): 52548,
+            frozenset({"album_view", "menu_scroll", "hold_menu"}): 52620,
+        }[frozenset(feat_set)]
+        if res_tail != exp_tail:
+            resource_ok = False
+            resource_details.append(f"FAIL: Expected Hold Menu/display_opts resource_tail == {exp_tail:,}B, got {res_tail}B")
+        else:
+            resource_details.append(f"PASS: Consolidated Hold Menu/display_opts resource_tail == {exp_tail:,} bytes.")
     elif feat_set == {"about_battery"}:
         if res_tail != 10524:
             resource_ok = False
@@ -25479,6 +25648,7 @@ def run_verification(
         if (p2_51_res_feats | p52_res_feats | p65_res_feats) <= feat_set and "play_next" not in feat_set and "sleep_eot" not in feat_set and "hw_tone" not in feat_set and "artist_chrono" not in feat_set and "iem_audio" not in feat_set and "bt_accessory" not in feat_set:
             exp_no_i18n_tail = (
                 66892
+                + (436 if "hold_menu" in feat_set else 0)
                 + (836 if "skip_guard" in feat_set else 0)
                 + (1344 if "about_battery" in feat_set else 0)
                 + (188 if "np_spoken_meta" in feat_set else 0)
@@ -25510,11 +25680,12 @@ def run_verification(
                 f"PASS: Consolidated resource_tail == {res_tail:,} bytes (exact match to extended OSOS tail)."
             )
     elif p2_51_res_feats <= feat_set and not ((p52_res_feats | p65_res_feats) & feat_set):
-        if res_tail != 61748:
+        exp_p2_51_tail = 61748 + (436 if "hold_menu" in feat_set else 0)
+        if res_tail != exp_p2_51_tail:
             resource_ok = False
-            resource_details.append(f"FAIL: Consolidated resource_tail {res_tail}B != invariant 61,748B")
+            resource_details.append(f"FAIL: Consolidated resource_tail {res_tail}B != expected {exp_p2_51_tail}B")
         else:
-            resource_details.append("PASS: Consolidated resource_tail remains unchanged at exactly 61,748 bytes (zero Phase 5.1/5.2/6.5B Pixo edits).")
+            resource_details.append(f"PASS: Consolidated resource_tail matches expected {exp_p2_51_tail} bytes (Phase 5.1/5.2/6.5B Pixo edits).")
     elif (p52_res_feats | p65_res_feats) & feat_set:
         if (p2_51_res_feats | p52_res_feats | p65_res_feats) <= feat_set and res_tail != 66892:
             resource_ok = False
@@ -25679,7 +25850,7 @@ def run_verification(
     )
 
     overall_ok = album_ok and container_ok and resource_ok and audit_ok and emu_ok
-    rep_disp = str(report_path.relative_to(ROOT)) if report_path.resolve().is_relative_to(ROOT) else str(report_path)
+    rep_disp = str(report_path.resolve().relative_to(ROOT)) if report_path.resolve().is_relative_to(ROOT) else str(report_path)
     print(f"Verification: {'PASS' if overall_ok else 'FAIL'} -> {rep_disp}")
     for line in album_details + container_details + resource_details + audit_details + emu_details:
         print("  " + line)

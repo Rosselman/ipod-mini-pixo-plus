@@ -107,7 +107,10 @@
     "0x61F4": "up_next",
     "0x61F5": "up_next",
     "0x61F6": "up_next",
-    "0x61F7": "up_next"
+    "0x61F7": "up_next",
+    "0x61FD": "hold_menu",
+    "0x61FE": "hold_menu",
+    "0x61FF": "hold_menu"
   },
   "auto_derive_from_locale": {
     "0x6147": {
@@ -219,7 +222,10 @@
       "0x61F4": "Opciones cola",
       "0x61F5": "Mover a siguiente",
       "0x61F6": "Quitar de la cola",
-      "0x61F7": "Vaciar siguientes"
+      "0x61F7": "Vaciar siguientes",
+      "0x61FD": "Mantener Menú",
+      "0x61FE": "Inicio",
+      "0x61FF": "Luz de fondo"
     },
     "deDE": {
       "0x25F4": "Pomodoro",
@@ -313,7 +319,10 @@
       "0x61F4": "Listen-Optionen",
       "0x61F5": "Als N\u00e4chstes",
       "0x61F6": "Aus Liste entfernen",
-      "0x61F7": "N\u00e4chste l\u00f6schen"
+      "0x61F7": "N\u00e4chste l\u00f6schen",
+      "0x61FD": "Men\u00fc halten",
+      "0x61FE": "Startmen\u00fc",
+      "0x61FF": "Beleuchtung"
     },
     "frFR": {
       "0x25F4": "Pomodoro",
@@ -407,7 +416,10 @@
       "0x61F4": "Options file",
       "0x61F5": "Passer ensuite",
       "0x61F6": "Retirer de la file",
-      "0x61F7": "Vider la suite"
+      "0x61F7": "Vider la suite",
+      "0x61FD": "Maintien Menu",
+      "0x61FE": "Accueil",
+      "0x61FF": "Rétroéclairage"
     },
     "itIT": {
       "0x25F4": "Pomodoro",
@@ -502,7 +514,10 @@
       "0x61F4": "Opzioni coda",
       "0x61F5": "Metti per primo",
       "0x61F6": "Rimuovi dalla coda",
-      "0x61F7": "Svuota coda"
+      "0x61F7": "Svuota coda",
+      "0x61FD": "Menu (tenere)",
+      "0x61FE": "Home",
+      "0x61FF": "Retroillum."
     }
   }
 }

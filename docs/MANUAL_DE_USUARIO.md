@@ -55,7 +55,7 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
   - [8.3 Fiabilidad de pantalla y entrada «bajo el capó»](#83-fiabilidad-de-pantalla-y-entrada-bajo-el-capó)
 - [Capítulo 9: Apéndice de referencia rápida](#capítulo-9-apéndice-de-referencia-rápida)
   - [9.1 Guía completa de botones y gestos de pulsación prolongada](#91-guía-completa-de-botones-y-gestos-de-pulsación-prolongada)
-  - [9.2 Mapa completo del menú Ajustes (25 filas en el orden exacto de la pantalla)](#92-mapa-completo-del-menú-ajustes-25-filas-en-el-orden-exacto-de-la-pantalla)
+  - [9.2 Mapa completo del menú Ajustes (26 filas en el orden exacto de la pantalla)](#92-mapa-completo-del-menú-ajustes-26-filas-en-el-orden-exacto-de-la-pantalla)
   - [9.3 Índice completo de los 40 módulos (para quien compila firmware personalizado)](#93-índice-completo-de-los-40-módulos-para-quien-compila-firmware-personalizado)
 
 ---
@@ -103,7 +103,7 @@ Ya conoces los controles básicos. Esta tabla los repasa e incorpora los dos ges
 | --- | --- | --- |
 | **Click Wheel (girar)** | Desplazarte por las listas, cambiar el volumen en Ahora suena, recorrer la canción | Girar deprisa en una lista alfabética larga para mostrar la superposición de letras A-Z ([4.1](#41-desplazamiento-rápido-a-z)) |
 | **Botón central (Select)** | Elegir la fila resaltada; cambiar un valor | **Abrir una hoja de acciones** para la fila resaltada (véase más abajo) |
-| **MENU** | Retroceder una pantalla | **Saltar directamente al menú principal** desde cualquier pantalla; **si ya estás en el menú principal, encender o apagar la luz de fondo del LCD** |
+| **MENU** | Retroceder una pantalla | **Ejecutar la acción elegida en `Ajustes → Mantener Menú`** (`Inicio` por defecto; véase más abajo) |
 | **Reproducir/Pausa** | Reproducir o pausar | Poner el iPod en reposo |
 | **\|<<  /  >>\|** | Canción anterior / siguiente; si ya han pasado 3 segundos, la primera pulsación reinicia la canción | Retroceso / avance rápido |
 
@@ -121,7 +121,12 @@ Ya conoces los controles básicos. Esta tabla los repasa e incorpora los dos ges
 > [!TIP]
 > Tras una pulsación prolongada, simplemente suelta el botón central. El iPod ignora ese soltado, así que nunca pulsarás sin querer la primera fila de la hoja.
 
-**Mantener pulsado MENU: menú principal al instante y luz de fondo.** Mantén pulsado MENU en cualquier pantalla más profunda y el iPod salta directamente al menú principal (y borra cualquier desvío de `Ver álbum` o `Ver artista` que esté activo), sin la lenta animación de retroceso. Mantén pulsado MENU **estando ya en el menú principal** para encender o apagar la luz de fondo del LCD.
+**Mantener pulsado MENU: acción configurable de menú principal o luz de fondo.** Ve a `Ajustes → Mantener Menú` y pulsa el botón central para elegir:
+
+- **`Inicio` (valor de fábrica):** mantén pulsado MENU en cualquier pantalla más profunda para saltar directamente al menú principal, sin la lenta animación de retroceso, y borrar cualquier desvío activo de `Ver álbum` o `Ver artista`. Mantén pulsado MENU **estando ya en el menú principal** para encender o apagar la luz de fondo del LCD de fábrica.
+- **`Luz de fondo`:** mantener MENU usa el comportamiento de luz de fondo de Apple en cualquier pantalla y nunca salta al menú principal.
+
+Tu elección se conserva tras reiniciar. `Reset All Settings` restaura `Inicio`. El ajuste y ambos valores están localizados en English, Español, Deutsch, Français e Italiano.
 
 ### 1.3 Desplazamiento horizontal automático del texto
 
@@ -144,7 +149,7 @@ Sin esta función, un título largo en una fila resaltada se corta en el borde d
 
 ### 1.4 Compatibilidad de idiomas
 
-Pixo OS 1.4.1 Plus añade mucho texto nuevo en pantalla. Está totalmente localizado en cinco idiomas (`94` claves de interfaz localizadas / `376` cadenas traducidas entre los cuatro paquetes distintos del inglés):
+Pixo OS 1.4.1 Plus añade mucho texto nuevo en pantalla. Está totalmente localizado en cinco idiomas (`97` claves de interfaz localizadas / `388` cadenas traducidas entre los cuatro paquetes distintos del inglés):
 
 - **English** (inglés)
 - **Español** (elígelo en `Ajustes → Idioma`)
@@ -379,7 +384,7 @@ La pantalla de destino se titula `Canciones álbum` (para un álbum) o `Álbumes
 - **Regreso en un paso.** Pulsa **MENU** y vuelves a través de toda la jerarquía —incluidas las listas de reproducción personalizadas y las pantallas anteriores— con la misma fila resaltada y la misma posición de desplazamiento restauradas.
 - **Un solo desvío.** Mientras estás dentro de un desvío, las filas `Ver álbum` y `Ver artista` anidadas se ocultan de las hojas para que MENU nunca se convierta en un laberinto.
 - Iniciar la reproducción desde dentro de un desvío funciona con normalidad; MENU retrocede por Ahora suena y después restaura tu lista original.
-- **Mantener MENU reinicia el desvío.** Saltar directamente al menú principal con una pulsación prolongada de MENU también borra cualquier desvío de `Ver álbum` o `Ver artista` que esté activo, de modo que una pulsación posterior de MENU nunca intenta volver a él.
+- **Mantener MENU puede reiniciar el desvío.** Con `Ajustes → Mantener Menú` en `Inicio`, saltar directamente al menú principal también borra cualquier desvío activo de `Ver álbum` o `Ver artista`, de modo que una pulsación posterior de MENU nunca intenta volver a él. El modo `Luz de fondo` no navega ni borra el desvío.
 
 ---
 
@@ -695,7 +700,7 @@ El icono de batería de Apple solo muestra un nivel de llenado. Pixo OS 1.4.1 Pl
 
 **Navegación:** `Ajustes → Reset All Settings` y después `Reset` (o `Cancel`). Este menú de Apple no tiene traducción en el firmware, por lo que aparece en inglés.
 
-- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Álbumes art.` vuelve a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`) y `% batería` a `No`.
+- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Álbumes art.` vuelve a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Vel. texto` a `Normal`, `Mantener Menú` a `Inicio`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`) y `% batería` a `No`.
 - **`Límite de volumen` se conserva a propósito.** Tu techo de protección auditiva nunca se levanta con un restablecimiento.
 - Tu música, tus listas de reproducción, tus contadores de reproducciones y tus marcadores nunca se tocan.
 - `Restaurar menú` es independiente: solo restablece la distribución del menú principal (con las opciones `Cancelar` y `Restaurar`).
@@ -717,15 +722,15 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 
 | Contexto | Clic en el botón central | Mantener el botón central | Clic en MENU | Mantener MENU | Rueda | `\|<<` / `>>\|` | Reproducir/Pausa |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Cualquier menú o lista** | Elegir fila | — | Retroceder; desde un desvío de `Ver álbum` o `Ver artista`, vuelve a tu lista y fila originales en un solo paso | Menú principal (también borra un desvío activo); si ya estás en el menú principal, enciende o apaga la luz de fondo del LCD | Desplazar (giro rápido = superposición A-Z en listas alfabéticas largas) | — | Clic: reproducir / pausar; mantener: reposo |
-| **Fila de canción** | Reproducir desde aquí | `Opciones`: `A continuación`, `Al final`, `Ver álbum`, `Ver artista`, `Añadir a On-The-Go` (en las filas de la propia lista On-The-Go, `Quitar de On-The-Go` en su lugar) | Retroceder (o el regreso de un solo paso del desvío) | Menú principal | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
-| **Fila de álbum** | Abrir álbum | `Opciones`: `Álbum a cont.`, `Álbum al final`, `Ver artista`, `Añadir a On-The-Go` (los álbumes nunca ofrecen `Quitar`) | Retroceder (o el regreso de un solo paso del desvío) | Menú principal | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
-| **Fila de lista** (`Música → Listas reprod.`) | Abrir lista | `Opciones`: `A continuación`, `Al final`, `Añadir a On-The-Go` (hoja de 2 filas `A continuación` / `Al final` en `On-The-Go` con pistas; ignorada si está vacía) | Retroceder | Menú principal | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
-| **Ahora suena (música)** | Recorrido / valoración (comportamiento de Apple) | `Ahora suena`: `Cola actual`, `Ver álbum`, `Ver artista`, `Aleatorio`, `Repetir`, `Temporiz. reposo`, `Añadir a On-The-Go` (`Quitar de On-The-Go` si reproduces desde la propia lista On-The-Go) | Retroceder | Menú principal | Volumen | Corta: anterior / siguiente; prolongada: retroceso / avance rápido | Clic: reproducir / pausar; mantener: reposo |
-| **Ahora suena (podcast o audiolibro)** | Recorrido (comportamiento de Apple) | `Ahora suena`: `Cola actual`, `Desde el inicio`, `Ver podcast` o `Ver audiolibros`, `Repetir uno`, `Retroceso`, `Avance`, `Temporiz. reposo` (el audiolibro añade la velocidad `Audiolibros`) | Retroceder | Menú principal | Volumen | Corta: salto de tiempo cuando la protección de salto está activada; prolongada: retroceso / avance rápido | Clic: reproducir / pausar; mantener: reposo |
-| **Cola actual** | Saltar a la fila (la fila que suena vuelve a Ahora suena) | `Opciones cola`: `Mover a siguiente`, `Quitar de la cola`, `Vaciar siguientes` | Volver a Ahora suena | Menú principal | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
+| **Cualquier menú o lista** | Elegir fila | — | Retroceder; desde un desvío de `Ver álbum` o `Ver artista`, vuelve a tu lista y fila originales en un solo paso | `Inicio`: menú principal (también borra un desvío activo) o luz de fondo de fábrica si ya estás allí; `Luz de fondo`: luz de fábrica sin navegar a Inicio ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Desplazar (giro rápido = superposición A-Z en listas alfabéticas largas) | — | Clic: reproducir / pausar; mantener: reposo |
+| **Fila de canción** | Reproducir desde aquí | `Opciones`: `A continuación`, `Al final`, `Ver álbum`, `Ver artista`, `Añadir a On-The-Go` (en las filas de la propia lista On-The-Go, `Quitar de On-The-Go` en su lugar) | Retroceder (o el regreso de un solo paso del desvío) | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
+| **Fila de álbum** | Abrir álbum | `Opciones`: `Álbum a cont.`, `Álbum al final`, `Ver artista`, `Añadir a On-The-Go` (los álbumes nunca ofrecen `Quitar`) | Retroceder (o el regreso de un solo paso del desvío) | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
+| **Fila de lista** (`Música → Listas reprod.`) | Abrir lista | `Opciones`: `A continuación`, `Al final`, `Añadir a On-The-Go` (hoja de 2 filas `A continuación` / `Al final` en `On-The-Go` con pistas; ignorada si está vacía) | Retroceder | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
+| **Ahora suena (música)** | Recorrido / valoración (comportamiento de Apple) | `Ahora suena`: `Cola actual`, `Ver álbum`, `Ver artista`, `Aleatorio`, `Repetir`, `Temporiz. reposo`, `Añadir a On-The-Go` (`Quitar de On-The-Go` si reproduces desde la propia lista On-The-Go) | Retroceder | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Volumen | Corta: anterior / siguiente; prolongada: retroceso / avance rápido | Clic: reproducir / pausar; mantener: reposo |
+| **Ahora suena (podcast o audiolibro)** | Recorrido (comportamiento de Apple) | `Ahora suena`: `Cola actual`, `Desde el inicio`, `Ver podcast` o `Ver audiolibros`, `Repetir uno`, `Retroceso`, `Avance`, `Temporiz. reposo` (el audiolibro añade la velocidad `Audiolibros`) | Retroceder | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Volumen | Corta: salto de tiempo cuando la protección de salto está activada; prolongada: retroceso / avance rápido | Clic: reproducir / pausar; mantener: reposo |
+| **Cola actual** | Saltar a la fila (la fila que suena vuelve a Ahora suena) | `Opciones cola`: `Mover a siguiente`, `Quitar de la cola`, `Vaciar siguientes` | Volver a Ahora suena | Acción elegida en `Mantener Menú` ([1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada)) | Desplazar | — | Clic: reproducir / pausar; mantener: reposo |
 
-### 9.2 Mapa completo del menú Ajustes (25 filas en el orden exacto de la pantalla)
+### 9.2 Mapa completo del menú Ajustes (26 filas en el orden exacto de la pantalla)
 
 | N.º | Fila en pantalla | Opciones / valores | Valor de fábrica | Capítulo |
 | ---: | --- | --- | --- | --- |
@@ -739,21 +744,22 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 8 | `Luz de alarma` | `Sí`, `No` | `Sí` | [7.4](#74-mejoras-de-la-alarma-y-fiabilidad-del-despertar-del-reposo-profundo) |
 | 9 | `Ahora suena` | `3 lín.`, `2 lín.` | `3 lín.` | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) |
 | 10 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
-| 11 | `Audiolibros` | `Lenta`, `Normal`, `Rápida` | `Normal` | [6.3](#63-menús-de-acciones-para-contenido-hablado) |
-| 12 | `Salto podcast` | `Retroceso` y `Avance`: `No`, `10s`, `15s`, `30s`, `60s` | `No` / `No` | [6.5](#65-protección-de-salto) |
-| 13 | `EQ` | `Graves`, `Agudos`, `Modo`, `Frec. agudos`, `Restablecer (0 dB)` | `Desactivado` (plano) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) |
-| 14 | `Salida audio` | `Curva IEM`, `Mezcla mono`, `Balance`, `Restablecer` | `No` / `No` / `Centro` | [5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance) |
-| 15 | `Ajuste volumen` | `Sí`, `No` | Ajuste de Apple | [5.3](#53-límite-de-volumen-por-hardware) |
-| 16 | `Conector` | `Pausar`, `Reanudar`, `No` | `Pausar` | [5.4](#54-modo-del-conector-de-auriculares) |
-| 17 | `Adaptador BT` **`[Experimental]`** | `Pin 18 (3.3V)` (`Sí`/`No`), `Vol. rueda` (`Sí`/`No`); resumen `No` / `3.3V` / `Vol` / `Sí` | `No` / `No` | [5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental) |
-| 18 | `Contraste` | Control deslizante | Ajuste de Apple | — |
-| 19 | `% batería` | `Sí`, `No` (`Sí` muestra `XX%` emparejado con icono de batería / rayo / enchufe en la barra superior y oculta la fila `Batería` duplicada en `Acerca de`) | `No` | [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
-| 20 | `Clicker` | `Desactivado`, `Altavoz`, `Auriculares`, `Ambos` | Ajuste de Apple | — |
-| 21 | `Fecha y hora` | `Ajust. zona horaria`, `Ajust. fecha y hora`, `Hora`, `Hora en título` | — | — |
-| 22 | `Contactos` | `Ordenar`, `Mostrar` | Ajuste de Apple | — |
-| 23 | `Idioma` | Lista de idiomas, incluidos `English`, `Español`, `Deutsch`, `Français` e `Italiano` | — | [1.4](#14-compatibilidad-de-idiomas) |
-| 24 | `Copyright` | Información legal | — | — |
-| 25 | `Reset All Settings` | `Cancel`, `Reset` (sin traducción en el firmware de Apple) | — | [8.2](#82-comportamiento-de-reset-all-settings) |
+| 11 | `Mantener Menú` | `Inicio`, `Luz de fondo` | `Inicio` | [1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada) |
+| 12 | `Audiolibros` | `Lenta`, `Normal`, `Rápida` | `Normal` | [6.3](#63-menús-de-acciones-para-contenido-hablado) |
+| 13 | `Salto podcast` | `Retroceso` y `Avance`: `No`, `10s`, `15s`, `30s`, `60s` | `No` / `No` | [6.5](#65-protección-de-salto) |
+| 14 | `EQ` | `Graves`, `Agudos`, `Modo`, `Frec. agudos`, `Restablecer (0 dB)` | `Desactivado` (plano) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) |
+| 15 | `Salida audio` | `Curva IEM`, `Mezcla mono`, `Balance`, `Restablecer` | `No` / `No` / `Centro` | [5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance) |
+| 16 | `Ajuste volumen` | `Sí`, `No` | Ajuste de Apple | [5.3](#53-límite-de-volumen-por-hardware) |
+| 17 | `Conector` | `Pausar`, `Reanudar`, `No` | `Pausar` | [5.4](#54-modo-del-conector-de-auriculares) |
+| 18 | `Adaptador BT` **`[Experimental]`** | `Pin 18 (3.3V)` (`Sí`/`No`), `Vol. rueda` (`Sí`/`No`); resumen `No` / `3.3V` / `Vol` / `Sí` | `No` / `No` | [5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental) |
+| 19 | `Contraste` | Control deslizante | Ajuste de Apple | — |
+| 20 | `% batería` | `Sí`, `No` (`Sí` muestra `XX%` emparejado con icono de batería / rayo / enchufe en la barra superior y oculta la fila `Batería` duplicada en `Acerca de`) | `No` | [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
+| 21 | `Clicker` | `Desactivado`, `Altavoz`, `Auriculares`, `Ambos` | Ajuste de Apple | — |
+| 22 | `Fecha y hora` | `Ajust. zona horaria`, `Ajust. fecha y hora`, `Hora`, `Hora en título` | — | — |
+| 23 | `Contactos` | `Ordenar`, `Mostrar` | Ajuste de Apple | — |
+| 24 | `Idioma` | Lista de idiomas, incluidos `English`, `Español`, `Deutsch`, `Français` e `Italiano` | — | [1.4](#14-compatibilidad-de-idiomas) |
+| 25 | `Copyright` | Información legal | — | — |
+| 26 | `Reset All Settings` | `Cancel`, `Reset` (sin traducción en el firmware de Apple) | — | [8.2](#82-comportamiento-de-reset-all-settings) |
 
 ### 9.3 Índice completo de los 40 módulos (para quien compila firmware personalizado)
 
@@ -765,7 +771,7 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 40 indi
 | 2 | `gapless` | Portado de ipod-enhanced (4G) | [2.2](#22-reproducción-continua-sin-pausas) | Reproducción sin pausas con precisión de muestra para ALAC, AAC y MP3 con etiqueta LAME |
 | 3 | `menu_scroll` | Portado de ipod-enhanced (4G) | [1.3](#13-desplazamiento-horizontal-automático-del-texto) | Desplazamiento horizontal en 5 velocidades (`Normal` / `Lento` / `Rápido` / `Rápido+` / `No`) en las filas resaltadas que no caben en menús desde `Ajustes → Vel. texto` |
 | 4 | `artists_comp` | Portado de ipod-enhanced (4G) | [4.3](#43-menú-artistas-limpio-filtrado-de-recopilaciones) | Oculta de la lista de artistas a quienes solo aparecen en recopilaciones |
-| 5 | `hold_menu` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada) | Mantener MENU salta al instante al menú principal (y alterna la luz de fondo si ya estás en él) |
+| 5 | `hold_menu` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [1.2](#12-click-wheel-y-gestos-de-pulsación-prolongada) | Elección persistente en `Ajustes → Mantener Menú`: navegación `Inicio` (por defecto) o `Luz de fondo` de fábrica en cualquier pantalla |
 | 6 | `volume_limit` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [5.3](#53-límite-de-volumen-por-hardware) | Techo de volumen por hardware persistente, aplicado después de Ajuste volumen |
 | 7 | `perf_fixes` | Portado de ipod-enhanced (4G) | [8.3](#83-fiabilidad-de-pantalla-y-entrada-bajo-el-capó) | Recuperación de la rueda, caché de listas más rápida y la etiqueta de versión 1.4.1 Plus |
 | 8 | `np_actions` | Portado de ipod-enhanced (4G) | [2.3](#23-menú-de-acciones-de-ahora-suena-música) | Menú de acciones con pulsación prolongada en Ahora suena (música) |

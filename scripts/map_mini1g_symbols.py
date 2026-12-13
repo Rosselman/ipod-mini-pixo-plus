@@ -232,7 +232,11 @@ def collect_builder_specs() -> tuple[list, dict]:
 
     feature_names = [f.strip() for f in b.DEFAULT_FEATURES.split(",") if f.strip()]
     feature_set = set(feature_names)
-    has_display_opts = ("album_view" in feature_set or "menu_scroll" in feature_set)
+    has_display_opts = (
+        "album_view" in feature_set
+        or "menu_scroll" in feature_set
+        or "hold_menu" in feature_set
+    )
 
     # Exact canonical wiring matching main() in build_enhanced_141.py
     def instantiate(name: str):
@@ -325,6 +329,7 @@ def collect_builder_specs() -> tuple[list, dict]:
             b.build_display_opts_feature(
                 with_album_view=True,
                 with_menu_scroll=True,
+                with_hold_menu=True,
                 with_bt_accessory=True,
                 with_iem_audio=True,
                 with_artist_chrono=True,

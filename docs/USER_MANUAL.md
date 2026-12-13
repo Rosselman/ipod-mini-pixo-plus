@@ -55,7 +55,7 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
   - [8.3 Under-the-Hood Display and Input Reliability](#83-under-the-hood-display-and-input-reliability)
 - [Chapter 9: Quick-Reference Appendix](#chapter-9-quick-reference-appendix)
   - [9.1 Complete Button and Hold-Gesture Cheat Sheet](#91-complete-button-and-hold-gesture-cheat-sheet)
-  - [9.2 Complete Settings Menu Map (25 Rows in Exact On-Screen Order)](#92-complete-settings-menu-map-25-rows-in-exact-on-screen-order)
+  - [9.2 Complete Settings Menu Map (26 Rows in Exact On-Screen Order)](#92-complete-settings-menu-map-26-rows-in-exact-on-screen-order)
   - [9.3 Complete 40-Module Index (For Custom Firmware Builders)](#93-complete-40-module-index-for-custom-firmware-builders)
 
 ---
@@ -103,7 +103,7 @@ You already know the basic controls. This table recaps them and adds the two ges
 | --- | --- | --- |
 | **Click Wheel (rotate)** | Scroll lists, change volume on Now Playing, scrub the song | Spin quickly on a long alphabetical list to show the A–Z jump overlay ([4.1](#41-accelerated-az-quick-scroll)) |
 | **Select (center)** | Choose the highlighted row; toggle a value | **Open an action sheet** for the highlighted row (see below) |
-| **MENU** | Go back one screen | **Jump straight to the Main Menu** from anywhere; **when already on the Main Menu, toggle the LCD backlight `On` / `Off`** |
+| **MENU** | Go back one screen | **Use the selected `Settings → Hold Menu` action** (`Home` by default; see below) |
 | **Play/Pause** | Play or pause | Put the iPod to sleep |
 | **\|<<  /  >>\|** | Previous song / next song; first press after 3 seconds restarts the song | Rewind / fast-forward |
 
@@ -121,7 +121,12 @@ You already know the basic controls. This table recaps them and adds the two ges
 > [!TIP]
 > After a long press, simply let go of Select. The button release is swallowed by the iPod, so you will never accidentally click the first row of the sheet.
 
-**Hold-MENU: instant Main Menu & backlight toggle.** Hold MENU on any deeper screen and the iPod jumps directly to the Main Menu (and clears any active `Browse` detour) without the slow slide-back animation. Hold MENU **while already on the Main Menu** to toggle the LCD backlight `On` or `Off`.
+**Hold-MENU: configurable Main Menu or backlight action.** Go to `Settings → Hold Menu` and press Select to choose:
+
+- **`Home` (factory default):** Hold MENU on any deeper screen jumps directly to the Main Menu without the slow slide-back animation and clears any active `Browse` detour. Hold MENU **while already on the Main Menu** to toggle the stock LCD backlight `On` or `Off`.
+- **`Backlight`:** Hold MENU uses Apple's stock backlight behavior on every screen and never jumps to the Main Menu.
+
+Your choice persists across reboots. `Reset All Settings` restores `Home`. The setting and both values are localized in English, Español, Deutsch, Français and Italiano.
 
 ### 1.3 Automatic Horizontal Text Scrolling
 
@@ -144,7 +149,7 @@ Without this feature, a long title in a highlighted row is cut off at the screen
 
 ### 1.4 Language Support
 
-Pixo OS 1.4.1 Plus adds a lot of new on-screen text. It is fully localized in five languages (`94` localized UI keys / `376` translated strings across the four non-English bundles):
+Pixo OS 1.4.1 Plus adds a lot of new on-screen text. It is fully localized in five languages (`97` localized UI keys / `388` translated strings across the four non-English bundles):
 
 - **English**
 - **Español** (choose it in `Settings → Language`)
@@ -379,7 +384,7 @@ The destination screen is headed `Album Songs` (for an album) or `Artist Albums`
 - **One-step return.** Press **MENU** and you return across the full hierarchy—including custom Playlists and ancestor screens—with the exact highlighted row and scroll position restored.
 - **Single detour.** While you are inside a detour, nested `Browse Album` and `Browse Artist` rows are hidden from the sheets so that MENU never becomes a maze.
 - Starting playback from inside a detour works normally; MENU walks back through Now Playing and then restores your original list.
-- **Hold-MENU resets the detour.** Jumping straight to the Main Menu with Hold-MENU also clears an active `Browse` detour, so a later MENU press never tries to return to it.
+- **Hold-MENU can reset the detour.** With `Settings → Hold Menu` set to `Home`, jumping straight to the Main Menu also clears an active `Browse` detour, so a later MENU press never tries to return to it. `Backlight` mode does not navigate or clear the detour.
 
 ---
 
@@ -695,7 +700,7 @@ Apple's battery icon only shows a fill level. Pixo OS 1.4.1 Plus can show a numb
 
 **Navigation:** `Settings → Reset All Settings`, then choose `Reset` (or `Cancel`).
 
-- Restores every setting to its factory default, including the new ones: `Artist Albums` returns to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`) and `Battery %` to `Off`.
+- Restores every setting to its factory default, including the new ones: `Artist Albums` returns to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Text Speed` to `Normal`, `Hold Menu` to `Home`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`) and `Battery %` to `Off`.
 - **`Volume Limit` is intentionally preserved.** Your ear-protection ceiling is never lifted by a reset.
 - Your music, playlists, play counts and bookmarks are never touched.
 - `Reset Main Menu` is separate: it only restores the Main Menu layout.
@@ -717,15 +722,15 @@ A few improvements work silently in the background.
 
 | Context | Click Select | Hold Select | Click MENU | Hold MENU | Wheel | `\|<<` / `>>\|` | Play/Pause |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Any menu or list** | Choose row | — | Back; from a `Browse` detour, returns to your original list and row in one step | Main Menu (clears an active `Browse` detour); on Main Menu, toggles LCD backlight `On`/`Off` | Scroll (fast spin = A–Z overlay on long alphabetical lists) | — | Click: play / pause; hold: sleep |
-| **Song row** | Play from here | `Options`: `Play Next`, `Play Last`, `Browse Album`, `Browse Artist`, `Add to On-The-Go` (`Remove from On-The-Go` instead on rows inside the On-The-Go playlist) | Back (or the one-step `Browse` return) | Main Menu | Scroll | — | Click: play / pause; hold: sleep |
-| **Album row** | Open album | `Options`: `Play Album Next`, `Play Album Last`, `Browse Artist`, `Add to On-The-Go` (albums never offer `Remove`) | Back (or the one-step `Browse` return) | Main Menu | Scroll | — | Click: play / pause; hold: sleep |
-| **Playlist row** (`Music → Playlists`) | Open playlist | `Options`: `Play Next`, `Play Last`, `Add to On-The-Go` (2-row `Play Next` / `Play Last` on a populated `On-The-Go`; ignored if empty) | Back | Main Menu | Scroll | — | Click: play / pause; hold: sleep |
-| **Music Now Playing** | Scrub / rating (Apple's behavior) | `Now Playing`: `Playing Queue`, `Browse Album`, `Browse Artist`, `Shuffle`, `Repeat`, `Sleep Timer`, `Add to On-The-Go` (`Remove from On-The-Go` when playing from the On-The-Go playlist itself) | Back | Main Menu | Volume | Short: previous / next; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
-| **Podcast or Audiobook Now Playing** | Scrub (Apple's behavior) | `Now Playing`: `Playing Queue`, `Start Over`, `Browse Podcast` or `Browse Audiobooks`, `Repeat One`, `Skip Back`, `Skip Forward`, `Sleep Timer` (Audiobook also has `Audiobooks` speed) | Back | Main Menu | Volume | Short: timed skip when Skip Guard is on; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
-| **Playing Queue** | Jump to the row (the playing row returns to Now Playing) | `Queue Options`: `Move to Play Next`, `Remove from Queue`, `Clear Upcoming` | Back to Now Playing | Main Menu | Scroll | — | Click: play / pause; hold: sleep |
+| **Any menu or list** | Choose row | — | Back; from a `Browse` detour, returns to your original list and row in one step | `Home`: Main Menu (clears an active `Browse` detour), or stock backlight toggle when already there; `Backlight`: stock backlight toggle with no Home navigation ([1.2](#12-click-wheel-and-long-press-gestures)) | Scroll (fast spin = A–Z overlay on long alphabetical lists) | — | Click: play / pause; hold: sleep |
+| **Song row** | Play from here | `Options`: `Play Next`, `Play Last`, `Browse Album`, `Browse Artist`, `Add to On-The-Go` (`Remove from On-The-Go` instead on rows inside the On-The-Go playlist) | Back (or the one-step `Browse` return) | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Scroll | — | Click: play / pause; hold: sleep |
+| **Album row** | Open album | `Options`: `Play Album Next`, `Play Album Last`, `Browse Artist`, `Add to On-The-Go` (albums never offer `Remove`) | Back (or the one-step `Browse` return) | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Scroll | — | Click: play / pause; hold: sleep |
+| **Playlist row** (`Music → Playlists`) | Open playlist | `Options`: `Play Next`, `Play Last`, `Add to On-The-Go` (2-row `Play Next` / `Play Last` on a populated `On-The-Go`; ignored if empty) | Back | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Scroll | — | Click: play / pause; hold: sleep |
+| **Music Now Playing** | Scrub / rating (Apple's behavior) | `Now Playing`: `Playing Queue`, `Browse Album`, `Browse Artist`, `Shuffle`, `Repeat`, `Sleep Timer`, `Add to On-The-Go` (`Remove from On-The-Go` when playing from the On-The-Go playlist itself) | Back | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Volume | Short: previous / next; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
+| **Podcast or Audiobook Now Playing** | Scrub (Apple's behavior) | `Now Playing`: `Playing Queue`, `Start Over`, `Browse Podcast` or `Browse Audiobooks`, `Repeat One`, `Skip Back`, `Skip Forward`, `Sleep Timer` (Audiobook also has `Audiobooks` speed) | Back | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Volume | Short: timed skip when Skip Guard is on; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
+| **Playing Queue** | Jump to the row (the playing row returns to Now Playing) | `Queue Options`: `Move to Play Next`, `Remove from Queue`, `Clear Upcoming` | Back to Now Playing | Selected `Hold Menu` action ([1.2](#12-click-wheel-and-long-press-gestures)) | Scroll | — | Click: play / pause; hold: sleep |
 
-### 9.2 Complete Settings Menu Map (25 Rows in Exact On-Screen Order)
+### 9.2 Complete Settings Menu Map (26 Rows in Exact On-Screen Order)
 
 | # | Row on screen | Options / values | Factory default | Chapter |
 | ---: | --- | --- | --- | --- |
@@ -739,21 +744,22 @@ A few improvements work silently in the background.
 | 8 | `Alarm Backlight` | `On`, `Off` | `On` | [7.4](#74-alarm-enhancements-and-deep-sleep-wake-reliability) |
 | 9 | `Now Playing` | `3 Lines`, `2 Lines` | `3 Lines` | [2.1](#21-three-line-now-playing-screen) |
 | 10 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
-| 11 | `Audiobooks` | `Slower`, `Normal`, `Faster` | `Normal` | [6.3](#63-spoken-word-action-menus) |
-| 12 | `Podcast Skip` | `Skip Back` and `Skip Forward`: `Off`, `10s`, `15s`, `30s`, `60s` | `Off` / `Off` | [6.5](#65-skip-guard) |
-| 13 | `EQ` | `Bass`, `Treble`, `Mode`, `Treble Freq`, `Reset Flat (0 dB)` | `Off` (flat) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) |
-| 14 | `Audio Output` | `IEM Curve`, `Mono Mix`, `Balance`, `Reset Default` | `Off` / `Off` / `Center` | [5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance) |
-| 15 | `Sound Check` | `On`, `Off` | Apple's setting | [5.3](#53-hardware-volume-limit) |
-| 16 | `Jack Mode` | `Pause`, `Resume`, `Off` | `Pause` | [5.4](#54-headphone-jack-mode) |
-| 17 | `BT Adapter` **`[Experimental]`** | `Pin 18 (3.3V)` (`On`/`Off`), `Wheel Vol` (`On`/`Off`); summary `Off` / `3.3V` / `Vol` / `On` | `Off` / `Off` | [5.5](#55-30-pin-bluetooth-adapter-support-experimental) |
-| 18 | `Contrast` | Slider | Apple's setting | — |
-| 19 | `Battery %` | `On`, `Off` (`On` shows `XX%` paired with a battery / lightning-bolt / power-plug icon in the header and hides the duplicate `Battery` row in `About`) | `Off` | [8.1](#81-precision-battery-percentage-header-and-about) |
-| 20 | `Clicker` | `Off`, `Speaker`, `Headphones`, `Both` | Apple's setting | — |
-| 21 | `Date & Time` | `Set Time Zone`, `Set Date & Time`, `Time`, `Time in Title` | — | — |
-| 22 | `Contacts` | `Sort`, `Display` | Apple's setting | — |
-| 23 | `Language` | List of languages including `English`, `Español`, `Deutsch`, `Français`, and `Italiano` | — | [1.4](#14-language-support) |
-| 24 | `Legal` | Legal information | — | — |
-| 25 | `Reset All Settings` | `Cancel`, `Reset` | — | [8.2](#82-reset-all-settings-behavior) |
+| 11 | `Hold Menu` | `Home`, `Backlight` | `Home` | [1.2](#12-click-wheel-and-long-press-gestures) |
+| 12 | `Audiobooks` | `Slower`, `Normal`, `Faster` | `Normal` | [6.3](#63-spoken-word-action-menus) |
+| 13 | `Podcast Skip` | `Skip Back` and `Skip Forward`: `Off`, `10s`, `15s`, `30s`, `60s` | `Off` / `Off` | [6.5](#65-skip-guard) |
+| 14 | `EQ` | `Bass`, `Treble`, `Mode`, `Treble Freq`, `Reset Flat (0 dB)` | `Off` (flat) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) |
+| 15 | `Audio Output` | `IEM Curve`, `Mono Mix`, `Balance`, `Reset Default` | `Off` / `Off` / `Center` | [5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance) |
+| 16 | `Sound Check` | `On`, `Off` | Apple's setting | [5.3](#53-hardware-volume-limit) |
+| 17 | `Jack Mode` | `Pause`, `Resume`, `Off` | `Pause` | [5.4](#54-headphone-jack-mode) |
+| 18 | `BT Adapter` **`[Experimental]`** | `Pin 18 (3.3V)` (`On`/`Off`), `Wheel Vol` (`On`/`Off`); summary `Off` / `3.3V` / `Vol` / `On` | `Off` / `Off` | [5.5](#55-30-pin-bluetooth-adapter-support-experimental) |
+| 19 | `Contrast` | Slider | Apple's setting | — |
+| 20 | `Battery %` | `On`, `Off` (`On` shows `XX%` paired with a battery / lightning-bolt / power-plug icon in the header and hides the duplicate `Battery` row in `About`) | `Off` | [8.1](#81-precision-battery-percentage-header-and-about) |
+| 21 | `Clicker` | `Off`, `Speaker`, `Headphones`, `Both` | Apple's setting | — |
+| 22 | `Date & Time` | `Set Time Zone`, `Set Date & Time`, `Time`, `Time in Title` | — | — |
+| 23 | `Contacts` | `Sort`, `Display` | Apple's setting | — |
+| 24 | `Language` | List of languages including `English`, `Español`, `Deutsch`, `Français`, and `Italiano` | — | [1.4](#14-language-support) |
+| 25 | `Legal` | Legal information | — | — |
+| 26 | `Reset All Settings` | `Cancel`, `Reset` | — | [8.2](#82-reset-all-settings-behavior) |
 
 ### 9.3 Complete 40-Module Index (For Custom Firmware Builders)
 
@@ -765,7 +771,7 @@ If you build your own firmware with the project's builder script, these are the 
 | 2 | `gapless` | Ported from ipod-enhanced (4G) | [2.2](#22-true-gapless-playback) | Sample-accurate gapless ALAC, AAC and LAME-tagged MP3 |
 | 3 | `menu_scroll` | Ported from ipod-enhanced (4G) | [1.3](#13-automatic-horizontal-text-scrolling) | 5-speed horizontal marquee scrolling (`Normal` / `Slow` / `Fast` / `Faster` / `Off`) on highlighted truncated menu rows via `Settings → Text Speed` |
 | 4 | `artists_comp` | Ported from ipod-enhanced (4G) | [4.3](#43-clean-artists-menu-compilation-filtering) | Hides compilation-only artists from the Artists list |
-| 5 | `hold_menu` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [1.2](#12-click-wheel-and-long-press-gestures) | Hold MENU jumps instantly to the Main Menu (and toggles backlight when already there) |
+| 5 | `hold_menu` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [1.2](#12-click-wheel-and-long-press-gestures) | Persistent `Settings → Hold Menu` choice: `Home` navigation (default) or stock `Backlight` behavior on every screen |
 | 6 | `volume_limit` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [5.3](#53-hardware-volume-limit) | Persistent hardware volume ceiling applied after Sound Check |
 | 7 | `perf_fixes` | Ported from ipod-enhanced (4G) | [8.3](#83-under-the-hood-display-and-input-reliability) | Wheel recovery, playlist cache speed-up and the 1.4.1 Plus version label |
 | 8 | `np_actions` | Ported from ipod-enhanced (4G) | [2.3](#23-music-now-playing-action-menu) | Hold-Select action menu on Music Now Playing |

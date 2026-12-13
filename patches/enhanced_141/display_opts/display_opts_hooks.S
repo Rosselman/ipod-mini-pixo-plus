@@ -136,22 +136,23 @@ display_opts_prefs_reset_hook:
     .global display_opts_settings_get_hook
     .type display_opts_settings_get_hook, %function
 display_opts_settings_get_hook:
-#if defined(DISPLAY_OPTS_WITH_ALBUM_VIEW) && defined(DISPLAY_OPTS_WITH_MENU_SCROLL)
-    ldr     r12, =0x000061BE
-    sub     r12, r2, r12
-    cmp     r12, #1
-    bhi     .Ldo_sget_next
-#elif defined(DISPLAY_OPTS_WITH_ALBUM_VIEW)
+#ifdef DISPLAY_OPTS_WITH_ALBUM_VIEW
     ldr     r12, =0x000061BE
     cmp     r2, r12
-    bne     .Ldo_sget_next
-#elif defined(DISPLAY_OPTS_WITH_MENU_SCROLL)
+    beq     .Ldo_sget_handle
+#endif
+#ifdef DISPLAY_OPTS_WITH_MENU_SCROLL
     ldr     r12, =0x000061BF
     cmp     r2, r12
-    bne     .Ldo_sget_next
-#else
-    b       .Ldo_sget_next
+    beq     .Ldo_sget_handle
 #endif
+#ifdef DISPLAY_OPTS_WITH_HOLD_MENU
+    ldr     r12, =0x000061FD
+    cmp     r2, r12
+    beq     .Ldo_sget_handle
+#endif
+    b       .Ldo_sget_next
+.Ldo_sget_handle:
     push    {r0-r3, r12, lr}
     mov     r0, r5
     mov     r1, r2
@@ -197,22 +198,23 @@ display_opts_settings_get_hook:
     .global display_opts_settings_set_hook
     .type display_opts_settings_set_hook, %function
 display_opts_settings_set_hook:
-#if defined(DISPLAY_OPTS_WITH_ALBUM_VIEW) && defined(DISPLAY_OPTS_WITH_MENU_SCROLL)
-    ldr     r12, =0x000061BE
-    sub     r12, r6, r12
-    cmp     r12, #1
-    bhi     .Ldo_sset_next
-#elif defined(DISPLAY_OPTS_WITH_ALBUM_VIEW)
+#ifdef DISPLAY_OPTS_WITH_ALBUM_VIEW
     ldr     r12, =0x000061BE
     cmp     r6, r12
-    bne     .Ldo_sset_next
-#elif defined(DISPLAY_OPTS_WITH_MENU_SCROLL)
+    beq     .Ldo_sset_handle
+#endif
+#ifdef DISPLAY_OPTS_WITH_MENU_SCROLL
     ldr     r12, =0x000061BF
     cmp     r6, r12
-    bne     .Ldo_sset_next
-#else
-    b       .Ldo_sset_next
+    beq     .Ldo_sset_handle
 #endif
+#ifdef DISPLAY_OPTS_WITH_HOLD_MENU
+    ldr     r12, =0x000061FD
+    cmp     r6, r12
+    beq     .Ldo_sset_handle
+#endif
+    b       .Ldo_sset_next
+.Ldo_sset_handle:
     push    {r0-r3, r12, lr}
     mov     r0, r4
     mov     r2, r6
