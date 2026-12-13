@@ -171,6 +171,7 @@ Frozen canonical `v1.2.0` SHA-256 checksums:
 ## Credits
 
 - **sd-zhang** — [ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced) (MIT): gapless playback and the Pixo patch architecture.
+- **Rosselman** — [ipod-mini-pixo-plus](https://github.com/Rosselman/ipod-mini-pixo-plus)
 - **rea.tools** — the `.ipepatch` ecosystem this release format follows.
 - **`miniwithAlbumV2-2G`** — the 32-byte Album View layout behind `album_view`.
 - Rockbox `ipodpatcher` — firmware read/write tool.
