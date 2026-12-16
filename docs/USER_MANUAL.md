@@ -436,8 +436,8 @@ Without this feature, finding a specific artist, album or song in a large librar
 
 | Control | Action |
 | --- | --- |
-| **Click Wheel** | Scroll along the character ribbon (`a–z`, `0–9`, `clr`, `Done`) |
-| **Select** | Add the highlighted character; clear the entire query on `clr`; open the full Results list on `Done` (when at least one match exists) |
+| **Click Wheel** | Scroll along the character ribbon (`a–z`, `0–9`, `Clear`, `Done`) |
+| **Select** | Add the highlighted character; clear the entire query on `Clear`; open the full Results list on `Done` (when at least one match exists) |
 | **Hold Select** | Jump directly from anywhere on the ribbon to the full Results list (when matches exist) |
 | **>>\|** (short press) | Insert a space |
 | **\|<<** (short press) | Backspace (delete the last character) |
@@ -847,7 +847,7 @@ A few improvements work silently in the background.
 | **Lyrics viewer** | Return to Now Playing | Open Music `Now Playing` action sheet | Back to previous browse list | Follows `Hold Menu` | Scroll (2.5 s manual preview hold when synced) | Short: previous / next; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
 | **Podcast or Audiobook Now Playing** | Scrub (Apple's behavior) | `Now Playing`: `Playing Queue`, `Start Over`, `Browse Podcast` or `Browse Audiobooks`, `Repeat One`, `Skip Back`, `Skip Forward`, `Sleep Timer` (Audiobook also has `Audiobooks` speed) | Back | Follows `Hold Menu` | Volume | Short: timed skip when Skip Guard is on; hold: rewind / fast-forward | Click: play / pause; hold: sleep |
 | **Playing Queue** | Jump to the row (the playing row returns to Now Playing) | `Queue Options`: `Move to Play Next`, `Remove from Queue`, `Clear Upcoming` | Back to Now Playing | Follows `Hold Menu` | Scroll | — | Click: play / pause; hold: sleep |
-| **Search (Character Bar)** | Append character; `clr` clears; `Done` opens Results | Jump directly to Results (when matches exist) | Exit Search | Follows `Hold Menu` | Move along `a–z`, `0–9`, `clr`, `Done` | `\|<<`: backspace; `>>\|`: insert space | Click: play / pause; hold: sleep |
+| **Search (Character Bar)** | Append character; `Clear` clears; `Done` opens Results | Jump directly to Results (when matches exist) | Exit Search | Follows `Hold Menu` | Move along `a–z`, `0–9`, `Clear`, `Done` | `\|<<`: backspace; `>>\|`: insert space | Click: play / pause; hold: sleep |
 | **Search (Results List)** | Open Artist (`[A]`) / Album (`[L]`) or play Song (`[S]`) | `Options` on Song (`[S]`) / Album (`[L]`); open Artist (`[A]`) | Back to Character Bar | Follows `Hold Menu` | Scroll matches | Short: previous / next track | Click: play / pause; hold: sleep |
 | **Stopwatch** | Stopped/paused: Start/Resume; running: Lap | While paused: Reset (ignored while running) | Exit (keeps running in background) | Follows `Hold Menu` | Scroll summary & laps | While paused: Reset (ignored while running) | Click: Start / Pause; hold: sleep |
 | **Screen Lock (Tumbler)** | Confirm digit & advance (submits on 4th digit) | — | Step back a digit (cancels setup on digit 1 when unlocked) | — | Roll digit (`0–9`) | `\|<<`: step back a digit | Hold: sleep (wakes to locked prompt cleared to `0 0 0 0`) |

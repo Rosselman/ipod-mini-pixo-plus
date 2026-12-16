@@ -518,7 +518,7 @@ def suite_m3_1_pixo_i18n_and_parity(
         v250d_o2, v250d_s2 = main_e["View"][0x250D]
         v250d_r2 = b141.pixo_records(enhanced_osos[v250d_o2 : v250d_o2 + v250d_s2])
         assert any(_word(r, 12) == 0x6123 for r in v250d_r2)
-        for sid, exp_b in ((0x6124, b"Search\x00"), (0x6125, b"Matches\x00"), (0x6126, b"No Matches\x00"), (0x6127, b"clr\x00"), (0x6128, b"Done\x00")):
+        for sid, exp_b in ((0x6124, b"Search\x00"), (0x6125, b"Matches\x00"), (0x6126, b"No Matches\x00"), (0x6127, b"Clear\x00"), (0x6128, b"Done\x00")):
             so, ss = main_e["Str "][sid]
             assert enhanced_osos[so : so + ss] == exp_b
         m25ee_o, m25ee_s = main_e["Menu"][0x25EE]

@@ -1630,7 +1630,7 @@ static void search_paint_dock(void *view, void *ctx) {
     search_fill_box(ctx, 51, cx, 63, cx + 1);
 
     /* 3. 2px White Gap (y = 66..67) + Outlined Character Ribbon (local y = 68..88, 132x21 at x = 3..134) */
-    const char *clr_lbl = search_loc_str(SRCH_STR_CLR, "clr");
+    const char *clr_lbl = search_loc_str(SRCH_STR_CLR, "Clear");
     const char *done_lbl = search_loc_str(SRCH_STR_DONE, "Done");
     i32 cw = CALL(FW_A_000962A0, i32 (*)(void *, const char *))(ctx, clr_lbl) + 6;
     i32 dw = CALL(FW_A_000962A0, i32 (*)(void *, const char *))(ctx, done_lbl) + 6;

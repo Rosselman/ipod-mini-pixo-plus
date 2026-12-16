@@ -1940,7 +1940,7 @@ def mutate_search_resources(composer: PixoResourceComposer) -> dict:
         (0x6124, b"Search\x00"),
         (0x6125, b"Matches\x00"),
         (0x6126, b"No Matches\x00"),
-        (0x6127, b"clr\x00"),
+        (0x6127, b"Clear\x00"),
         (0x6128, b"Done\x00"),
     )
     for key, blob in str_entries:

@@ -4937,7 +4937,7 @@ def audit_resources(
             (0x6124, b"Search\x00", 98),
             (0x6125, b"Matches\x00", 114),
             (0x6126, b"No Matches\x00", 114),
-            (0x6127, b"clr\x00", 28),
+            (0x6127, b"Clear\x00", 28),
             (0x6128, b"Done\x00", 33),
         ):
             so_s, sz_s = strs.get(sid, (0, 0))
@@ -32705,7 +32705,7 @@ def verify_search_rom_strict(
             "destroyed_ephem": 0, "destroyed_pl": 0, "shuf_calls": [],
             "start_calls": [], "dirty": 0, "strc_fallback": [],
             "art_arr": 0, "art_cnt": 0, "alb_arr": 0, "alb_cnt": 0, "sng_arr": 0, "sng_cnt": 0,
-            "cur_pl": cur_pl, "loc_strs": {0x6126: b"No Matches", 0x6127: b"clr", 0x6128: b"Done"},
+            "cur_pl": cur_pl, "loc_strs": {0x6126: b"No Matches", 0x6127: b"Clear", 0x6128: b"Done"},
         }
 
         def _alloc_vm_mem(sz: int) -> int:
