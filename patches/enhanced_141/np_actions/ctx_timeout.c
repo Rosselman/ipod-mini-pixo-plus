@@ -7,16 +7,17 @@
  *     the shared tail of every patched ui_event chain; consumes only our own 'time'.
  *
  * State machine (single one-shot 300 ms UI timer owned by renderer 0x2500):
- *   IDLE  --key event-->           PROBE (up to 3 ticks looking for the menu list)
+ *   IDLE  --np_ctx_on_enter()-->   ARMED (or PROBE if focus pending), BIT_NP_CTX=1
  *   PROBE --menu list focused-->   ARMED (ticks = 0, remembers HistNode head)
  *   ARMED --key/wheel-->           ticks = 0 (deadline reset)
- *   ARMED --menu gone / new head-> IDLE  (manual MENU / SELECT / navigate away)
- *   ARMED --20 idle ticks (6 s)--> IDLE + App::pop_screen back to Now Playing
+ *   ARMED --menu gone / new head-> IDLE + BIT_NP_CTX=0 (manual MENU / SELECT / navigate away)
+ *   ARMED --20 idle ticks (6 s)--> IDLE + BIT_NP_CTX=0 + App::pop_screen back to Now Playing
  *
  * No heap allocation, no HistNode ownership; the stock pop releases the node exactly
  * like a MENU press. Audio playback is never touched.
  */
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -101,12 +102,13 @@ static u8 *npc_app(void) {
     return (u8 *)(*(volatile u32 *)APP_SINGLETON_PTR);
 }
 
-static void npc_reset(void) {
+void npc_reset(void) {
     if (g_np_ctx.ready)
         FW_TIMER_STOP(g_np_ctx.timer);
     g_np_ctx.state = NPC_IDLE;
     g_np_ctx.ticks = 0u;
     g_np_ctx.node = 0u;
+    modal_mask_clear(BIT_NP_CTX);
 }
 
 static int npc_start(void) {
@@ -124,25 +126,34 @@ static int npc_start(void) {
     return 1;
 }
 
+void np_ctx_on_enter(void) {
+    u8 *app = npc_app();
+    u32 head = app ? WORD(app, 0x104u) : 0u;
+    int ctx = head && npc_is_ctx_list(npc_active_list_id());
+    g_np_ctx.ticks = 0u;
+    if (ctx) {
+        g_np_ctx.state = NPC_ARMED;
+        g_np_ctx.node = head;
+    } else {
+        g_np_ctx.state = NPC_PROBE;
+        g_np_ctx.node = 0u;
+    }
+    if (npc_start())
+        modal_mask_set(BIT_NP_CTX);
+    else
+        npc_reset();
+}
+
 void np_ctx_note_input(void *ev) {
-    if (!ev)
+    if ((g_active_modal_mask & BIT_NP_CTX) == 0u || !ev)
         return;
     u32 tag = WORD(ev, 4u);
     int key = (tag == TAG_KDWN || tag == TAG_KUP || tag == TAG_KAUT ||
                tag == TAG_KHLD || tag == TAG_KPH);
     if (!key && tag != TAG_WHEEL)
         return;
-    if (g_np_ctx.state == NPC_ARMED) {
+    if (g_np_ctx.state == NPC_ARMED)
         g_np_ctx.ticks = 0u;
-        return;
-    }
-    if (g_np_ctx.state == NPC_IDLE && key) {
-        g_np_ctx.state = NPC_PROBE;
-        g_np_ctx.ticks = 0u;
-        g_np_ctx.node = 0u;
-        if (!npc_start())
-            g_np_ctx.state = NPC_IDLE;
-    }
 }
 
 void np_ctx_on_timer(void) {

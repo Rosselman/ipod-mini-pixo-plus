@@ -12,6 +12,7 @@
  * Zero .data, zero __aeabi_*div*, zero BLX, zero static IRAM growth.
  */
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
 
 #ifndef LYR_OPEN_ATOM
 #error "LYR_OPEN_ATOM must be defined by the build script to match TCmd 0x2380"
@@ -1713,6 +1714,8 @@ static void lyr_sync_after_load(u8 *audio) {
 }
 
 void lyrics_on_progress_tick(u8 *ui) {
+    if (g_lyr.visible == 0u)
+        return;
     if (!ui)
         ui = lyr_get_ui();
     if (!ui || !lyr_is_enabled(ui))
@@ -1723,13 +1726,7 @@ void lyrics_on_progress_tick(u8 *ui) {
     if ((u32)audible == g_lyr.track_ptr)
         return;
 
-    if (g_lyr.visible == 0u) {
-        if (audible != (u8 *)0)
-            (void)lyrics_ensure_loaded(ui, audible, 0);
-        return;
-    }
-
-    if (lyr_is_locked())
+    if (lyr_is_locked() || lyr_handoff_busy())
         return;
 
     u32 m = lyrics_ensure_loaded(ui, audible, 1);
@@ -1834,17 +1831,29 @@ u32 lyrics_try_prepare(u8 *settings) {
     return STOCK_STR_ON;
 }
 
+void lyrics_on_disk_mode(void) {
+    lyr_stop_timer();
+    g_lyr.visible = 0u;
+    g_lyr.track_ptr = 0u;
+    g_lyr.mode = LYR_NONE;
+    g_lyr.preview_active = 0u;
+    g_lyr.wrapped_ready = 0u;
+    g_lyr.wheel_accum = 0;
+    modal_mask_clear(BIT_LYRICS);
+}
+
 int lyrics_dispatch(u32 command, void *event) {
     if (command == LYR_CMD_TRY_ENTER) {
         if (lyrics_try_prepare((u8 *)0) != STOCK_STR_ON)
             return lyr_next_dispatch(LYR_CMD_SKIP_TO_NP, event);
         return lyr_next_dispatch(LYR_CMD_PUSH_INSTANT, event);
     }
-    if (command == LYR_CMD_LEAVE) {
+    if (command == LYR_CMD_LEAVE || command == LYR_CMD_EXIT_NP || command == LYR_CMD_EXIT_MENU) {
         lyr_stop_timer();
         g_lyr.visible = 0u;
         g_lyr.preview_active = 0u;
         g_lyr.wheel_accum = 0;
+        modal_mask_clear(BIT_LYRICS);
         return lyr_next_dispatch(command, event);
     }
     if (command == LYR_CMD_WHEEL) {
@@ -1862,6 +1871,7 @@ int lyrics_dispatch(u32 command, void *event) {
         u8 *audio = lyr_get_audio(ui);
         void *owner = lyr_renderer();
         g_lyr.visible = 1u;
+        modal_mask_set(BIT_LYRICS);
         g_lyr.preview_active = 0u;
         g_lyr.wheel_accum = 0;
         lyr_sync_after_load(audio);
@@ -1876,9 +1886,10 @@ int lyrics_ui_event(void *owner, void *event) {
         g_lyr.timer_active = 0u;
         if (!g_lyr.visible) {
             lyr_stop_timer();
+            modal_mask_clear(BIT_LYRICS);
             return 1;
         }
-        if (lyr_is_locked()) {
+        if (lyr_is_locked() || lyr_handoff_busy()) {
             lyr_arm_timer_ms(owner, 200u);
             return 1;
         }
@@ -1893,6 +1904,7 @@ int lyrics_ui_event(void *owner, void *event) {
             if (m == LYR_NONE) {
                 lyr_stop_timer();
                 g_lyr.visible = 0u;
+                modal_mask_clear(BIT_LYRICS);
                 CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
                 return 1;
             }
@@ -1901,6 +1913,7 @@ int lyrics_ui_event(void *owner, void *event) {
         } else if (g_lyr.mode == LYR_NONE) {
             lyr_stop_timer();
             g_lyr.visible = 0u;
+            modal_mask_clear(BIT_LYRICS);
             CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
             return 1;
         }

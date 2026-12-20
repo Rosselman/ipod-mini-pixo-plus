@@ -1248,6 +1248,7 @@ def audit_resources(
             + _tcmd_call(1802)
             + _tcmd_method(0x88, _tcmd_int(0x261D), owner=0x8AA)
             + present
+            + _tcmd_method(0xE8, _tcmd_int(-10), owner=0x8B9)
             + finish
         )
         def exp_browse(sel: int, hdr: int, dest: int) -> bytes:
@@ -6404,6 +6405,7 @@ def audit_elf_and_hooks(
         + (4 if "hold_menu" in features else 0)
         + (7312 if "lyrics" in features else 0)
         + (976 if "search" in features else 0)
+        + (4 if any(f in features for f in ("np_actions", "stopwatch", "screen_lock", "lyrics", "search")) else 0)
     )
 
     if int(manifest["sections"].get("elf_bytes", 0)) == 0:
@@ -9245,8 +9247,8 @@ def audit_elf_and_hooks(
         sr_sg_dis = extract_func_disasm("search_settings_get_hook")
         sr_ss_dis = extract_func_disasm("search_settings_set_hook")
         sr_paint_hk_dis = extract_func_disasm("search_bmpview_paint_hook")
-        sr_disp_dis = extract_func_disasm("search_dispatch")
-        sr_ui_dis = extract_func_disasm("search_ui_event")
+        sr_disp_dis = extract_func_disasm("search_dispatch") + "\n" + extract_func_disasm("search_dispatch_slow")
+        sr_ui_dis = extract_func_disasm("search_ui_event") + "\n" + extract_func_disasm("search_ui_event_slow")
         sr_hm_sym = (
             "home_mask_ext_hook" if "stopwatch" in features else (
                 "screen_lock_home_mask_hook" if "screen_lock" in features else "search_home_mask_hook"
@@ -9735,6 +9737,8 @@ class ARMv4TEmu:
         self.Z = 0
         self.C = 0
         self.V = 0
+        self.cpsr_ctrl = 0x1F
+        self.spsr = 0x1F
         self.stubs: dict[int, object] = {}
         self._alloc_ptr = 0x18000000
         self.last_steps = 0
@@ -9744,6 +9748,8 @@ class ARMv4TEmu:
         self.regs[13] = sp
         self.regs[14] = lr
         self.N = self.Z = self.C = self.V = 0
+        self.cpsr_ctrl = 0x1F
+        self.spsr = 0x1F
 
     def alloc(self, size: int, fill: int = 0) -> int:
         addr = (self._alloc_ptr + 15) & ~15
@@ -10065,12 +10071,59 @@ class ARMv4TEmu:
                             raise RuntimeError(f"Unsupported double/store insn 0x{insn:08X} @ 0x{pc:08X}")
                     if (not p_bit or w_bit) and not (l_bit and rd == rn):
                         self.regs[rn] = eff
-            elif (insn >> 26) & 3 == 0:  # Data processing
+            elif (insn >> 26) & 3 == 0:  # Data processing / ARMv4T MRS & MSR
                 i_bit = (insn >> 25) & 1
                 opcode = (insn >> 21) & 0xF
                 s_bit = (insn >> 20) & 1
                 rn = (insn >> 16) & 0xF
                 rd = (insn >> 12) & 0xF
+                if opcode in (8, 9, 10, 11) and s_bit == 0:
+                    r_bit = (insn >> 22) & 1
+                    if (insn & 0x0FBF0FFF) == 0x010F0000:  # MRS
+                        val = (
+                            self.spsr
+                            if r_bit
+                            else (
+                                (self.N << 31)
+                                | (self.Z << 30)
+                                | (self.C << 29)
+                                | (self.V << 28)
+                                | (self.cpsr_ctrl & 0xFF)
+                            )
+                        ) & self.M32
+                        self.regs[rd] = val
+                    elif (insn & 0x0FB0FFF0) == 0x0120F000 or (insn & 0x0FB0F000) == 0x0320F000:  # MSR
+                        if i_bit:
+                            imm8 = insn & 0xFF
+                            rot = ((insn >> 8) & 0xF) * 2
+                            val, _ = self._shift_val(imm8, 3, rot, False) if rot else (imm8, self.C)
+                        else:
+                            val = self._reg(insn & 0xF, pc)
+                        field_mask = (insn >> 16) & 0xF
+                        if r_bit:
+                            mask = 0
+                            if field_mask & 1:
+                                mask |= 0x000000FF
+                            if field_mask & 2:
+                                mask |= 0x0000FF00
+                            if field_mask & 4:
+                                mask |= 0x00FF0000
+                            if field_mask & 8:
+                                mask |= 0xFF000000
+                            self.spsr = ((self.spsr & ~mask) | (val & mask)) & self.M32
+                        else:
+                            if field_mask & 8:
+                                self.N = (val >> 31) & 1
+                                self.Z = (val >> 30) & 1
+                                self.C = (val >> 29) & 1
+                                self.V = (val >> 28) & 1
+                            if field_mask & 1:
+                                self.cpsr_ctrl = val & 0xFF
+                    else:
+                        raise RuntimeError(f"Unsupported misc PSR insn 0x{insn:08X} @ 0x{pc:08X}")
+                    pc = next_pc
+                    self.regs[15] = pc
+                    continue
                 reg_shift = False
                 if i_bit:
                     imm8 = insn & 0xFF
@@ -19274,6 +19327,7 @@ def emulate_browse_backstack_behavior(
         # Stub implementations
         e.stubs[0x06966C] = lambda em: setattr(em, "regs", [vm] + em.regs[1:])
         e.stubs[0x06D27C] = lambda em: setattr(em, "regs", [owner] + em.regs[1:])
+        e.stubs[0x0623FC] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
         e.stubs[0x05B224] = lambda em: setattr(
             em,
             "regs",
@@ -28750,7 +28804,7 @@ def emulate_stopwatch_behavior(
                 ssyms = _load_elf_symbols(tp / "sw.elf")
                 sosos = (tp / "sw_osos.bin").read_bytes()
                 shooks = {int(h["offset"], 16): h["symbol"] for h in sm["applied"]["branch_hooks"]}
-                assert int(sm["sections"]["bss"]) == 356
+                assert int(sm["sections"]["bss"]) == 360
                 assert int(sm["sections"]["resource_tail"]) == 58020
                 assert shooks == {
                     0x068840: "home_mask_ext_hook",
@@ -29507,6 +29561,8 @@ def verify_unstubbed_phase32d_rom(
                 eu.write32(syms["g_screen_locked"], 0)
                 for _sl_off in range(0, 84, 4):
                     eu.write32(syms["g_sl"] + _sl_off, 0)
+            if "g_active_modal_mask" in syms:
+                eu.write32(syms["g_active_modal_mask"], 0)
             eu.run(ev_target)
             assert (0x53747220, 0x61FE) in ui_notifies
             eu.reset_regs(); eu.regs[0] = ui_u; eu.regs[1] = 0xFB000002; eu.run(syms["up_next_dispatch"])
@@ -29734,6 +29790,8 @@ def emulate_screen_lock_behavior(
             emu.write32(g_locked, 0)
             for off in range(0, 84, 4):
                 emu.write32(g_sl + off, 0)
+            if "g_active_modal_mask" in symbols:
+                emu.write32(symbols["g_active_modal_mask"], 0)
 
         emu.stubs[notify_stub] = lambda e: None
         emu.stubs[0x069B2C] = lambda e: setattr(e, "regs", [0] + e.regs[1:])
@@ -30125,6 +30183,8 @@ def emulate_screen_lock_behavior(
         ev, st = env["ev"], env["st"]
         emu.write32(g_locked, 1)
         emu.write32(g_sl + 0x00, 1)
+        if "g_active_modal_mask" in symbols:
+            emu.write8(symbols["g_active_modal_mask"], 0x01)
 
         def send_ev(tag: int, key: int = 0) -> int:
             st["stock_in"] = 0
@@ -30494,6 +30554,8 @@ def verify_screen_lock_rom_strict(
         for off in range(0, 84, 4):
             e2.write32(g_sl + off, 0)
         e2.write32(g_locked, 1); e2.write32(g_sl + 0x00, 1)
+        if "g_active_modal_mask" in syms:
+            e2.write8(syms["g_active_modal_mask"], 0x01)
         app2 = e2.alloc(0x400); app_vt2 = e2.alloc(0x80); prefs2 = e2.alloc(0xC00); query2 = e2.alloc(0xB00)
         ui2 = e2.alloc(0x2000); evt_ctx2 = e2.alloc(0x40); app_node2 = e2.alloc(16); ui_node2 = e2.alloc(16)
         menu2 = e2.alloc(0x40); menu_vt2 = e2.alloc(0x80); ev2 = e2.alloc(0x40); ev_vt2 = e2.alloc(0x40)
@@ -30542,6 +30604,8 @@ def verify_screen_lock_rom_strict(
         # + 2 ticks of jack_resume_reconcile + un-stubbed 0x099C64(5)->0x0C0928 must keep [input_lock_latch + 1] == 1 and 0 sleep spins
         hobj2 = e2.alloc(0x20)
         e2.write32(g_locked, 0); e2.write32(g_sl + 0x00, 0)
+        if "g_active_modal_mask" in syms:
+            e2.write8(syms["g_active_modal_mask"], 0x00)
         e2.write32(A["hold_obj_slot"], hobj2)
         e2.write8(hobj2 + 6, 1); e2.write8(hobj2 + 16, 0)  # live_pin=1 != lock_pol=0 (unlocked)
         e2.write8(A["input_lock_latch"] + 0, 0); e2.write8(A["input_lock_latch"] + 1, 1)
@@ -30581,6 +30645,8 @@ def verify_screen_lock_rom_strict(
         # Re-arm Screen Lock and verify full locked confinement
         e2.write32(A["hold_obj_slot"], 0)
         e2.write32(g_locked, 1); e2.write32(g_sl + 0x00, 1)
+        if "g_active_modal_mask" in syms:
+            e2.write8(syms["g_active_modal_mask"], 0x01)
         sl_ev_st["menu_hits"] = 0; sl_ev_st["menu_keys"].clear(); sl_ev_st["inv"] = 0
 
         _disp2(0x6B44776E, key=0x10)  # Play/Pause passes when view_visible==1 (for Hold Play/Pause -> 1979 sleep)
@@ -30722,6 +30788,8 @@ def verify_screen_lock_rom_strict(
         # 5. SL-ROM Sleep Proof: Hold Play/Pause -> 1979 -> 1978 -> 1980 preserves g_screen_locked == 1 & resets digits on wake,
         # plus Search / Lyrics / Stopwatch keymaps bind (2, 0x10) -> 1979 + Atom 1776 wake-restore guards.
         e2.write32(g_locked, 1); e2.write32(g_sl + 0x00, 1)
+        if "g_active_modal_mask" in syms:
+            e2.write8(syms["g_active_modal_mask"], 0x01)
         e2.write32(g_sl + 0x04, 0); e2.write32(g_sl + 0x10, 2); e2.write32(g_sl + 0x14, 3); e2.write32(g_sl + 0x18, 1)
         for idx, dv in enumerate((4, 7, 2, 9)):
             e2.write8(g_sl + 0x20 + idx, dv)
@@ -31043,7 +31111,7 @@ def verify_lyrics_rom_strict(
 
     def _zero_lyr(emu: ARMv4TEmu) -> None:
         emu.write_bytes(g_lyr, b"\x00" * LYR_SIZE)
-        for sym_n, sym_sz in (("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152), ("gapless_handoff_state", 4)):
+        for sym_n, sym_sz in (("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152), ("gapless_handoff_state", 4), ("g_active_modal_mask", 4)):
             if sym_n in syms:
                 emu.write_bytes(syms[sym_n], b"\x00" * sym_sz)
 
@@ -31638,9 +31706,9 @@ def verify_lyrics_rom_strict(
     lrc_track_b = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"[00:00.00]Track B Intro\n[00:20.00]Track B Two\n"))))))
     lrc_untagged = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _fullbox(b"mvhd", b"\x00" * 16))
 
-    # 9. LY-ROM-9: Gapless lookahead non-clobber, zero-spin-up idle Queue-5 & flash trch SDRAM prefetch
+    # 9. LY-ROM-9: (a) Pure on-demand dormancy when visible==0 (0 VFS, 0 db_lock) & (b) visible==1 trch SDRAM + gapless handover
     try:
-        _zero_lyr(emu); st["files"].clear(); st["open_cnt"] = 0
+        _zero_lyr(emu); st["files"].clear(); st["open_cnt"] = 0; st["trace"].clear()
         trk_a = _make_trk(emu, st, "/a.m4a")
         trk_b = _make_trk(emu, st, "/b.m4a")
         item_a = emu.alloc(0x40); item_b = emu.alloc(0x40); req_a = emu.alloc(0x140); req_b = emu.alloc(0x140)
@@ -31652,14 +31720,32 @@ def verify_lyrics_rom_strict(
         st["files"]["/b.m4a"] = {"bytes": lrc_track_b, "size": len(lrc_track_b), "traps": ()}
         emu.write32(env["audio"] + 0x2768, 1)
         emu.write32(env["audio"] + 0x2A8, item_a)
-        emu.write32(env["audio"] + 0x29D0, 0)
-        st["active_req"] = req_a; st["hdd_spin"] = 0
-        _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
-        assert st["open_cnt"] == 0 and emu.read32(g_lyr + 0x28) == 0, "Spun up idle HDD without trch!"
-        # Flash hardware with active matching trch span -> prefetches from SDRAM while hdd_spin == 0 & open_cnt == 0
         trch_a = _make_trch(emu, emu.read32(trk_a + 0x14), lrc_sync_blob)
+        pt_hook = 0x0CFBD8 if target_name == "mini2g" else 0x0CFA40
+        pt_cont = 0x0CFBDC if target_name == "mini2g" else 0x0CFA44
+        # (a) Closed View 0x616A (g_lyr.visible==0, BIT_LYRICS==0): 0 VFS opens, 0 db_lock, track_ptr==0 (both trch=0 and trch!=0, hdd_spin=1)
+        st["active_req"] = req_a; st["hdd_spin"] = 1
+        for trch_ptr in (0, trch_a):
+            emu.write32(env["audio"] + 0x29D0, trch_ptr)
+            emu.reset_regs()
+            emu.regs[0] = env["ui"]
+            assert emu.run(pt_hook, stop_addrs={pt_cont}) == pt_cont
+            assert st["open_cnt"] == 0 and "db_lock" not in st["trace"] and emu.read32(g_lyr + 0x28) == 0, (
+                f"LY-ROM-9(a) hook leaked with trch=0x{trch_ptr:X}: open={st['open_cnt']} trace={st['trace']}"
+            )
+            _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
+            assert st["open_cnt"] == 0 and "db_lock" not in st["trace"] and emu.read32(g_lyr + 0x28) == 0, (
+                f"LY-ROM-9(a) C call leaked with trch=0x{trch_ptr:X}: open={st['open_cnt']} trace={st['trace']}"
+            )
+        # (b) Open View 0x616A (g_lyr.visible==1, BIT_LYRICS=0x08): trch SDRAM read (0 VFS opens) + gapless_handoff_state / active_req non-clobber
+        emu.write8(g_lyr + 0x3D, 1)
+        if "g_active_modal_mask" in syms:
+            emu.write8(syms["g_active_modal_mask"], 0x08)
+        st["hdd_spin"] = 0
         emu.write32(env["audio"] + 0x29D0, trch_a)
-        _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
+        emu.reset_regs()
+        emu.regs[0] = env["ui"]
+        assert emu.run(pt_hook, stop_addrs={pt_cont}) == pt_cont
         assert st["open_cnt"] == 0 and emu.read32(g_lyr + 0x28) == trk_a and emu.read8(g_lyr + 0x3C) == 2
         emu.write32(env["audio"] + 0x29D0, 0)
         emu.write32(env["audio"] + 0x2A8, item_b)
@@ -31675,7 +31761,7 @@ def verify_lyrics_rom_strict(
         st["active_req"] = req_b
         _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
         assert emu.read32(g_lyr + 0x28) == trk_b
-        details.append(f"PASS: LY-ROM-9 ({target_name}) zero-spin-up idle Queue-5, flash trch SDRAM prefetch (0 VFS opens) & gapless handover verified.")
+        details.append(f"PASS: LY-ROM-9 ({target_name}) (a) visible==0 pure dormancy (0 VFS opens, 0 db_lock, track_ptr==0) & (b) visible==1 BIT_LYRICS trch SDRAM read + gapless handover verified.")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: LY-ROM-9 ({target_name}): {exc}")
 
@@ -32590,7 +32676,7 @@ def verify_search_rom_strict(
         for sym_n, sym_sz in (
             ("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356),
             ("pomo_ui_visible", 4), ("g_up_next", 152), ("g_lyr", 64),
-            ("gapless_handoff_state", 64),
+            ("gapless_handoff_state", 64), ("g_active_modal_mask", 4),
         ):
             if sym_n in syms:
                 emu.write_bytes(syms[sym_n], b"\x00" * sym_sz)
@@ -33599,6 +33685,8 @@ def verify_search_rom_strict(
         emu9.write32(g_search + 0x000, env9["db"])
         emu9.write8(g_search + 0x33C, 1); emu9.write16(g_search + 0x336, 12); emu9.write8(g_search + 0x342, 7)
         emu9.write8(g_search + 0x33E, 1); emu9.write8(g_search + 0x33F, 0)
+        if "g_active_modal_mask" in syms:
+            emu9.write8(syms["g_active_modal_mask"], 0x03 if "screen_lock" in feat_set else 0x02)
         if "screen_lock" in feat_set:
             emu9.write32(syms["g_screen_locked"], 1)
             wev9 = emu9.alloc(0x20); emu9.write32(wev9 + 4, 0x5765656C); st9["wheel_d"] = 8
@@ -33613,6 +33701,9 @@ def verify_search_rom_strict(
         assert emu9.run(A["unmount_hook"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
         assert emu9.read32(g_search + 0x000) == 0 and emu9.read8(g_search + 0x33C) == 0
         assert emu9.read16(g_search + 0x336) == 0 and emu9.read8(g_search + 0x342) == 0 and emu9.read8(g_search + 0x33F) == 1
+        assert emu9.read8(g_search + 0x33E) == 0
+        if "g_active_modal_mask" in syms:
+            assert emu9.read8(syms["g_active_modal_mask"]) == 0
         details.append(f"PASS: SR-ROM-9 ({target_name}) lock confinement & 0x{A['unmount_hook']:06X} Disk Mode cache invalidation verified.")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SR-ROM-9 ({target_name}): {exc}")
@@ -34677,8 +34768,8 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 138828 if target_name == "mini2g" else 138780
-                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 8672 and int(sec_m["bss"]) == 33760
+                exp_txt = 140072 if target_name == "mini2g" else 140024
+                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 8672 and int(sec_m["bss"]) == 33764
 
         assert 0 < max_excursion < 2560
         details.append(
@@ -35305,36 +35396,48 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         exp_in = "screen_lock_input_hook" if "screen_lock" in feat_set else "np_ctx_input_hook"
         assert _bl_target(A["bl_filter"]) == syms[exp_in], f"BacklightFilter !-> {exp_in}"
         g = syms["g_np_ctx"]
+        mm = syms["g_active_modal_mask"]
+        sel_e8_off = 0x1C7EC4 if target_name == "mini2g" else 0x1C81F4
+        sel_e8_fn = int.from_bytes(enhanced_osos[sel_e8_off:sel_e8_off + 4], "little")
         e = StrictARMv4TEmu(enhanced_osos)
         for off in range(0, 60, 4):
             e.write32(g + off, 0)
+        e.write32(mm, 0)
         owner, vm, focus = e.alloc(0x80), e.alloc(0x40), e.alloc(0x40)
         app, head, parent = e.alloc(0x200), e.alloc(0x40), e.alloc(0x40)
+        ui = e.alloc(0x40)
         e.write32(A["app_global"], app)
         e.write32(app + 0x104, head)
         e.write32(head + 0x04, parent)
         e.write32(parent + 0x08, 0x1F02)  # parent (Now Playing) HistNode atom
         e.write32(vm + 0x24, focus)
         e.write16(focus + 0x1C, 0x6101)
-        log = {"start": 0, "stop": 0, "set": [], "pop": [], "init": 0}
+        log = {"start": 0, "stop": 0, "set": [], "pop": [], "init": 0, "svc": 0, "vm": 0, "dc": 0}
 
         def _init(em):
             log["init"] += 1
             em.write32(em.regs[1] + 32, em.regs[0])
 
-        e.stubs[A["svc_get"]] = lambda em: setattr(em, "regs", [owner] + em.regs[1:])
+        e.stubs[A["svc_get"]] = lambda em: (log.__setitem__("svc", log["svc"] + 1), setattr(em, "regs", [owner] + em.regs[1:]))[1]
         e.stubs[A["timer_init"]] = _init
         e.stubs[A["timer_set"]] = lambda em: log["set"].append(em.regs[1])
         e.stubs[A["timer_start"]] = lambda em: log.__setitem__("start", log["start"] + 1)
         e.stubs[A["timer_stop"]] = lambda em: log.__setitem__("stop", log["stop"] + 1)
-        e.stubs[A["view_mgr"]] = lambda em: setattr(em, "regs", [vm] + em.regs[1:])
-        e.stubs[A["dyn_cast"]] = lambda em: setattr(
-            em, "regs", [em.regs[0] if em.regs[1] == 0x1700 else 0] + em.regs[1:]
-        )
+        e.stubs[A["view_mgr"]] = lambda em: (log.__setitem__("vm", log["vm"] + 1), setattr(em, "regs", [vm] + em.regs[1:]))[1]
+        e.stubs[A["dyn_cast"]] = lambda em: (
+            log.__setitem__("dc", log["dc"] + 1),
+            setattr(em, "regs", [em.regs[0] if em.regs[1] == 0x1700 else 0] + em.regs[1:]),
+        )[1]
         e.stubs[A["pop"]] = lambda em: log["pop"].append((em.regs[0], em.regs[1], em.regs[2]))
         if exp_in == "screen_lock_input_hook":
             e.stubs[syms["screen_lock_on_event"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
         ev = e.alloc(0x20)
+
+        def enter_ctx() -> None:
+            e.reset_regs()
+            e.regs[0], e.regs[1] = ui, (-10) & 0xFFFFFFFF
+            e.run(sel_e8_fn)
+            assert e.regs[0] == 1
 
         def send_input(tag: int) -> None:
             e.write32(ev + 4, tag)
@@ -35356,25 +35459,25 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         st = lambda: (e.read32(g + 44), e.read32(g + 48))  # (state, ticks)
         KDWN, KUP, WHEEL = 0x6B44776E, 0x6B557020, 0x5765656C
 
-        # NPC-TO-1: Hold-Center key -> probe -> armed on the context-menu list; 6 s idle -> pop to NP.
-        send_input(KDWN)
-        assert st() == (1, 0) and log["start"] == 1 and log["set"] == [300] and log["init"] == 1
-        tick()
-        assert st() == (2, 0) and e.read32(g + 52) == head
-        for i in range(19):
+        # NPC-TO-1: Event-driven sel_E8(-10) entry -> ARMED + BIT_NP_CTX=1; 6 s idle (20x300 ms) -> pop to NP & BIT_NP_CTX=0.
+        enter_ctx()
+        assert st() == (2, 0) and e.read8(mm) == 0x10 and e.read32(g + 52) == head
+        assert log["start"] == 1 and log["set"] == [300] and log["init"] == 1
+        for _ in range(19):
             tick()
-        assert st() == (2, 19) and not log["pop"]
+        assert st() == (2, 19) and not log["pop"] and e.read8(mm) == 0x10
         tick()
         assert log["pop"] == [(app, 1, 0x1F02)], f"pop {log['pop']}"
-        assert st() == (0, 0) and e.read32(g + 56) == 1 and log["stop"] >= 1
+        assert st() == (0, 0) and e.read8(mm) == 0x00 and e.read32(g + 56) == 1 and log["stop"] >= 1
         starts_after_pop = log["start"]
-        tick()  # late/duplicate tick after dismissal: no second pop, no re-arm
+        e.reset_regs(); e.regs[0], e.regs[1] = owner, tev
+        assert e.run(A["ui_ev"], stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == A["ui_ev_cont"]
         assert len(log["pop"]) == 1 and log["start"] == starts_after_pop
 
-        # NPC-TO-2: wheel / key activity resets the idle countdown.
+        # NPC-TO-2: wheel / key activity resets the idle countdown while BIT_NP_CTX is set.
         log["pop"].clear()
-        send_input(KDWN); tick()
-        assert st()[0] == 2
+        enter_ctx()
+        assert st() == (2, 0) and e.read8(mm) == 0x10
         for _ in range(15):
             tick()
         send_input(WHEEL)
@@ -35387,32 +35490,38 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
             tick()
         assert not log["pop"] and st() == (2, 19)
 
-        # NPC-TO-3: manual exit (focus leaves the menu: MENU / SELECT) clears the timer, no pop.
+        # NPC-TO-3: manual exit (focus leaves the menu: MENU / SELECT) clears timer & BIT_NP_CTX, no pop.
         stops_before = log["stop"]
         e.write16(focus + 0x1C, 0x2B00)
         tick()
-        assert st() == (0, 0) and log["stop"] == stops_before + 1 and not log["pop"]
+        assert st() == (0, 0) and e.read8(mm) == 0x00 and log["stop"] == stops_before + 1 and not log["pop"]
         starts = log["start"]
-        tick()
+        e.reset_regs(); e.regs[0], e.regs[1] = owner, tev
+        assert e.run(A["ui_ev"], stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == A["ui_ev_cont"]
         assert log["start"] == starts and not log["pop"]
 
-        # NPC-TO-4: navigated to a different screen instance with the same list id -> disarm.
+        # NPC-TO-4: navigated to a different screen instance with the same list id -> disarm & BIT_NP_CTX=0.
         e.write16(focus + 0x1C, 0x6108)
-        send_input(KDWN); tick()
-        assert st()[0] == 2
+        enter_ctx()
+        assert st()[0] == 2 and e.read8(mm) == 0x10
         e.write32(app + 0x104, parent)
         tick()
-        assert st() == (0, 0) and not log["pop"]
+        assert st() == (0, 0) and e.read8(mm) == 0x00 and not log["pop"]
         e.write32(app + 0x104, head)
 
-        # NPC-TO-5: probe exhaustion off-menu, wheel never probes, foreign events pass to stock.
+        # NPC-TO-5: off-menu wheel AND key presses NEVER probe/call svc_get/ViewMgr/dynamic_cast; foreign events pass to stock.
         e.write16(focus + 0x1C, 0x2B00)
+        svc0, vm0, dc0, st0 = log["svc"], log["vm"], log["dc"], log["start"]
         send_input(WHEEL)
-        assert st() == (0, 0)
         send_input(KDWN)
-        assert st()[0] == 1
+        send_input(KUP)
+        assert st() == (0, 0) and e.read8(mm) == 0x00
+        assert (log["svc"], log["vm"], log["dc"], log["start"]) == (svc0, vm0, dc0, st0)
+        # Also test deferred PROBE exhaustion via np_ctx_on_enter() when focus is not yet a context sheet
+        enter_ctx()
+        assert st() == (1, 0) and e.read8(mm) == 0x10
         tick(); tick(); tick()
-        assert st() == (0, 0) and not log["pop"]
+        assert st() == (0, 0) and e.read8(mm) == 0x00 and not log["pop"]
         fev = e.alloc(0x20)
         e.write32(fev + 4, 0x74696D65)
         e.write32(fev + 8, g + 0x100)
@@ -35421,14 +35530,597 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         assert e.run(A["ui_ev"], stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == A["ui_ev_cont"]
         assert e.regs[0] == owner and e.regs[1] == fev and e.regs[4] == 0 and e.regs[5] == 0
         details.append(
-            f"PASS: v1.3.1 NPC-TO-1..5 [{target_name}] (0x{A['ui_ev']:06X} -> np_ctx_ui_event_hook, "
-            f"0x{A['bl_filter']:06X} -> {exp_in}): 6 s idle (20x300 ms) pops Now Playing context menu once "
-            f"via App::pop_screen; wheel/key activity resets countdown; manual exit / navigate-away clears "
-            f"timer without pop; off-menu probe expires; foreign ui events reach stock 0x{A['ui_ev_cont']:06X}."
+            f"PASS: v1.3.1 NPC-TO-1..5 [{target_name}] (event-driven sel_E8(-10), 0x{A['ui_ev']:06X} -> np_ctx_ui_event_hook, "
+            f"0x{A['bl_filter']:06X} -> {exp_in}): 6 s idle (20x300 ms) pops once & clears BIT_NP_CTX; wheel/key resets "
+            f"countdown; manual exit / navigate-away clears BIT_NP_CTX; idle wheel/keys do 0 probes (0 svc_get/ViewMgr/dyncast)."
         )
     except Exception as exc:  # noqa: BLE001
         ok = False
         details.append(f"FAIL: v1.3.1 NPC-TO [{target_name}]: {exc}")
+    return ok, details
+
+
+def verify_phase37b_hotpath_rom_strict(
+    enhanced_osos: bytes,
+    elf_path: Path,
+    features: list[str],
+    target_name: str = "mini2g",
+    manifest: dict | None = None,
+) -> tuple[bool, list[str]]:
+    """Phase 37B: PERF-ROM-1..4 hot-path dormancy, modal-mask lifecycle, ScriptVM fast-exit & COP DSP bypass."""
+    del manifest
+    feat_set = set(features)
+    needed = {"np_actions", "stopwatch", "screen_lock", "lyrics", "search", "pomodoro", "up_next", "hw_tone", "iem_audio", "gapless"}
+    if not (needed <= feat_set):
+        return True, [f"SKIP: PERF-ROM-1..4 ({target_name}: partial feature slice omits {sorted(needed - feat_set)})."]
+
+    syms = _load_elf_symbols(elf_path)
+    if target_name == "mini2g":
+        A = {
+            "bl_filter": 0x0A9658, "bl_cont": 0x0A965C,
+            "pfl_pick": 0x0A16F0, "pfl_pick_cont": 0x0A16F4,
+            "pfl_elig": 0x0A4D28, "pfl_elig_cont": 0x0A4D2C,
+            "tone_reset": 0x13B504, "tone_reset_cont": 0x13B508,
+            "trk_chg": 0x0D96CC, "trk_chg_cont": 0x0D96D0,
+            "pb_tick": 0x0CAAE0, "pb_tick_cont": 0x0CAAE4,
+            "prog_tick": 0x0CFBD8, "prog_tick_cont": 0x0CFBDC,
+            "ui_ev_slot": 0x0257D0, "ui_ev_base": 0x0257AC,
+            "ui_ev_stock": 0x07C954, "ui_ev_cont": 0x07C958,
+            "script_disp": 0x08C678, "script_stock": 0x097B98,
+            "wake": 0x0CC330, "wake_cont": 0x099D4C,
+            "unmount": 0x0CC988, "unmount_cont": 0x0CC98C,
+            "cop_pcm": 0x151424, "cop_pcm_cont": 0x151428, "cop_veneer": 0x020C90,
+            "sel_e8_ptr": 0x1C7EC4,
+            "hdd_spin": 0x06B470, "svc_get": 0x0623FC, "view_mgr": 0x06966C,
+            "dyn_cast": 0x05B224, "db_lock": 0x093A78, "db_unlock": 0x0D8170,
+            "vfs_open": 0x08EA68, "vfs_read": 0x08ECDC, "vfs_seek": 0x08EB0C,
+            "vfs_close": 0x08E9C8, "vfs_open_ro": 0x09DA78, "vfs_unlink": 0x08EB4C,
+            "drv_get": 0x09D37C, "pm_hold": 0x04BC5C, "pm_tmo": 0x04BB8C,
+            "timer_init": 0x087184, "timer_set": 0x0C6DB4, "timer_start": 0x0CBA30,
+            "timer_stop": 0x0CC7F4, "pop": 0x0A4E44, "inv": 0x0397C8,
+            "send_cmd": 0x08C664, "now_ms": 0x069604, "now_us": 0x08385C,
+            "keycode": 0x0DC410, "wheel_d": 0x08A5BC, "ev_wheel_d": 0x08DBF8,
+            "clicker": 0x06019C, "tply_fn": 0x0A2540, "tply_ms": 0x0D51C0,
+            "res_get": 0x06F6A0, "trk_path": 0x0A6D2C, "prefs_dirty": 0x0992B0,
+            "prefs_save": 0x0DD88C, "app_global": 0x10419D18, "ui_global": 0x1041E7B4,
+            "lock_9179c": 0x09179C, "unlock_91afc": 0x091AFC,
+            "mkdir1": 0x0488B0, "mkdir2": 0x048A00,
+            "srch_arr1": 0x06E454, "srch_arr2": 0x06E3D0, "srch_arr3": 0x06E7CC,
+        }
+    elif target_name == "mini1g":
+        A = {
+            "bl_filter": 0x0A9324, "bl_cont": 0x0A9328,
+            "pfl_pick": 0x0A13BC, "pfl_pick_cont": 0x0A13C0,
+            "pfl_elig": 0x0A49F4, "pfl_elig_cont": 0x0A49F8,
+            "tone_reset": 0x13B4C0, "tone_reset_cont": 0x13B4C4,
+            "trk_chg": 0x0D956C, "trk_chg_cont": 0x0D9570,
+            "pb_tick": 0x0CA948, "pb_tick_cont": 0x0CA94C,
+            "prog_tick": 0x0CFA40, "prog_tick_cont": 0x0CFA44,
+            "ui_ev_slot": 0x025350, "ui_ev_base": 0x02532C,
+            "ui_ev_stock": 0x07C620, "ui_ev_cont": 0x07C624,
+            "script_disp": 0x08C344, "script_stock": 0x097864,
+            "wake": 0x0CC198, "wake_cont": 0x099A18,
+            "unmount": 0x0CC7F0, "unmount_cont": 0x0CC7F4,
+            "cop_pcm": 0x1516F4, "cop_pcm_cont": 0x1516F8, "cop_veneer": 0x020810,
+            "sel_e8_ptr": 0x1C81F4,
+            "hdd_spin": 0x06B124, "svc_get": 0x0620B0, "view_mgr": 0x069320,
+            "dyn_cast": 0x05AED8, "db_lock": 0x093744, "db_unlock": 0x0D8010,
+            "vfs_open": 0x08E734, "vfs_read": 0x08E9A8, "vfs_seek": 0x08E7D8,
+            "vfs_close": 0x08E694, "vfs_open_ro": 0x09D744, "vfs_unlink": 0x08E818,
+            "drv_get": 0x09D048, "pm_hold": 0x04B804, "pm_tmo": 0x04B734,
+            "timer_init": 0x086E50, "timer_set": 0x0C6C1C, "timer_start": 0x0CB898,
+            "timer_stop": 0x0CC65C, "pop": 0x0A4B10, "inv": 0x039350,
+            "send_cmd": 0x08C330, "now_ms": 0x0692B8, "now_us": 0x083528,
+            "keycode": 0x0DC2B0, "wheel_d": 0x08A288, "ev_wheel_d": 0x08D8C4,
+            "clicker": 0x05FE50, "tply_fn": 0x0A220C, "tply_ms": 0x0D5028,
+            "res_get": 0x06F36C, "trk_path": 0x0A69F8, "prefs_dirty": 0x098F7C,
+            "prefs_save": 0x0DD72C, "app_global": 0x10419D48, "ui_global": 0x1041E7E4,
+            "lock_9179c": 0x091468, "unlock_91afc": 0x0917C8,
+            "mkdir1": 0x048458, "mkdir2": 0x0485A8,
+            "srch_arr1": 0x06E108, "srch_arr2": 0x06E084, "srch_arr3": 0x06E480,
+        }
+    else:
+        return False, [f"FAIL: PERF-ROM unknown target {target_name!r}"]
+
+    class _CountingStrictEmu(StrictARMv4TEmu):
+        def __init__(self, rom: bytes) -> None:
+            super().__init__(rom)
+            self.sdram_r = 0
+            self.sdram_w = 0
+            self.total_insns = 0
+            self._td = 0
+
+        def reset_counts(self) -> None:
+            self.sdram_r = 0
+            self.sdram_w = 0
+            self.total_insns = 0
+
+        def read8(self, addr: int) -> int:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_r += 1
+            return super().read8(addr)
+
+        def write8(self, addr: int, val: int) -> None:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_w += 1
+            super().write8(addr, val)
+
+        def read16(self, addr: int) -> int:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_r += 1
+            self._td += 1
+            try:
+                return super().read16(addr)
+            finally:
+                self._td -= 1
+
+        def write16(self, addr: int, val: int) -> None:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_w += 1
+            self._td += 1
+            try:
+                super().write16(addr, val)
+            finally:
+                self._td -= 1
+
+        def read32(self, addr: int) -> int:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_r += 1
+            self._td += 1
+            try:
+                return super().read32(addr)
+            finally:
+                self._td -= 1
+
+        def write32(self, addr: int, val: int) -> None:
+            u = addr & self.M32
+            if self._td == 0 and 0x10000000 <= u < 0x18000000:
+                self.sdram_w += 1
+            self._td += 1
+            try:
+                super().write32(addr, val)
+            finally:
+                self._td -= 1
+
+    def _new_emu() -> tuple[_CountingStrictEmu, dict, dict]:
+        e = _CountingStrictEmu(enhanced_osos)
+        e._alloc_ptr = 0x18100000
+        # Map all linked .bss pages (including g_active_modal_mask)
+        for addr in syms.values():
+            if 0x14500000 <= addr < 0x14600000:
+                e._get_page_for_write(addr & ~0xFFF)
+                e._get_page_for_write((addr + 0x2000) & ~0xFFF)
+        for sym_n, sz in (
+            ("g_active_modal_mask", 4), ("g_screen_locked", 4), ("g_sl", 84),
+            ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152),
+            ("g_np_ctx", 60), ("g_search", 976), ("g_lyr", 6992),
+            ("g_tone_cfg", 16), ("g_iem_hp_plugged", 4), ("g_iem_desired_cfg", 4),
+            ("g_bt_flags", 4), ("g_bt_lo_cfg", 4), ("gapless_handoff_state", 64),
+        ):
+            if sym_n in syms:
+                e.write_bytes(syms[sym_n], b"\x00" * sz)
+        # Allocate mock Pixo runtime objects
+        app = e.alloc(0x400)
+        prefs = e.alloc(0xC00)
+        query = e.alloc(0xB00)
+        ui = e.alloc(0x2000)
+        audio = e.alloc(0x2B00)
+        owner = e.alloc(0x100)
+        vm = e.alloc(0x80)
+        focus = e.alloc(0x80)
+        head = e.alloc(0x40)
+        parent = e.alloc(0x40)
+        settings = e.alloc(0x100)
+        lock_obj = e.alloc(0x40)
+        e.write32(A["app_global"], app)
+        e.write32(A["ui_global"], ui)
+        e.write32(app + 0x04, audio)
+        e.write32(app + 0x18, ui)
+        e.write32(app + 0x104, head)
+        e.write32(head + 0x04, parent)
+        e.write32(parent + 0x08, 0x1F02)
+        e.write32(prefs + 0x04, audio)
+        e.write8(prefs + 0xB22, 0x00)  # Lyrics = On (bit 6 == 0)
+        e.write32(query + 0x00, prefs)
+        e.write32(query + 0xA70, lock_obj)
+        e.write32(ui + 0x1C, query)
+        e.write32(ui + 0x19B4, 1)
+        e.write32(settings + 0x58, query)
+        e.write32(vm + 0x24, focus)
+        e.write32(owner + 0x24, focus)
+        e.write16(focus + 0x1C, 0x2790)
+
+        ct = {
+            "vfs_open": 0, "vfs_read": 0, "vfs_seek64": 0, "vfs_close": 0,
+            "db_lock": 0, "svc_get": 0, "viewmgr": 0, "dyncast": 0,
+            "now_ms": 1000, "now_us": 1_000_000, "pop": [], "cmds": [],
+            "t_start": 0, "t_stop": 0, "t_set": [], "inv": 0,
+            "stock_ui": 0, "stock_bl": 0, "stock_sc": 0,
+        }
+        e.stubs[A["hdd_spin"]] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
+        e.stubs[A["svc_get"]] = lambda em: (ct.__setitem__("svc_get", ct["svc_get"] + 1), setattr(em, "regs", [owner] + em.regs[1:]))[1]
+        e.stubs[A["view_mgr"]] = lambda em: (ct.__setitem__("viewmgr", ct["viewmgr"] + 1), setattr(em, "regs", [vm] + em.regs[1:]))[1]
+        e.stubs[A["dyn_cast"]] = lambda em: (
+            ct.__setitem__("dyncast", ct["dyncast"] + 1),
+            setattr(em, "regs", [em.regs[0] if em.regs[1] == 0x1700 else 0] + em.regs[1:]),
+        )[1]
+        e.stubs[A["db_lock"]] = lambda em: ct.__setitem__("db_lock", ct["db_lock"] + 1)
+        e.stubs[A["db_unlock"]] = lambda em: None
+        e.stubs[A["vfs_open"]] = lambda em: (ct.__setitem__("vfs_open", ct["vfs_open"] + 1), setattr(em, "regs", [(-1) & 0xFFFFFFFF] + em.regs[1:]))[1]
+        e.stubs[A["vfs_open_ro"]] = lambda em: (ct.__setitem__("vfs_open", ct["vfs_open"] + 1), setattr(em, "regs", [(-1) & 0xFFFFFFFF] + em.regs[1:]))[1]
+        e.stubs[A["vfs_read"]] = lambda em: (ct.__setitem__("vfs_read", ct["vfs_read"] + 1), setattr(em, "regs", [0] + em.regs[1:]))[1]
+        e.stubs[A["vfs_seek"]] = lambda em: (ct.__setitem__("vfs_seek64", ct["vfs_seek64"] + 1), setattr(em, "regs", [0] + em.regs[1:]))[1]
+        e.stubs[A["vfs_close"]] = lambda em: (ct.__setitem__("vfs_close", ct["vfs_close"] + 1), setattr(em, "regs", [0] + em.regs[1:]))[1]
+        e.stubs[A["vfs_unlink"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["drv_get"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["pm_hold"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["pm_tmo"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["timer_init"]] = lambda em: em.write32(em.regs[1] + 32, em.regs[0])
+        e.stubs[A["timer_set"]] = lambda em: ct["t_set"].append(em.regs[1])
+        e.stubs[A["timer_start"]] = lambda em: ct.__setitem__("t_start", ct["t_start"] + 1)
+        e.stubs[A["timer_stop"]] = lambda em: ct.__setitem__("t_stop", ct["t_stop"] + 1)
+        e.stubs[A["pop"]] = lambda em: ct["pop"].append((em.regs[0], em.regs[1], em.regs[2]))
+        e.stubs[A["inv"]] = lambda em: ct.__setitem__("inv", ct["inv"] + 1)
+        e.stubs[A["send_cmd"]] = lambda em: (ct["cmds"].append(em.regs[0]), setattr(em, "regs", [1] + em.regs[1:]))[1]
+        e.stubs[A["now_ms"]] = lambda em: setattr(em, "regs", [int(ct["now_ms"])] + em.regs[1:])
+        e.stubs[A["now_us"]] = lambda em: setattr(em, "regs", [int(ct["now_us"]) & 0xFFFFFFFF] + em.regs[1:])
+        e.stubs[A["keycode"]] = lambda em: setattr(em, "regs", [(em.read32(em.regs[0] + 16) >> 16) & 0xFF] + em.regs[1:])
+        e.stubs[A["wheel_d"]] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
+        e.stubs[A["ev_wheel_d"]] = lambda em: (em.write16(em.regs[1], 1), setattr(em, "regs", [1] + em.regs[1:]))[-1]
+        e.stubs[A["clicker"]] = lambda em: None
+        e.stubs[A["tply_fn"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["tply_ms"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["res_get"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["trk_path"]] = lambda em: setattr(em, "regs", [(-1) & 0xFFFFFFFF] + em.regs[1:])
+        e.stubs[A["prefs_dirty"]] = lambda em: None
+        e.stubs[A["prefs_save"]] = lambda em: None
+        e.stubs[A["wake_cont"]] = lambda em: None
+        e.stubs[A["lock_9179c"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["unlock_91afc"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["mkdir1"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["mkdir2"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["srch_arr1"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["srch_arr2"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["srch_arr3"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+
+        def _ui_ev_cont_stub(em: _CountingStrictEmu) -> int:
+            ct["stock_ui"] += 1
+            sp = em.regs[13]
+            em.regs[3] = em.read32(sp)
+            em.regs[4] = em.read32(sp + 4)
+            em.regs[5] = em.read32(sp + 8)
+            ret = em.read32(sp + 12)
+            em.regs[13] = (sp + 16) & 0xFFFFFFFF
+            em.regs[0] = 0
+            return ret
+
+        e.stubs[A["ui_ev_cont"]] = _ui_ev_cont_stub
+        e.stubs[A["script_stock"]] = lambda em: (ct.__setitem__("stock_sc", ct["stock_sc"] + 1), setattr(em, "regs", [1] + em.regs[1:]))[1]
+        e.stubs[A["cop_veneer"]] = lambda em: None
+        e.stubs[0x10419D30 if target_name == "mini2g" else 0x10419D60] = lambda em: None
+        e.write32(0x10419D30 if target_name == "mini2g" else 0x10419D60, 0x00100000)
+        return e, ct, {
+            "app": app, "prefs": prefs, "query": query, "ui": ui, "audio": audio,
+            "owner": owner, "vm": vm, "focus": focus, "head": head, "parent": parent,
+            "settings": settings, "lock_obj": lock_obj,
+        }
+
+    ok = True
+    details: list[str] = []
+    mm = syms["g_active_modal_mask"]
+    ui_ev_fn = (A["ui_ev_base"] + int.from_bytes(enhanced_osos[A["ui_ev_slot"]:A["ui_ev_slot"] + 4], "little", signed=True)) & 0xFFFFFFFF
+    sel_e8_fn = int.from_bytes(enhanced_osos[A["sel_e8_ptr"]:A["sel_e8_ptr"] + 4], "little")
+    if target_name == "mini2g":
+        pdir = {k: grp[2] for k, grp in pixo_directory(enhanced_osos).items()}
+    else:
+        import verify_mini1g_m1b as m1b_p
+        pdir = m1b_p._pixo_main_directory(enhanced_osos, build_enhanced_141.TARGETS["mini1g"])
+    t_off, t_sz = pdir["TCmd"][0x2380]
+    _, _, _, _, _, t_funcs, _ = _parse_tcmd_blob(enhanced_osos[t_off:t_off + t_sz])
+
+    def _open_for(vid: int) -> int:
+        for aid, (_, _, _, bc) in t_funcs.items():
+            if _tcmd_call(1718, _tcmd_int(vid)) in bc:
+                return aid
+        raise AssertionError(f"Missing atom for View 0x{vid:04X}")
+
+    # PERF-ROM-1: Workload A Track Load (30 MB ALAC + 64 KiB partial trch, Lyrics=On, View 0x616A closed, storage spinning)
+    try:
+        e, ct, env = _new_emu()
+        trk = e.alloc(0x100); item = e.alloc(0x40); trch = e.alloc(0x40)
+        e.write32(trk + 0x14, 0x4242)
+        e.write32(item + 0x20, trk)
+        e.write32(trch + 0x00, 0x74726368)  # 'trch'
+        e.write32(trch + 0x08, 0x4242)
+        e.write32(trch + 0x10, 65536)
+        e.write32(env["audio"] + 0x2768, 1)
+        e.write32(env["audio"] + 0x2A8, item)
+        e.write32(env["audio"] + 0x29D0, trch)
+        ev = e.alloc(0x20); e.write32(ev + 4, 0x6B44776E); e.write32(ev + 16, 0x6F << 16)
+        # Ensure clean starting counters and dormant mask
+        assert e.read8(mm) == 0 and e.read8(syms["g_up_next"] + 0x23) == 0
+        e.reset_counts()
+        tot = 0
+        for pc, r0, r1, r2, r4, stops in (
+            (A["bl_filter"], env["owner"], env["app"], ev, 0, {A["bl_cont"]}),
+            (A["pfl_pick"], 0, 0, 0, 0, {A["pfl_pick_cont"]}),
+            (A["pfl_elig"], 0, 0, 0, 0, {A["pfl_elig_cont"]}),
+            (A["tone_reset"], 0, 0, 0, 0, {A["tone_reset_cont"]}),
+            (A["trk_chg"], 0, 0, 0, env["ui"], {A["trk_chg_cont"]}),
+            (A["pb_tick"], env["ui"], 0, 0, 0, {A["pb_tick_cont"]}),
+            (A["prog_tick"], env["ui"], 0, 0, 0, {A["prog_tick_cont"]}),
+        ):
+            e.reset_regs()
+            e.regs[0], e.regs[1], e.regs[2], e.regs[4] = r0, r1, r2, r4
+            assert e.run(pc, stop_addrs=stops) in stops
+            tot += e.last_steps
+        assert ct["vfs_open"] == 0 and ct["vfs_read"] == 0 and ct["vfs_seek64"] == 0 and ct["vfs_close"] == 0
+        assert ct["db_lock"] == 0 and ct["svc_get"] == 0 and ct["viewmgr"] == 0 and ct["dyncast"] == 0
+        assert e.read32(syms["g_lyr"] + 0x28) == 0 and tot <= 250, f"tot={tot} ct={ct}"
+        details.append(f"PASS: PERF-ROM-1 ({target_name}) Workload A: insns={tot}<=250, sdram_r={e.sdram_r}, sdram_w={e.sdram_w}, VFS=0/0/0/0, db_lock=0, svc_get=0, ViewMgr=0, dyncast=0.")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: PERF-ROM-1 ({target_name}): {exc}")
+
+    # PERF-ROM-2: Workloads C1 (100 wheel + 100 0x2500 ticks) & C2 (10 idle button presses) + Pomodoro / Up Next 1 Hz continuity
+    try:
+        e, ct, env = _new_emu()
+        wev = e.alloc(0x20); e.write32(wev + 4, 0x5765656C)
+        tev = e.alloc(0x20); e.write32(tev + 4, 0x74696D65); e.write32(tev + 8, 0x18123456)
+        e.reset_counts()
+        c1_insns = 0
+        for _ in range(100):
+            e.reset_regs()
+            e.regs[0], e.regs[1], e.regs[2] = env["owner"], env["app"], wev
+            for k in range(4, 12):
+                e.regs[k] = 0x10100000 + k
+            sp0 = e.regs[13]
+            assert e.run(A["bl_filter"], stop_addrs={A["bl_cont"]}) == A["bl_cont"]
+            assert e.regs[0] == env["owner"] and e.regs[1] == env["app"] and e.regs[2] == wev and e.regs[13] == sp0 - 16
+            assert all(e.regs[k] == 0x10100000 + k for k in range(4, 12)) and e.regs[14] == e.SENTINEL_LR
+            c1_insns += e.last_steps
+
+            e.reset_regs()
+            e.regs[0], e.regs[1] = env["owner"], wev
+            for k in range(4, 12):
+                e.regs[k] = 0x20200000 + k
+            sp0 = e.regs[13]
+            assert e.run(ui_ev_fn, stop_addrs={A["ui_ev_stock"], A["ui_ev_cont"]}) in (A["ui_ev_stock"], A["ui_ev_cont"])
+            assert e.regs[0] == env["owner"] and e.regs[1] == wev
+            assert all(e.regs[k] == 0x20200000 + k for k in range(4, 12)) and e.regs[14] == e.SENTINEL_LR
+            c1_insns += e.last_steps
+        for _ in range(100):
+            e.reset_regs()
+            e.regs[0], e.regs[1] = env["owner"], tev
+            assert e.run(ui_ev_fn, stop_addrs={A["ui_ev_stock"], A["ui_ev_cont"]}) in (A["ui_ev_stock"], A["ui_ev_cont"])
+            c1_insns += e.last_steps
+        c1_sr, c1_sw = e.sdram_r, e.sdram_w
+        assert ct["svc_get"] == 0 and ct["viewmgr"] == 0 and ct["dyncast"] == 0 and c1_insns <= 3000, f"c1={c1_insns} ct={ct}"
+
+        e.reset_counts()
+        c2_insns = 0
+        kev = e.alloc(0x20); e.write32(kev + 4, 0x6B44776E); e.write32(kev + 16, 0x5A << 16)
+        for _ in range(10):
+            e.reset_regs()
+            e.regs[0], e.regs[1], e.regs[2] = env["owner"], env["app"], kev
+            for k in range(4, 12):
+                e.regs[k] = 0x30300000 + k
+            sp0 = e.regs[13]
+            assert e.run(A["bl_filter"], stop_addrs={A["bl_cont"]}) == A["bl_cont"]
+            assert e.regs[0] == env["owner"] and e.regs[1] == env["app"] and e.regs[2] == kev and e.regs[13] == sp0 - 16
+            assert all(e.regs[k] == 0x30300000 + k for k in range(4, 12)) and e.regs[14] == e.SENTINEL_LR
+            c2_insns += e.last_steps
+        c2_sr, c2_sw = e.sdram_r, e.sdram_w
+        assert ct["svc_get"] == 0 and ct["viewmgr"] == 0 and ct["dyncast"] == 0 and c2_insns <= 120, f"c2={c2_insns} ct={ct}"
+
+        # Pomodoro 1 Hz & Playing Queue 1 Hz continuity while g_active_modal_mask == 0
+        e.write32(syms["pomo_ui_visible"], 1)
+        ptev = e.alloc(0x20); e.write32(ptev + 4, 0x74696D65); e.write32(ptev + 8, syms["pomo_ui_timer"])
+        e.write16(env["focus"] + 0x1C, 0x6141)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], ptev
+        assert e.run(ui_ev_fn, stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == 0xDEAD0000 and e.regs[0] == 1
+        assert e.read32(syms["pomo_ui_visible"]) == 1 and ct["inv"] >= 1
+        e.write16(env["focus"] + 0x1C, 0x2790)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], ptev
+        assert e.run(ui_ev_fn, stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == 0xDEAD0000 and e.regs[0] == 1
+        assert e.read32(syms["pomo_ui_visible"]) == 0
+        e.write8(syms["g_up_next"] + 0x23, 1)
+        utev = e.alloc(0x20); e.write32(utev + 4, 0x74696D65); e.write32(utev + 8, syms["g_up_next"] + 0x6C)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], utev
+        assert e.run(ui_ev_fn, stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == 0xDEAD0000 and e.regs[0] == 1
+        assert e.read8(syms["g_up_next"] + 0x23) == 0
+        details.append(f"PASS: PERF-ROM-2 ({target_name}) C1={c1_insns}<=3000 (sdram={c1_sr}/{c1_sw}), C2={c2_insns}<=120 (sdram={c2_sr}/{c2_sw}), 0 svc_get/ViewMgr/dyncast, Pomo+UpNext 1Hz timers live.")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: PERF-ROM-2 ({target_name}): {exc}")
+
+    # PERF-ROM-3: Exhaustive modal-mask lifecycle & non-stranding across all 5 active bits + multi-bit Disk Mode clear
+    try:
+        e, ct, env = _new_emu()
+        sl_scr = _open_for(0x615A)
+        sl_cmd_turn_on = (sl_scr - 3) * 4 + 2
+        sl_cmd_set_combo = (sl_scr - 2) * 4 + 2
+        sl_cmd_lock_screen = sl_scr * 4 + 2
+        sl_cmd_lock_leave = (sl_scr + 1) * 4 + 2
+        sl_cmd_sel = (sl_scr + 2) * 4 + 2
+        sw_scr = _open_for(0x6133)
+        sw_cmd_scr = sw_scr * 4 + 2
+        sw_cmd_leave = (sw_scr + 1) * 4 + 2
+        sw_cmd_sel = (sw_scr + 2) * 4 + 2
+        ly_scr = _open_for(0x616A)
+        ly_cmd_scr = ly_scr * 4 + 2
+        ly_cmd_leave = (ly_scr + 1) * 4 + 2
+        ly_cmd_exit_np = (ly_scr + 6) * 4 + 2
+        ly_cmd_exit_menu = (ly_scr + 7) * 4 + 2
+
+        # 3a. BIT_SCREEN_LOCK (0x01): unlocked setup, locked leave guard, Hold Play/Pause sleep/wake, PIN unlock, Disk Mode
+        e.write8(env["prefs"] + 0xB22, 0x00)  # no PIN yet -> unlocked setup
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_set_combo, 0; e.run(syms["screen_lock_dispatch"])
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_lock_screen, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read8(mm) == 0x01 and e.read32(syms["g_screen_locked"]) == 0
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_lock_leave, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read8(mm) == 0x00
+        # Configure PIN 1-2-3-4 and lock
+        e.write8(env["prefs"] + 0xB22, 0x80); e.write8(env["prefs"] + 0xB23, 0x12); e.write8(env["prefs"] + 0xB29, 0x34)
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_turn_on, 0; e.run(syms["screen_lock_dispatch"])
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_lock_screen, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read8(mm) == 0x01 and e.read32(syms["g_screen_locked"]) == 1
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_lock_leave, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read8(mm) == 0x01, "SL_CMD_LOCK_LEAVE cleared BIT_SCREEN_LOCK while locked!"
+        e.write32(syms["g_sl"] + 0x00, 1)
+        # Hold Play/Pause (0x10) passes while locked; Next (0x5A) blocked
+        ev_pp = e.alloc(0x20); e.write32(ev_pp + 4, 0x6B486C64); e.write32(ev_pp + 16, 0x10 << 16)
+        e.reset_regs(); e.regs[0], e.regs[1], e.regs[2] = env["owner"], env["app"], ev_pp
+        assert e.run(A["bl_filter"], stop_addrs={A["bl_cont"]}) == A["bl_cont"]
+        ev_nx = e.alloc(0x20); e.write32(ev_nx + 4, 0x6B44776E); e.write32(ev_nx + 16, 0x5A << 16)
+        e.reset_regs(); e.regs[0], e.regs[1], e.regs[2] = env["owner"], env["app"], ev_nx
+        assert e.run(A["bl_filter"], stop_addrs={0xDEAD0000, A["bl_cont"]}) == 0xDEAD0000 and e.regs[0] == 1
+        # Wake keeps g_screen_locked == 1 & BIT_SCREEN_LOCK == 1, digits zeroed
+        e.write8(syms["g_sl"] + 0x20, 7)
+        e.reset_regs(); e.run(A["wake"], stop_addrs={A["wake_cont"]})
+        assert e.read32(syms["g_screen_locked"]) == 1 and e.read8(mm) == 0x01 and e.read8(syms["g_sl"] + 0x20) == 0
+        # Unlock with 1-2-3-4
+        for d in (1, 2, 3, 4):
+            e.write8(syms["g_sl"] + 0x20 + e.read32(syms["g_sl"] + 0x14), d)
+            e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_sel, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read32(syms["g_screen_locked"]) == 0
+        e.reset_regs(); e.regs[0], e.regs[1] = sl_cmd_lock_leave, 0; e.run(syms["screen_lock_dispatch"])
+        assert e.read8(mm) == 0x00
+        # Hold Play/Pause passes while unlocked (mask == 0)
+        e.reset_regs(); e.regs[0], e.regs[1], e.regs[2] = env["owner"], env["app"], ev_pp
+        assert e.run(A["bl_filter"], stop_addrs={A["bl_cont"]}) == A["bl_cont"]
+
+        # 3b. BIT_SEARCH (0x02): ENTER / LEAVE / MENU / Disk Mode / top-view mismatch
+        e.reset_regs(); e.regs[0] = 0x6129; e.run(syms["search_vm_action"])
+        assert e.read8(mm) == 0x02 and e.read8(syms["g_search"] + 0x33E) == 1
+        e.reset_regs(); e.regs[0] = 0x6126; e.run(syms["search_vm_action"])
+        assert e.read8(mm) == 0x00 and e.read8(syms["g_search"] + 0x33E) == 0
+        e.reset_regs(); e.regs[0] = 0x6129; e.run(syms["search_vm_action"])
+        e.write8(syms["g_search"] + 0x33D, 0)
+        e.reset_regs(); e.regs[0] = 0x612C; e.run(syms["search_vm_action"])
+        assert e.read8(mm) == 0x00
+        e.reset_regs(); e.regs[0] = 0x6129; e.run(syms["search_vm_action"])
+        e.write16(env["focus"] + 0x1C, 0x2790)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], 0; e.run(syms["search_ui_event_slow"])
+        assert e.read8(mm) == 0x00 and e.read8(syms["g_search"] + 0x33E) == 0
+
+        # 3c. BIT_STOPWATCH (0x04): background hardware timer 0x60005010 continues after exit + top-view mismatch self-heal
+        e.write32(0x60005010, 1_000_000)
+        e.reset_regs(); e.regs[0], e.regs[1] = sw_cmd_scr, 0; e.run(syms["stopwatch_dispatch"])
+        assert e.read8(mm) == 0x04 and e.read32(syms["g_sw"] + 4) == 1
+        e.reset_regs(); e.regs[0], e.regs[1] = sw_cmd_sel, 0; e.run(syms["stopwatch_dispatch"])
+        assert e.read32(syms["g_sw"] + 0) == 1
+        e.reset_regs(); e.regs[0], e.regs[1] = sw_cmd_leave, 0; e.run(syms["stopwatch_dispatch"])
+        assert e.read8(mm) == 0x00 and e.read32(syms["g_sw"] + 0) == 1
+        e.write32(0x60005010, 3_500_000); ct["now_ms"] = 3500
+        e.reset_regs(); e.regs[0], e.regs[1] = sw_cmd_scr, 0; e.run(syms["stopwatch_dispatch"])
+        assert e.read8(mm) == 0x04 and e.read32(syms["g_sw"] + 24) >= 240  # total_cs ~250
+        e.write16(env["focus"] + 0x1C, 0x2790)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], 0; e.run(syms["stopwatch_ui_event"])
+        assert e.read8(mm) == 0x00 and e.read32(syms["g_sw"] + 4) == 0 and e.read32(syms["g_sw"] + 0) == 1
+
+        # 3d. BIT_LYRICS (0x08): SCREEN / LEAVE / EXIT_NP / EXIT_MENU
+        for exit_cmd in (ly_cmd_leave, ly_cmd_exit_np, ly_cmd_exit_menu):
+            e.reset_regs(); e.regs[0], e.regs[1] = ly_cmd_scr, 0; e.run(syms["lyrics_dispatch"])
+            assert e.read8(mm) == 0x08 and e.read8(syms["g_lyr"] + 0x3D) == 1
+            e.reset_regs(); e.regs[0], e.regs[1] = exit_cmd, 0; e.run(syms["lyrics_dispatch"])
+            assert e.read8(mm) == 0x00 and e.read8(syms["g_lyr"] + 0x3D) == 0
+
+        # 3e. BIT_NP_CTX (0x10): all 4 sheets (0x6101, 0x6108, 0x6161, 0x6164), 6s auto-pop, wake clear
+        tev_ctx = e.alloc(0x20); e.write32(tev_ctx + 4, 0x74696D65); e.write32(tev_ctx + 8, syms["g_np_ctx"])
+        for sheet in (0x6101, 0x6108, 0x6161, 0x6164):
+            e.write16(env["focus"] + 0x1C, sheet)
+            ct["pop"].clear()
+            e.reset_regs(); e.regs[0], e.regs[1] = env["ui"], (-10) & 0xFFFFFFFF; e.run(sel_e8_fn)
+            assert e.read8(mm) == 0x10
+            for _ in range(20):
+                e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], tev_ctx
+                assert e.run(ui_ev_fn, stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == 0xDEAD0000
+            assert e.read8(mm) == 0x00 and len(ct["pop"]) == 1
+        e.write16(env["focus"] + 0x1C, 0x6101)
+        e.reset_regs(); e.regs[0], e.regs[1] = env["ui"], (-10) & 0xFFFFFFFF; e.run(sel_e8_fn)
+        assert e.read8(mm) == 0x10
+        e.reset_regs(); e.run(A["wake"], stop_addrs={A["wake_cont"]})
+        assert e.read8(mm) == 0x00
+
+        # 3f. Multi-bit simultaneous Disk Mode unmount clears 0x1F -> 0x00 & g_search.visible == 0
+        e.write8(mm, 0x1F)
+        e.write32(syms["g_screen_locked"], 1); e.write8(syms["g_search"] + 0x33E, 1)
+        e.write32(syms["g_sw"] + 4, 1); e.write8(syms["g_lyr"] + 0x3D, 1)
+        e.reset_regs(); e.regs[0] = env["query"]
+        assert e.run(A["unmount"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        assert e.read8(mm) == 0x00 and e.read8(syms["g_search"] + 0x33E) == 0 and e.read32(syms["g_sw"] + 4) == 0
+        assert e.read8(syms["g_lyr"] + 0x3D) == 0 and e.read32(syms["g_screen_locked"]) == 0
+        details.append(f"PASS: PERF-ROM-3 ({target_name}) modal-mask lifecycle verified (BIT_SCREEN_LOCK/SEARCH/STOPWATCH/LYRICS/NP_CTX x4 sheets, bg 0x60005010 timer, top-view self-heal, wake & Disk Mode 0x1F->0x00).")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: PERF-ROM-3 ({target_name}): {exc}")
+
+    # PERF-ROM-4: 100 stock ScriptVM cmds (<9150) <= 400 insns, all 5 custom dispatchers live, & 100 disabled COP DSP buffers <= 1100 insns / 0 SDRAM writes
+    try:
+        e, ct, env = _new_emu()
+        e.write8(mm, 0x00)
+        sc_insns = 0
+        for i in range(100):
+            cmd = 9149 if i == 99 else (i * 91)
+            e.reset_regs()
+            e.regs[0], e.regs[1] = cmd, 0x12345678
+            for k in range(4, 12):
+                e.regs[k] = 0x40400000 + k
+            assert e.run(A["script_disp"], stop_addrs={A["script_stock"]}) == A["script_stock"]
+            assert e.regs[0] == cmd and e.regs[1] == 0x12345678
+            assert all(e.regs[k] == 0x40400000 + k for k in range(4, 12))
+            sc_insns += e.last_steps
+        assert sc_insns <= 400, f"sc_insns={sc_insns} > 400"
+
+        # All 5 custom dispatchers (cmd >= 9150) execute cleanly while g_active_modal_mask == 0
+        for sym_d in ("search_dispatch_slow", "lyrics_dispatch", "screen_lock_dispatch", "stopwatch_dispatch", "pomo_dispatch"):
+            assert sym_d in syms
+        srch_cmd_wheel = (_open_for(0x6123) + 9) * 4 + 2
+        ly_cmd_wheel = (_open_for(0x616A) + 5) * 4 + 2
+        sl_cmd_noop = (_open_for(0x615A) + 6) * 4 + 2
+        sw_cmd_wheel = (_open_for(0x6133) + 6) * 4 + 2
+        pomo_cmd_leave = (_open_for(0x6140) + 1) * 4 + 2
+        for name, cmd_id in (
+            ("search", srch_cmd_wheel),
+            ("lyrics", ly_cmd_wheel),
+            ("screen_lock", sl_cmd_noop),
+            ("stopwatch", sw_cmd_wheel),
+            ("pomodoro", pomo_cmd_leave),
+        ):
+            assert cmd_id >= 9150, f"{name} cmd {cmd_id} < 9150"
+            e.write8(mm, 0x00)
+            ct["stock_sc"] = 0
+            e.reset_regs(); e.regs[0], e.regs[1] = cmd_id, 0
+            assert e.run(A["script_disp"], stop_addrs={A["script_disp"] + 4}) == A["script_disp"] + 4
+            assert ct["stock_sc"] == 0 and e.regs[0] == 1, f"{name} cmd={cmd_id} stock_sc={ct['stock_sc']} r0={e.regs[0]}"
+        e.write8(mm, 0x00)
+        ct["stock_sc"] = 0
+        e.reset_regs(); e.regs[0], e.regs[1] = 9150, 0
+        assert e.run(A["script_disp"], stop_addrs={A["script_disp"] + 4}) == A["script_disp"] + 4
+        assert ct["stock_sc"] == 1 and e.regs[0] == 1
+
+        # Disabled COP audio DSP bypass (100 x 4 KiB PCM buffers)
+        pcm_buf = e.alloc(4096)
+        del pcm_buf
+        q_obj = e.alloc(0x80)
+        e.write32(syms["g_tone_cfg"], 0)
+        e.write32(syms["g_iem_hp_plugged"], 0x80000001)
+        e.write32(syms["g_bt_lo_cfg"], 0)
+        e.reset_counts()
+        dsp_insns = 0
+        for _ in range(100):
+            e.reset_regs()
+            e.regs[0], e.regs[4], e.regs[5], e.regs[14] = q_obj, q_obj, 4096, A["cop_pcm_cont"]
+            assert e.run(A["cop_pcm"], stop_addrs={A["cop_veneer"]}) == A["cop_veneer"]
+            dsp_insns += e.last_steps
+        assert dsp_insns <= 1100 and e.sdram_w == 0, f"dsp_insns={dsp_insns} sdram_w={e.sdram_w}"
+        details.append(f"PASS: PERF-ROM-4 ({target_name}) ScriptVM<9150={sc_insns}<=400 ({sc_insns/100:.1f}/cmd), 5 custom dispatchers intact, COP DSP bypass={dsp_insns}<=1100 ({dsp_insns/100:.1f}/buf, sdram_w={e.sdram_w}).")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: PERF-ROM-4 ({target_name}): {exc}")
+
     return ok, details
 
 
@@ -36133,6 +36825,9 @@ def run_verification(
                 + (2740 if "search" in feat_set else 0)
                 + (2348 if "settings_submenus" in feat_set else 0)
                 + (14720 if "i18n" in feat_set else 0)
+                + (4 if "np_actions" in feat_set else 0)
+                + (4 if "otg_actions" in feat_set else 0)
+                + (8 if "media_actions" in feat_set else 0)
             )
             n_feat_label = f"{len(feat_set)}-feature"
             if res_tail != exp_full_tail:
@@ -36432,6 +37127,9 @@ def run_verification(
     v131_ok, v131_details = verify_v131_gapless_stale_and_np_ctx_timeout(
         enhanced_osos, elf_path, manifest["features"], target_name="mini2g", manifest=manifest
     )
+    p37b_ok, p37b_details = verify_phase37b_hotpath_rom_strict(
+        enhanced_osos, elf_path, manifest["features"], target_name="mini2g", manifest=manifest
+    )
     import verify_mini2g_audio
     elf_dis_full = subprocess.run(
         ["arm-none-eabi-objdump", "-d", str(elf_path)],
@@ -36447,7 +37145,7 @@ def run_verification(
         and pn_emu_ok and qa_emu_ok and ba_emu_ok and hb_emu_ok and se_emu_ok
         and mr_emu_ok and jr_emu_ok and nm_emu_ok and ht_emu_ok and ac_emu_ok
         and bb_emu_ok and un_emu_ok and skp_emu_ok and ss_emu_ok and ia_emu_ok
-        and qs_emu_ok and gp_emu_ok and hm_emu_ok and pa_emu_ok and bt_emu_ok and do_emu_ok and sw_emu_ok and sw_rom_ok and p32d_rom_ok and sl_emu_ok and sl_rom_ok and ly_rom_ok and sr_rom_ok and sm_rom_ok and pt_rom_ok and v131_ok and m2g_ok
+        and qs_emu_ok and gp_emu_ok and hm_emu_ok and pa_emu_ok and bt_emu_ok and do_emu_ok and sw_emu_ok and sw_rom_ok and p32d_rom_ok and sl_emu_ok and sl_rom_ok and ly_rom_ok and sr_rom_ok and sm_rom_ok and pt_rom_ok and v131_ok and p37b_ok and m2g_ok
     )
     emu_details.extend(ma_emu_details)
     emu_details.extend(i18n_emu_details)
@@ -36484,6 +37182,7 @@ def run_verification(
     emu_details.extend(sm_rom_details)
     emu_details.extend(pt_rom_details)
     emu_details.extend(v131_details)
+    emu_details.extend(p37b_details)
     emu_details.extend(m2g_details)
 
     write_report(

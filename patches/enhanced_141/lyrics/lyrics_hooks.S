@@ -1,4 +1,5 @@
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -144,11 +145,17 @@ lyrics_bmpview_paint_hook:
     .size lyrics_bmpview_paint_hook, .-lyrics_bmpview_paint_hook
 
 /* Hook 4: MediaUI::progress_tick (0x0CFBD8 2G / 0x0CFA40 1G, orig: push {r3, r4, r5, lr}).
- * Live: r0 = MediaUI *. Prefetches lyrics on Queue 5 without extra HDD spin-ups.
+ * Live: r0 = MediaUI *. Fast-path clobbers r12 + CPSR only when BIT_LYRICS == 0
+ * (0 C calls, 0 VFS, 0 db_lock).
  */
     .global lyrics_progress_tick_hook
     .type lyrics_progress_tick_hook, %function
 lyrics_progress_tick_hook:
+    ldr     r12, =g_active_modal_mask
+    ldrb    r12, [r12]
+    tst     r12, #BIT_LYRICS
+    pusheq  {r3, r4, r5, lr}
+    ldreq   pc, =FW_A_000CFBDC
     push    {r0-r3, r12, lr}
     bl      lyrics_on_progress_tick
     pop     {r0-r3, r12, lr}
@@ -156,3 +163,26 @@ lyrics_progress_tick_hook:
     ldr     pc, =FW_A_000CFBDC
     .ltorg
     .size lyrics_progress_tick_hook, .-lyrics_progress_tick_hook
+
+#if !defined(LYRICS_WITH_BROWSE_BACKSTACK) && !defined(LYRICS_WITH_SCREEN_LOCK) && !defined(LYRICS_WITH_SEARCH)
+/* Standalone Hook 5: MusicQuery::unmount_for_disk_mode (0x0CC988 2G / 0x0CC7F0 1G). */
+    .global lyrics_unmount_hook
+    .type lyrics_unmount_hook, %function
+lyrics_unmount_hook:
+    push    {r0-r3, r12, lr}
+    bl      lyrics_on_disk_mode
+#ifdef LYRICS_WITH_STOPWATCH
+    bl      stopwatch_on_disk_mode
+#endif
+#ifdef LYRICS_WITH_NP_ACTIONS
+    bl      npc_reset
+#endif
+    ldr     r12, =g_active_modal_mask
+    mov     r0, #0
+    strb    r0, [r12]
+    pop     {r0-r3, r12, lr}
+    push    {r3, r4, r5, r6, r7, lr}
+    ldr     pc, =FW_A_000CC98C
+    .ltorg
+    .size lyrics_unmount_hook, .-lyrics_unmount_hook
+#endif

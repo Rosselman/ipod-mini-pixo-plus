@@ -3,6 +3,7 @@
  * when paused or navigated away.
  */
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
 
 #ifndef SW_OPEN_ATOM
 #error "SW_OPEN_ATOM must be defined by the build script to match TCmd 0x2380"
@@ -505,6 +506,7 @@ int stopwatch_dispatch(u32 command, void *event) {
         g_sw.visible = 0u;
         g_sw.ignore_select_release = 0u;
         if (g_sw.timer_ready) sw_stop_timer();
+        modal_mask_clear(BIT_STOPWATCH);
         return sw_next_dispatch(command, event);
     }
     if (command == SW_CMD_SELECT) {
@@ -549,6 +551,7 @@ int stopwatch_dispatch(u32 command, void *event) {
     if (command == SW_CMD_SCREEN && result) {
         void *owner = sw_renderer();
         g_sw.visible = 1u;
+        modal_mask_set(BIT_STOPWATCH);
         g_sw.ignore_select_release = 0u;
         if (g_sw.running) stopwatch_advance();
         sw_sync_timer(owner);
@@ -557,7 +560,28 @@ int stopwatch_dispatch(u32 command, void *event) {
     return result;
 }
 
+void stopwatch_on_disk_mode(void) {
+    g_sw.visible = 0u;
+    g_sw.ignore_select_release = 0u;
+    if (g_sw.timer_ready)
+        sw_stop_timer();
+    modal_mask_clear(BIT_STOPWATCH);
+}
+
 int stopwatch_ui_event(void *owner, void *event) {
+    if (g_sw.visible != 0u || (g_active_modal_mask & BIT_STOPWATCH) != 0u) {
+        u8 *cur = owner ? (u8 *)PTR(owner, 0x24u) : (u8 *)0;
+        if (cur) {
+            u32 vid = (u32)(WORD(cur, 0x1Cu) & 0xFFFFu);
+            if (vid != 0u && vid != SW_VIEW_ID && vid != SW_BMP_ID) {
+                g_sw.visible = 0u;
+                g_sw.ignore_select_release = 0u;
+                if (g_sw.timer_ready)
+                    sw_stop_timer();
+                modal_mask_clear(BIT_STOPWATCH);
+            }
+        }
+    }
     if (event && WORD(event, 4) == TIME_4CC && PTR(event, 8) == g_sw.ui_timer) {
         if (g_sw.visible && g_sw.running) {
             stopwatch_advance();

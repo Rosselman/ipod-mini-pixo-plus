@@ -17,6 +17,8 @@ typedef unsigned int u32;
 #include "../browse_backstack/browse_backstack.h"
 #endif
 
+extern void np_ctx_on_enter(void);
+
 static int browse(u8 *ui, int operation, int album) {
     u8 *query = (u8 *)WORD(ui, 0x1c);
     u16 *name = (u16 *)(ui + (album ? 0x628 : 0x428));
@@ -75,6 +77,10 @@ int actions_artist(u8 *ui, int row) {
 }
 
 int actions_album(u8 *ui, int row) {
+    if (row == -10) {
+        np_ctx_on_enter();
+        return 1;
+    }
     if (row == -2 || row == -3)
         return browse(ui, row, 1);
     return CALL(FW_A_000BE920, int (*)(u8 *, int))(ui, row);

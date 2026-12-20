@@ -1,4 +1,5 @@
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -156,20 +157,34 @@ screen_lock_settings_set_hook:
     .size screen_lock_settings_set_hook, .-screen_lock_settings_set_hook
 
 /* Hook 5: BacklightFilter::on_event (0x0A9658 2G / 0x0A9324 1G, orig: push {r3, r4, r5, lr}).
+ * Fast-path clobbers r12 + CPSR only when g_active_modal_mask == 0.
  * Confines inputs while locked ('F' Hold bypassed at top), then chains to stock.
  */
     .global screen_lock_input_hook
     .type screen_lock_input_hook, %function
 screen_lock_input_hook:
+    ldr     r12, =g_active_modal_mask
+    ldrb    r12, [r12]
+    cmp     r12, #0
+    pusheq  {r3, r4, r5, lr}
+    ldreq   pc, =FW_A_000A965C
     push    {r0-r3, r12, lr}
 #ifdef SL_WITH_NP_CTX_TIMEOUT
+    tst     r12, #BIT_NP_CTX
+    beq     .Lsl_skip_np_ctx
     mov     r0, r2
     bl      np_ctx_note_input           /* observe-only: Now Playing menu idle reset */
     ldmia   sp, {r0-r3}
+    ldr     r12, =g_active_modal_mask
+    ldrb    r12, [r12]
+.Lsl_skip_np_ctx:
 #endif
+    tst     r12, #BIT_SCREEN_LOCK
+    beq     .Lsl_input_pass
     bl      screen_lock_on_event
     cmp     r0, #0
     bne     .Lsl_input_consumed
+.Lsl_input_pass:
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, lr}
     ldr     pc, =FW_A_000A965C
@@ -251,6 +266,9 @@ screen_lock_restore_hook:
 screen_lock_wake_hook:
     push    {r0-r3, r12, lr}
     bl      screen_lock_on_wake
+#ifdef SL_WITH_NP_CTX_TIMEOUT
+    bl      npc_reset
+#endif
     pop     {r0-r3, r12, lr}
     ldr     pc, =FW_A_00099D4C
     .ltorg
@@ -267,6 +285,18 @@ screen_lock_unmount_hook:
 #ifdef SL_WITH_SEARCH
     bl      search_on_disk_mode
 #endif
+#ifdef SL_WITH_LYRICS
+    bl      lyrics_on_disk_mode
+#endif
+#ifdef SL_WITH_STOPWATCH
+    bl      stopwatch_on_disk_mode
+#endif
+#ifdef SL_WITH_NP_CTX_TIMEOUT
+    bl      npc_reset
+#endif
+    ldr     r12, =g_active_modal_mask
+    mov     r0, #0
+    strb    r0, [r12]
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
     ldr     pc, =FW_A_000CC98C

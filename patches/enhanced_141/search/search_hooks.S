@@ -1,4 +1,5 @@
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
     .syntax unified
     .arch armv4t
     .arm
@@ -177,12 +178,74 @@ search_home_mask_hook:
 search_unmount_hook:
     push    {r0-r3, r12, lr}
     bl      search_on_disk_mode
+#ifdef SEARCH_WITH_LYRICS
+    bl      lyrics_on_disk_mode
+#endif
+#ifdef SEARCH_WITH_STOPWATCH
+    bl      stopwatch_on_disk_mode
+#endif
+#ifdef SEARCH_WITH_NP_ACTIONS
+    bl      npc_reset
+#endif
+    ldr     r12, =g_active_modal_mask
+    mov     r0, #0
+    strb    r0, [r12]
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
     ldr     pc, =FW_A_000CC98C
     .ltorg
     .size search_unmount_hook, .-search_unmount_hook
 #endif
+
+/* ScriptVM::dispatch_cmd (0x08C678 2G / 0x08C344 1G):
+ * Do NOT gate on g_active_modal_mask (modal-opening commands run while mask == 0).
+ * Clobbers r12 + CPSR only on stock cmd < 9150 (0x23BE), preserving r0/r1/lr.
+ */
+    .global search_dispatch
+    .type search_dispatch, %function
+search_dispatch:
+    ldr     r12, =9150
+    cmp     r0, r12
+    ldrlo   pc, =FW_A_00097B98
+    b       search_dispatch_slow
+    .ltorg
+    .size search_dispatch, .-search_dispatch
+
+/* Renderer 0x2500 vtable ui_event (0x0257D0 2G / 0x025350 1G):
+ * Fast-path clobbers r2 + r12 + CPSR only (preserves r0, r1, r3, r4-r11, sp, lr).
+ * Checks (g_active_modal_mask | pomo_ui_visible | g_up_next.active_screen) == 0 so
+ * Pomodoro and Playing Queue 1 Hz timers keep running when custom modals are closed.
+ */
+    .global search_ui_event
+    .type search_ui_event, %function
+search_ui_event:
+    ldr     r12, =g_active_modal_mask
+    ldrb    r12, [r12]
+#ifdef SEARCH_WITH_POMODORO
+    ldr     r2, =pomo_ui_visible
+    ldr     r2, [r2]
+#ifdef SEARCH_WITH_UP_NEXT
+    orr     r12, r12, r2
+#else
+    orrs    r12, r12, r2
+#endif
+#endif
+#ifdef SEARCH_WITH_UP_NEXT
+    ldr     r2, =g_up_next
+    ldrb    r2, [r2, #0x23]
+    orrs    r12, r12, r2
+#elif !defined(SEARCH_WITH_POMODORO)
+    cmp     r12, #0
+#endif
+#ifdef SEARCH_WITH_NP_ACTIONS
+    pusheq  {r3, r4, r5, lr}
+    ldreq   pc, =FW_A_0007C958
+#else
+    ldreq   pc, =FW_A_0007C954
+#endif
+    b       search_ui_event_slow
+    .ltorg
+    .size search_ui_event, .-search_ui_event
 
 /* Zero-spill ARMv4T leaf: search_ascii_reject_u16(const u16 *s, u32 len, u32 q0)
  * Returns 0 iff s[0..len-1] is strictly ASCII < 0x80 with no halfword matching q0 ('a'..'z').

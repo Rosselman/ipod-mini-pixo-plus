@@ -40,6 +40,7 @@ from verify_build_141 import (  # noqa: E402
     _load_elf_symbols,
     resolve_pixo_138x91_geometry,
     verify_lyrics_rom_strict,
+    verify_phase37b_hotpath_rom_strict,
     verify_portuguese_locale_rom_strict,
     verify_v131_gapless_stale_and_np_ctx_timeout,
     verify_screen_lock_rom_strict,
@@ -220,17 +221,17 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 33760 if full_40 else None
+    expected_bss = 33764 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 138780
+        assert int(manifest["sections"]["text"]) == 140024
         assert int(manifest["sections"]["rodata"]) == 8672
-        assert int(manifest["sections"]["resource_tail"]) == 144540
+        assert int(manifest["sections"]["resource_tail"]) == 144556
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) > 39 * 1024  # v1.3.1: 40,672 B after stale-guard + NP menu timeout
+        assert int(manifest["remaining_tail_bytes"]) == 39316
         assert heap_start == 0x10538790, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
@@ -2093,7 +2094,9 @@ def suite_m3_4_queue_backstack_browse_sort(
     em.reset_regs(); em.regs[0] = ui; em.regs[1] = (-12) & 0xFFFFFFFF; em.run(pn_disp); assert em.regs[0] == 1
     em.reset_regs(); em.regs[0] = ui; em.regs[1] = (-14) & 0xFFFFFFFF; em.run(pn_disp); assert em.regs[0] == 1
     assert [em.read32(it + 0x20) for it in _pl_items(em, detached_q)] == [trks[1], trks[4], trks[4]]
+    em.write8(syms["g_up_next"] + 0x23, 1)
     em.reset_regs(); em.regs[0] = ui; em.run(syms["up_next_on_track_changed"])
+    em.write8(syms["g_up_next"] + 0x23, 0)
 
     # 3. browse_backstack push -> mutate -> pop_pre + pop_post exact cursor & filter restore
     em.write32(_a1g(0x10419D18), app)
@@ -3275,13 +3278,13 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     slice_count += 1
                     continue
                 exp_slice_bss = (
-                    356 if tag == "stopwatch_solo" else
-                    88 if tag == "screen_lock_solo" else
-                    444 if tag == "stopwatch_screen_lock" else
-                    7312 if tag == "lyrics_solo" else
-                    7400 if tag == "lyrics_screen_lock" else
-                    976 if tag == "search_solo" else
-                    1064 if tag == "search_screen_lock" else None
+                    360 if tag == "stopwatch_solo" else
+                    92 if tag == "screen_lock_solo" else
+                    448 if tag == "stopwatch_screen_lock" else
+                    7316 if tag == "lyrics_solo" else
+                    7404 if tag == "lyrics_screen_lock" else
+                    980 if tag == "search_solo" else
+                    1068 if tag == "search_screen_lock" else None
                 )
                 _audit_mini1g_elf_and_osos(
                     elf_s,
@@ -3514,6 +3517,15 @@ def run_verification(
         details.extend(det)
     else:
         details.append("SKIP [v1.3.1 GP-STALE/NPC-TO]: Partial feature slice omits gapless/np_actions.")
+
+    if {"np_actions", "stopwatch", "screen_lock", "lyrics", "search", "pomodoro", "up_next", "hw_tone", "iem_audio", "gapless"} <= feat_set:
+        ok, det = verify_phase37b_hotpath_rom_strict(
+            enhanced_osos, elf_path, list(manifest["features"]), target_name="mini1g", manifest=manifest
+        )
+        all_ok = all_ok and ok
+        details.extend(det)
+    else:
+        details.append("SKIP [PERF-ROM-1..4]: Partial feature slice omits Phase 37B modules.")
 
     ok, det = suite_m3_6_containers_slices_and_ipepatch(
         enhanced_osos, manifest, run_modular_slices=full_40

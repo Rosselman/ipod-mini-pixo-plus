@@ -11,6 +11,7 @@
  * Zero .data, zero __aeabi_*div* / 0x14DCC, zero BLX, zero 0x069604 wrap bug.
  */
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
 
 #ifndef SL_OPEN_ATOM
 #error "SL_OPEN_ATOM must be defined by the build script to match TCmd 0x2380"
@@ -117,6 +118,13 @@ _Static_assert(sizeof(SlPath) == 264u, "SlPath must be stock 0x108 PxPath");
 
 volatile u32 g_screen_locked;
 ScreenLockState g_sl;
+
+static void sl_sync_modal_mask(void) {
+    if (g_screen_locked != 0u || g_sl.view_visible != 0u || g_sl.pending_push != 0u)
+        modal_mask_set(BIT_SCREEN_LOCK);
+    else
+        modal_mask_clear(BIT_SCREEN_LOCK);
+}
 
 static void sl_zero_words(volatile u32 *dst, u32 nwords) {
     for (u32 i = 0u; i < nwords; ++i)
@@ -288,6 +296,7 @@ void screen_lock_sync_prefs(u8 *prefs) {
 void screen_lock_reset_prefs(void) {
     sl_stop_timer();
     g_screen_locked = 0u;
+    g_sl.view_visible = 0u;
     g_sl.pending_push = 0u;
     g_sl.timer_ready = 0u;
     g_sl.flash_kind = SL_FLASH_NONE;
@@ -295,6 +304,7 @@ void screen_lock_reset_prefs(void) {
     g_sl.slot = 0u;
     g_sl.mode = SL_MODE_UNLOCK;
     sl_zero_digits();
+    sl_sync_modal_mask();
 }
 
 int screen_lock_is_view_open(void) {
@@ -321,6 +331,7 @@ int screen_lock_try_push_pending(void) {
     if (!sl_can_push_view())
         return 0;
     g_sl.pending_push = 0u;
+    sl_sync_modal_mask();
     (void)CALL(FW_A_0008C664, int (*)(u32, void *))(SL_CMD_LOCK_OPEN, (void *)0);
     return 1;
 }
@@ -341,6 +352,7 @@ void screen_lock_on_db_loaded(u8 *query, int load_rc) {
     if (!sl_locked_file_exists()) {
         g_screen_locked = 0u;
         g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
         return;
     }
 
@@ -348,6 +360,7 @@ void screen_lock_on_db_loaded(u8 *query, int load_rc) {
         (void)sl_unlink_locked_file();
         g_screen_locked = 0u;
         g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
         return;
     }
 
@@ -358,12 +371,15 @@ void screen_lock_on_db_loaded(u8 *query, int load_rc) {
     g_sl.arm_after_save = 0u;
     sl_zero_digits();
     g_sl.pending_push = 1u;
+    sl_sync_modal_mask();
     (void)screen_lock_try_push_pending();
 }
 
 void screen_lock_on_wake(void) {
-    if (g_screen_locked == 0u)
+    if (g_screen_locked == 0u) {
+        sl_sync_modal_mask();
         return;
+    }
     sl_stop_timer();
     g_sl.mode = SL_MODE_UNLOCK;
     g_sl.slot = 0u;
@@ -372,8 +388,10 @@ void screen_lock_on_wake(void) {
     sl_zero_digits();
     if (g_sl.view_visible == 0u) {
         g_sl.pending_push = 1u;
+        sl_sync_modal_mask();
         (void)screen_lock_try_push_pending();
     } else {
+        sl_sync_modal_mask();
         sl_invalidate(sl_renderer());
     }
 }
@@ -387,6 +405,7 @@ void screen_lock_on_disk_mode(void) {
     g_sl.arm_after_save = 0u;
     g_sl.slot = 0u;
     sl_zero_digits();
+    sl_sync_modal_mask();
     (void)sl_unlink_locked_file();
 }
 
@@ -558,6 +577,7 @@ static void sl_commit_slot(void *owner) {
             g_sl.slot = 0u;
             g_sl.flash_kind = SL_FLASH_NONE;
             sl_zero_digits();
+            sl_sync_modal_mask();
             sl_invalidate(owner);
         } else {
             g_sl.slot = 0u;
@@ -605,6 +625,7 @@ static void sl_commit_slot(void *owner) {
         g_sl.flash_kind = SL_FLASH_NONE;
         g_sl.slot = 0u;
         sl_zero_digits();
+        sl_sync_modal_mask();
         (void)sl_unlink_locked_file();
         (void)sl_pop_view();
     } else {
@@ -657,6 +678,7 @@ int screen_lock_dispatch(u32 command, void *event) {
         g_sl.flash_kind = SL_FLASH_NONE;
         sl_zero_digits();
         g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
         return sl_next_dispatch(SL_CMD_LOCK_OPEN, event);
     }
     if (command == SL_CMD_SET_COMBO) {
@@ -667,6 +689,7 @@ int screen_lock_dispatch(u32 command, void *event) {
         g_sl.flash_kind = SL_FLASH_NONE;
         sl_zero_digits();
         g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
         return sl_next_dispatch(SL_CMD_LOCK_OPEN, event);
     }
     if (command == SL_CMD_LOCK_LEAVE) {
@@ -674,6 +697,7 @@ int screen_lock_dispatch(u32 command, void *event) {
         g_sl.view_visible = 0u;
         g_sl.flash_kind = SL_FLASH_NONE;
         g_sl.arm_after_save = 0u;
+        sl_sync_modal_mask();
         return sl_next_dispatch(command, event);
     }
     if (command == SL_CMD_SELECT) {
@@ -702,6 +726,7 @@ int screen_lock_dispatch(u32 command, void *event) {
         g_sl.view_visible = 1u;
         g_sl.wheel_accum = 0;
         g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
         sl_invalidate(sl_renderer());
     }
     return result;

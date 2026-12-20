@@ -10,6 +10,7 @@
  *   <96 B C stack frames inside ScriptVM callbacks (4 KiB stack budget).
  */
 #include "../common/fw_addrs.h"
+#include "../common/modal_mask.h"
 
 #ifndef SRCH_OPEN_ATOM
 #error "SRCH_OPEN_ATOM must be defined by the build script to match TCmd 0x2380"
@@ -1104,6 +1105,7 @@ __attribute__((noinline)) static u32 search_vm_nav_action(u32 prop_id) {
         }
         g_search.visible = 0u;
         g_search.wheel_acc = 0;
+        modal_mask_clear(BIT_SEARCH);
         return 1u;
     }
 
@@ -1254,6 +1256,7 @@ u32 search_vm_action(u32 prop_id) {
 
     if (prop_id == SRCH_ACT_ENTER) {
         g_search.visible = 1u;
+        modal_mask_set(BIT_SEARCH);
         g_search.wheel_acc = 0;
         g_search.swallow_sel_up = 0u;
         search_reset_marquee();
@@ -1274,6 +1277,7 @@ u32 search_vm_action(u32 prop_id) {
 
     if (prop_id == SRCH_ACT_LEAVE) {
         g_search.visible = 0u;
+        modal_mask_clear(BIT_SEARCH);
         g_search.wheel_acc = 0;
         g_search.swallow_sel_up = 0u;
         search_reset_marquee();
@@ -1351,7 +1355,7 @@ static int search_wheel_step(i32 delta) {
     return moved;
 }
 
-int search_dispatch(u32 command, void *event) {
+int search_dispatch_slow(u32 command, void *event) {
     if (command == SRCH_CMD_WHEEL) {
         short delta = 0;
         if (search_extract_wheel_delta(event, &delta) && search_wheel_step((i32)delta))
@@ -1371,7 +1375,18 @@ int search_dispatch(u32 command, void *event) {
 #endif
 }
 
-int search_ui_event(void *owner, void *event) {
+int search_ui_event_slow(void *owner, void *event) {
+    if (g_search.visible != 0u || (g_active_modal_mask & BIT_SEARCH) != 0u) {
+        u8 *cur = owner ? (u8 *)PTR(owner, 0x24u) : (u8 *)0;
+        if (cur) {
+            u32 vid = (u32)HALF(cur, 0x1Cu);
+            if (vid != 0u && vid != SRCH_VIEW_ID && vid != SRCH_BMP_ID) {
+                g_search.visible = 0u;
+                search_reset_marquee();
+                modal_mask_clear(BIT_SEARCH);
+            }
+        }
+    }
     if (event && WORD(event, 4u) == SRCH_TIME_4CC &&
         PTR(event, 8u) == (void *)g_search.ui_timer) {
         g_search.timer_active = 0u;
@@ -1437,6 +1452,7 @@ int search_ui_event(void *owner, void *event) {
 
 void search_on_disk_mode(void) {
     search_reset_marquee();
+    g_search.visible = 0u;
     g_search.db_ptr = 0u;
     g_search.narrow_valid = 0u;
     g_search.song_cand_cnt = 0u;
@@ -1445,6 +1461,7 @@ void search_on_disk_mode(void) {
     g_search.res_sel = 0u;
     g_search.res_top = 0u;
     g_search.drilled_dirty = 1u;
+    modal_mask_clear(BIT_SEARCH);
 }
 
 static const char *search_loc_str(u32 id, const char *fallback) {

@@ -2164,18 +2164,20 @@ def _make_action_row(template_row: bytes, atom: int, label_id: int) -> bytes:
     return bytes(row)
 
 
-def _np_screen_bytecode(target_atom: int, *, call_atom: bool) -> bytes:
+def _np_screen_bytecode(target_atom: int, *, call_atom: bool, arm_ctx_timeout: bool = False) -> bytes:
     """Build NP_SCREEN bytecode presenting either View 0x6100 directly or OTG_SHOW."""
     present = (
         tcmd_call(target_atom)
         if call_atom
         else tcmd_call(1718, tcmd_int(target_atom))
     )
+    arm_ctx = tcmd_method(0xE8, tcmd_int(-10), owner=0x8B9) if arm_ctx_timeout else b""
     return (
         tcmd_call(1744)
         + tcmd_call(1802)
         + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
         + present
+        + arm_ctx
         + b"\x43\x05"
     )
 
@@ -2239,7 +2241,7 @@ def mutate_np_actions_resources(composer: PixoResourceComposer) -> dict:
         + tcmd_method(0x68, tcmd_int(3), tcmd_int(0x6F), tcmd_sym(1740), owner=0x8A9)
         + finish
     )
-    screen = _np_screen_bytecode(0x6100, call_atom=False)
+    screen = _np_screen_bytecode(0x6100, call_atom=False, arm_ctx_timeout=True)
     parents = (
         tcmd_call(1707)
         + tcmd_call(1864)
@@ -2407,7 +2409,7 @@ def mutate_otg_actions_resources(composer: PixoResourceComposer) -> dict:
     otg_exec, otg_add, otg_remove, otg_show = range(otg_base, otg_base + 4)
     composer.meta["otg_atoms"] = (otg_exec, otg_add, otg_remove, otg_show)
 
-    rewritten_screen = _np_screen_bytecode(otg_show, call_atom=True)
+    rewritten_screen = _np_screen_bytecode(otg_show, call_atom=True, arm_ctx_timeout=True)
     updated_funcs: list[tuple[int, int, int, int, bytes]] = []
     rewrote_screen = False
     for atom, argc, local, stack, code in orig_funcs:
@@ -3089,7 +3091,7 @@ def mutate_media_actions_resources(composer: PixoResourceComposer) -> dict:
     ]
     if not with_otg:
         media_show = base + 2
-        rewritten_screen = _np_screen_bytecode(media_show, call_atom=True)
+        rewritten_screen = _np_screen_bytecode(media_show, call_atom=True, arm_ctx_timeout=True)
         new_updated: list[tuple[int, int, int, int, bytes]] = []
         rewrote_screen = False
         for atom, argc, local, stack, code in updated_funcs:
@@ -6685,12 +6687,12 @@ def build_np_actions_feature(
     with_media_restart: bool = False,
     with_browse_backstack: bool = False,
     with_screen_lock: bool = False,
+    with_bt_accessory: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 Hold-Center Now Playing actions.
 
-    Includes the v1.3.1 context-menu idle auto-dismiss (6 s): a stock renderer
-    ui_event entry hook (0x07C954) for its one-shot timer and an observe-only
-    BacklightFilter input hook (0x0A9658; owned by screen_lock when present).
+    Includes the event-driven 6 s context-menu idle auto-dismiss armed via
+    sel_E8(-10) on entry to Views 0x6101/0x6108/0x6161/0x6164.
     """
     ndir = PATCHES_DIR / "np_actions"
     ptr_edits: list[PtrEdit] = []
@@ -6705,6 +6707,8 @@ def build_np_actions_feature(
         "np_ctx_ui_event_hook",
         "np_ctx_ui_event",
         "np_ctx_on_timer",
+        "np_ctx_on_enter",
+        "npc_reset",
         "np_ctx_note_input",
         "g_np_ctx",
     ]
@@ -6714,6 +6718,11 @@ def build_np_actions_feature(
     else:
         keep_syms.append("np_ctx_input_hook")
         branch_hooks.append(BranchHook(0x0A9658, 0xE92D4038, "np_ctx_input_hook", "b"))
+        if with_bt_accessory:
+            defines.append("NP_CTX_WITH_BT_ACCESSORY")
+        else:
+            keep_syms.append("np_ctx_wake_hook")
+            branch_hooks.append(BranchHook(0x0CC330, 0xEBFF3685, "np_ctx_wake_hook", "bl"))
     return FeatureSpec(
         name="np_actions",
         c_sources=(ndir / "actions.c", ndir / "ctx_timeout.c"),
@@ -7738,6 +7747,9 @@ def build_artist_chrono_feature(
 def build_browse_backstack_feature(
     with_screen_lock: bool = False,
     with_search: bool = False,
+    with_lyrics: bool = False,
+    with_stopwatch: bool = False,
+    with_np_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 single-detour browse backstack restore."""
     bdir = PATCHES_DIR / "browse_backstack"
@@ -7746,6 +7758,14 @@ def build_browse_backstack_feature(
         bb_defs.append("BB_WITH_SCREEN_LOCK")
     if with_search:
         bb_defs.append("BB_WITH_SEARCH")
+    if with_lyrics:
+        bb_defs.append("BB_WITH_LYRICS")
+    if with_stopwatch:
+        bb_defs.append("BB_WITH_STOPWATCH")
+    if with_np_actions:
+        bb_defs.append("BB_WITH_NP_ACTIONS")
+    if with_screen_lock or with_search or with_lyrics or with_stopwatch or with_np_actions:
+        bb_defs.append("BB_WITH_MODAL_MASK")
     return FeatureSpec(
         name="browse_backstack",
         c_sources=(bdir / "browse_backstack.c",),
@@ -8017,6 +8037,7 @@ def build_bt_accessory_feature(
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
+    with_np_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 30-pin Bluetooth adapter power & digital Line-Out volume."""
     bdir = PATCHES_DIR / "bt_accessory"
@@ -8033,6 +8054,8 @@ def build_bt_accessory_feature(
         defines.append("BT_ACC_WITH_UP_NEXT")
     if with_screen_lock:
         defines.append("BT_ACC_WITH_SCREEN_LOCK")
+    if with_np_actions:
+        defines.append("BT_ACC_WITH_NP_ACTIONS")
     for cname, enabled in (
         ("IEM_AUDIO", with_iem_audio),
         ("ARTIST_CHRONO", with_artist_chrono),
@@ -8301,6 +8324,7 @@ def build_stopwatch_feature(
             "stopwatch_reset",
             "stopwatch_scroll",
             "stopwatch_format_cs",
+            "stopwatch_on_disk_mode",
             "g_sw",
         ),
         branch_hooks=tuple(branch_hooks),
@@ -8349,6 +8373,8 @@ def build_screen_lock_feature(
         defines.append("SL_WITH_BROWSE_BACKSTACK")
     if with_search:
         defines.append("SL_WITH_SEARCH")
+    if with_lyrics:
+        defines.append("SL_WITH_LYRICS")
 
     for cname, enabled in (
         ("DISPLAY_OPTS", with_display_opts),
@@ -8475,6 +8501,8 @@ def build_lyrics_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
     with_search: bool = False,
+    with_browse_backstack: bool = False,
+    with_np_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for Phase 34B Now Playing Embedded Lyrics."""
     ldir = PATCHES_DIR / "lyrics"
@@ -8483,6 +8511,14 @@ def build_lyrics_feature(
         defines.append("LYRICS_WITH_SCREEN_LOCK")
     if with_gapless:
         defines.append("LYRICS_WITH_GAPLESS")
+    if with_browse_backstack:
+        defines.append("LYRICS_WITH_BROWSE_BACKSTACK")
+    if with_search:
+        defines.append("LYRICS_WITH_SEARCH")
+    if with_stopwatch:
+        defines.append("LYRICS_WITH_STOPWATCH")
+    if with_np_actions:
+        defines.append("LYRICS_WITH_NP_ACTIONS")
 
     for cname, enabled in (
         ("HOLD_MENU", with_hold_menu),
@@ -8546,12 +8582,18 @@ def build_lyrics_feature(
             "lyrics_settings_set",
             "lyrics_paint",
             "lyrics_on_progress_tick",
+            "lyrics_on_disk_mode",
             "lyrics_ensure_loaded",
             "lyrics_load_fd",
             "lyrics_get_audible_track",
             "lyrics_seek64_safe",
             "lyrics_udiv",
             "g_lyr",
+            *(
+                ("lyrics_unmount_hook",)
+                if (not with_browse_backstack and not with_screen_lock and not with_search)
+                else ()
+            ),
         ),
         branch_hooks=(
             *((
@@ -8560,6 +8602,11 @@ def build_lyrics_feature(
                 BranchHook(0x08C678, 0xEB002D46, "lyrics_dispatch", "bl"),
             ) if not with_search else ()),
             BranchHook(0x0CFBD8, 0xE92D4038, "lyrics_progress_tick_hook", "b"),
+            *(
+                (BranchHook(0x0CC988, 0xE92D40F8, "lyrics_unmount_hook", "b"),)
+                if (not with_browse_backstack and not with_screen_lock and not with_search)
+                else ()
+            ),
         ),
         rel_vtable_edits=(
             (
@@ -8591,6 +8638,7 @@ def build_search_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_np_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for Phase 35B Music -> Search."""
     sdir = PATCHES_DIR / "search"
@@ -8605,6 +8653,14 @@ def build_search_feature(
         defines.append("SEARCH_WITH_STOPWATCH")
     if with_browse_backstack:
         defines.append("SEARCH_WITH_BROWSE_BACKSTACK")
+    if with_lyrics:
+        defines.append("SEARCH_WITH_LYRICS")
+    if with_pomodoro:
+        defines.append("SEARCH_WITH_POMODORO")
+    if with_up_next:
+        defines.append("SEARCH_WITH_UP_NEXT")
+    if with_np_actions:
+        defines.append("SEARCH_WITH_NP_ACTIONS")
 
     for cname, enabled in (
         ("LYRICS", with_lyrics),
@@ -8661,7 +8717,9 @@ def build_search_feature(
         "search_settings_set_hook",
         "search_bmpview_paint_hook",
         "search_dispatch",
+        "search_dispatch_slow",
         "search_ui_event",
+        "search_ui_event_slow",
         "search_vm_action",
         "search_run_query",
         "search_utf16_to_safe_utf8",
@@ -8844,6 +8902,22 @@ def compile_and_link_features(
             out_elf.unlink()
         return b"", 0, {}, {"text": 0, "rodata": 0, "text_rodata": 0, "bss": 0, "elf_bytes": 0}
 
+    feat_names = {f.name for f in features}
+    modal_mask_features = {"np_actions", "stopwatch", "screen_lock", "lyrics", "search"}
+    if feat_names & modal_mask_features:
+        mm_obj = tmp_dir / "common_modal_mask.o"
+        run_cmd([
+            "arm-none-eabi-gcc",
+            *CFLAGS_COMMON,
+            f"-D{tgt.cpp_define}",
+            "-c",
+            str(PATCHES_DIR / "common" / "modal_mask.c"),
+            "-o",
+            str(mm_obj),
+        ])
+        objects.append(mm_obj)
+        keep_syms.append("g_active_modal_mask")
+
     rendered_ld = tmp_dir / "linker.ld"
     run_cmd([
         "arm-none-eabi-gcc",
@@ -8903,9 +8977,9 @@ def compile_and_link_features(
                 if sbind == "STB_GLOBAL" and stype in ("STT_FUNC", "STT_OBJECT", "STT_NOTYPE"):
                     symbols[sym.name] = int(sym["st_value"])
 
-    feat_names = {f.name for f in features}
     expected_bss = (
         (21132 if "gapless" in feat_names else 0)
+        + (4 if (feat_names & modal_mask_features) else 0)
         + (60 if "np_actions" in feat_names else 0)
         + (4 if "volume_limit" in feat_names else 0)
         + (4 if "lcd_serialization" in feat_names else 0)
@@ -9830,6 +9904,7 @@ def main() -> int:
                 with_media_restart=("media_restart" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
+                with_bt_accessory=("bt_accessory" in feature_set),
             )
         if name == "otg_actions":
             return build_otg_actions_feature(
@@ -10008,6 +10083,9 @@ def main() -> int:
             return build_browse_backstack_feature(
                 with_screen_lock=("screen_lock" in feature_set),
                 with_search=("search" in feature_set),
+                with_lyrics=("lyrics" in feature_set),
+                with_stopwatch=("stopwatch" in feature_set),
+                with_np_actions=("np_actions" in feature_set),
             )
         if name == "bt_accessory":
             return build_bt_accessory_feature(
@@ -10028,6 +10106,7 @@ def main() -> int:
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
+                with_np_actions=("np_actions" in feature_set),
             )
         if name == "letters_scroll":
             return build_letters_scroll_feature(
@@ -10111,6 +10190,8 @@ def main() -> int:
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_search=("search" in feature_set),
+                with_browse_backstack=("browse_backstack" in feature_set),
+                with_np_actions=("np_actions" in feature_set),
             )
         if name == "search":
             return build_search_feature(
@@ -10133,6 +10214,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_np_actions=("np_actions" in feature_set),
             )
         if name == "play_next":
             return build_play_next_feature(

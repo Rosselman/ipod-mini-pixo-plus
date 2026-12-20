@@ -72,6 +72,9 @@ bt_acc_wake_hook:
 #ifdef BT_ACC_WITH_SCREEN_LOCK
     bl      screen_lock_on_wake
 #endif
+#ifdef BT_ACC_WITH_NP_ACTIONS
+    bl      npc_reset
+#endif
     pop     {r0-r3, r12, lr}
     ldr     pc, =FW_A_00099D4C
     .ltorg

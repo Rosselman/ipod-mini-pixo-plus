@@ -871,6 +871,8 @@ u32 up_next_get_indexed_prop(u8 *ui, u32 fourcc, u32 prop_id, u32 row_idx, u32 *
 }
 
 void up_next_on_track_changed(u8 *ui) {
+    if (!g_up_next.active_screen)
+        return;
     u8 *lv = un_active_list_view();
     if (!lv) {
         un_stop_timer();
