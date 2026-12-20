@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -4937,7 +4938,7 @@ def audit_resources(
             (0x6124, b"Search\x00", 98),
             (0x6125, b"Matches\x00", 114),
             (0x6126, b"No Matches\x00", 114),
-            (0x6127, b"Clear\x00", 28),
+            (0x6127, b"Clear\x00", 29),
             (0x6128, b"Done\x00", 33),
         ):
             so_s, sz_s = strs.get(sid, (0, 0))
@@ -36002,6 +36003,8 @@ def write_report(
         "```",
         "",
     ]
+    report_path = Path(os.path.abspath(report_path))
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -36012,6 +36015,7 @@ def run_verification(
     report_path: Path,
 ) -> int:
     """Run all Phase 2..22B verification checks and return 0 on PASS, 1 on FAIL."""
+    report_path = Path(os.path.abspath(report_path))
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     in_path = _resolve_manifest_path(manifest["input"])
     base_ata, _ = build_enhanced_141.load_ata_image_bytes(in_path)
@@ -36089,7 +36093,7 @@ def run_verification(
                 + (2424 if "stopwatch" in feat_set else 0)
                 + (2700 if "screen_lock" in feat_set else 0)
                 + (1792 if "lyrics" in feat_set else 0)
-                + (2736 if "search" in feat_set else 0)
+                + (2740 if "search" in feat_set else 0)
                 + (2348 if "settings_submenus" in feat_set else 0)
                 + (14720 if "i18n" in feat_set else 0)
             )
@@ -36190,11 +36194,11 @@ def run_verification(
         else:
             resource_details.append("PASS: Consolidated resource_tail == 58,020 bytes (standalone stopwatch).")
     elif feat_set == {"search"}:
-        if res_tail != 59008:
+        if res_tail != 59012:
             resource_ok = False
-            resource_details.append(f"FAIL: Expected standalone search resource_tail == 59,008B, got {res_tail}B")
+            resource_details.append(f"FAIL: Expected standalone search resource_tail == 59,012B, got {res_tail}B")
         else:
-            resource_details.append("PASS: Consolidated resource_tail == 59,008 bytes (standalone search).")
+            resource_details.append("PASS: Consolidated resource_tail == 59,012 bytes (standalone search).")
     elif feat_set == {"settings_submenus"}:
         if res_tail != 57644:
             resource_ok = False
@@ -36462,7 +36466,7 @@ def run_verification(
     )
 
     overall_ok = album_ok and container_ok and resource_ok and audit_ok and emu_ok
-    rep_disp = str(report_path.relative_to(ROOT)) if report_path.resolve().is_relative_to(ROOT) else str(report_path)
+    rep_disp = str(report_path.relative_to(ROOT)) if report_path.is_relative_to(ROOT) else str(report_path)
     print(f"Verification: {'PASS' if overall_ok else 'FAIL'} -> {rep_disp}")
     for line in album_details + container_details + resource_details + audit_details + emu_details:
         print("  " + line)

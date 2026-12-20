@@ -10,8 +10,10 @@ on:
         description: "Release tag to build and upload binaries to"
         required: true
         default: "v1.3.1"
-  release:
-    types: [published]
+
+concurrency:
+  group: release-binaries-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -69,7 +71,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -85,8 +87,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
-          IS_PRERELEASE: ${{ contains(github.event.release.tag_name || inputs.tag || github.ref_name, '-') }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          IS_PRERELEASE: ${{ contains(inputs.tag || github.ref_name, '-') }}
         run: |
           for i in 1 2 3 4 5; do
             gh release view "$TAG" >/dev/null 2>&1 && break

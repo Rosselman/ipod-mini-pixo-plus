@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -9786,7 +9787,10 @@ def main() -> int:
     osos_out = args.osos_output if args.osos_output is not None else target.default_osos_output
     elf_out = args.elf if args.elf is not None else target.default_elf
     manifest_out = args.manifest if args.manifest is not None else target.default_manifest
-    report_out = args.report if args.report is not None else target.default_report
+    report_out = Path(
+        os.path.abspath(args.report if args.report is not None else target.default_report)
+    )
+    report_out.parent.mkdir(parents=True, exist_ok=True)
 
     feature_names = [f.strip() for f in args.features.split(",") if f.strip()]
     if len(set(feature_names)) != len(feature_names):

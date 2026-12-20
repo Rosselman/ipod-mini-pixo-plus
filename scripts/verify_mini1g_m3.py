@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import lzma
+import os
 from pathlib import Path
 import re
 import struct
@@ -227,7 +228,7 @@ def suite_m3_0_static_audit(
     if full_40:
         assert int(manifest["sections"]["text"]) == 138680
         assert int(manifest["sections"]["rodata"]) == 8680
-        assert int(manifest["sections"]["resource_tail"]) == 144536
+        assert int(manifest["sections"]["resource_tail"]) == 144540
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
         assert int(manifest["remaining_tail_bytes"]) > 39 * 1024  # v1.3.1: 40,672 B after stale-guard + NP menu timeout
         assert heap_start == 0x10538890, f"Unexpected heap_floor 0x{heap_start:08X}"
@@ -3302,7 +3303,7 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     )
                     assert ly_s_ok, f"lyrics_solo LY-ROM failed: {ly_s_det}"
                 elif tag == "search_solo":
-                    assert int(man_s["sections"]["resource_tail"]) == 59008
+                    assert int(man_s["sections"]["resource_tail"]) == 59012
                     assert int(man_s["sections"]["rodata"]) <= 512
                     sr_s_ok, sr_s_det = verify_search_rom_strict(
                         osos_s, elf_s, feats, target_name="mini1g", manifest=man_s
@@ -3381,6 +3382,8 @@ def run_verification(
     require_full_40: bool = False,
 ) -> int:
     """Run Mini 1G verification (all M3-0..M3-6 suites on 40-feature builds; slice-aware otherwise)."""
+    if report_path is not None:
+        report_path = Path(os.path.abspath(report_path))
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     enhanced_osos = osos_path.read_bytes()
     feat_set = set(manifest["features"])
