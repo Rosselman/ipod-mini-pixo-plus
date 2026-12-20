@@ -299,12 +299,22 @@ void iem_audio_process_pcm(u8 *queue, u32 bytes, u32 cfg) {
         }
     } else if (mono != 0u) {
         int sl = (int)k_hdb_q15[dig_l];
-        int sr = (int)k_hdb_q15[dig_r];
-        for (i = 0u; i < frames; ++i) {
-            int m = ((int)pcm[0] + (int)pcm[1]) >> 1;
-            pcm[0] = (s16)((m * sl + 16384) >> 15);
-            pcm[1] = (s16)((m * sr + 16384) >> 15);
-            pcm += 2;
+        if (dig_l == dig_r) {
+            for (i = 0u; i < frames; ++i) {
+                int m = ((int)pcm[0] + (int)pcm[1]) >> 1;
+                m = (m * sl + 16384) >> 15;
+                pcm[0] = (s16)m;
+                pcm[1] = (s16)m;
+                pcm += 2;
+            }
+        } else {
+            int sr = (int)k_hdb_q15[dig_r];
+            for (i = 0u; i < frames; ++i) {
+                int m = ((int)pcm[0] + (int)pcm[1]) >> 1;
+                pcm[0] = (s16)((m * sl + 16384) >> 15);
+                pcm[1] = (s16)((m * sr + 16384) >> 15);
+                pcm += 2;
+            }
         }
     } else if (dig_l == dig_r) {
         int s = (int)k_hdb_q15[dig_l];

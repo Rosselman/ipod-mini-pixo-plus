@@ -310,7 +310,7 @@ hw_tone_adaptive_ch:
     cmp     r1, #0
     moveq   pc, lr
     ldr     r12, [sp]
-    push    {r4-r11, lr}
+    push    {r4-r9, lr}
     mov     r4, r12                 @ lp_st
     add     r5, r0, r1, lsl #2      @ pcm_end
     bic     r12, r1, #1
@@ -378,7 +378,7 @@ hw_tone_adaptive_ch:
 .Lad_done:
     str     r8, [r4, #0]
     str     r9, [r4, #4]
-    pop     {r4-r11, pc}
+    pop     {r4-r9, pc}
 .size hw_tone_adaptive_ch, .-hw_tone_adaptive_ch
 
 /* void hw_tone_adaptive_mono(s16 *pcm, u32 frames, u32 k_lp1, u32 alpha_q14, s32 *lp_st)
@@ -391,7 +391,7 @@ hw_tone_adaptive_mono:
     cmp     r1, #0
     moveq   pc, lr
     ldr     r12, [sp]
-    push    {r4-r11, lr}
+    push    {r4-r9, lr}
     mov     r4, r12
     add     r5, r0, r1, lsl #2
     bic     r12, r1, #1
@@ -462,5 +462,5 @@ hw_tone_adaptive_mono:
 .Lam_done:
     str     r8, [r4, #0]
     str     r9, [r4, #4]
-    pop     {r4-r11, pc}
+    pop     {r4-r9, pc}
 .size hw_tone_adaptive_mono, .-hw_tone_adaptive_mono

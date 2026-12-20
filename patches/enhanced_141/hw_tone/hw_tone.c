@@ -491,23 +491,24 @@ void hw_tone_process_pcm(u8 *queue, u32 bytes, u32 tone_cfg, u32 eff_iem_cfg) {
             u32 k;
 
             if (use_mono) {
+                s32 wq = g_tone_state.lp_l[1] >> 16;
+                p_sub = (u32)(wq < 0 ? -wq : wq);
                 if (has_t) {
                     hw_tone_biquad_mono(sub, n, &bank, g_tone_state.st_l);
+                    for (k = 0u; k < n; ++k) {
+                        s32 v = (s32)sub[k << 1];
+                        u32 av = (u32)(v < 0 ? -v : v);
+                        if (av > p_sub)
+                            p_sub = av;
+                    }
                 } else {
                     for (k = 0u; k < n; ++k) {
                         s32 m = ((s32)sub[k << 1] + (s32)sub[(k << 1) + 1]) >> 1;
+                        u32 am = (u32)(m < 0 ? -m : m);
                         sub[k << 1] = (s16)m;
+                        if (am > p_sub)
+                            p_sub = am;
                     }
-                }
-                {
-                    s32 wq = g_tone_state.lp_l[1] >> 16;
-                    p_sub = (u32)(wq < 0 ? -wq : wq);
-                }
-                for (k = 0u; k < n; ++k) {
-                    s32 v = (s32)sub[k << 1];
-                    u32 av = (u32)(v < 0 ? -v : v);
-                    if (av > p_sub)
-                        p_sub = av;
                 }
             } else {
                 if (has_t) {
@@ -542,9 +543,12 @@ void hw_tone_process_pcm(u8 *queue, u32 bytes, u32 tone_cfg, u32 eff_iem_cfg) {
                 } else if (p_env >= 32760u) {
                     alpha_tgt = 0u;
                 } else {
-                    alpha_tgt = tone_udiv32((32760u - p_env) << 14, p_env);
-                    if (alpha_tgt > alpha_max)
+                    u32 numerator = (32760u - p_env) << 14;
+                    if (numerator >= p_env * alpha_max) {
                         alpha_tgt = alpha_max;
+                    } else {
+                        alpha_tgt = tone_udiv32(numerator, p_env);
+                    }
                 }
                 if (alpha_tgt <= alpha_cur) {
                     alpha_cur = alpha_tgt;

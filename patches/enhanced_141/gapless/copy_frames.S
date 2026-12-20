@@ -9,6 +9,9 @@
  * toward lower addresses. Load all four frames before writing any of them.
  */
 copy_frames:
+    cmp r2, #0
+    cmpne r0, r1
+    bxeq lr
     push {r4, lr}
     cmp r2, #4
     blo 2f

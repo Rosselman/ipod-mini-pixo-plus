@@ -220,18 +220,18 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 34016 if full_40 else None
+    expected_bss = 33760 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 138680
-        assert int(manifest["sections"]["rodata"]) == 8680
+        assert int(manifest["sections"]["text"]) == 138780
+        assert int(manifest["sections"]["rodata"]) == 8672
         assert int(manifest["sections"]["resource_tail"]) == 144540
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
         assert int(manifest["remaining_tail_bytes"]) > 39 * 1024  # v1.3.1: 40,672 B after stale-guard + NP menu timeout
-        assert heap_start == 0x10538890, f"Unexpected heap_floor 0x{heap_start:08X}"
+        assert heap_start == 0x10538790, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
@@ -3278,8 +3278,8 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     356 if tag == "stopwatch_solo" else
                     88 if tag == "screen_lock_solo" else
                     444 if tag == "stopwatch_screen_lock" else
-                    7568 if tag == "lyrics_solo" else
-                    7656 if tag == "lyrics_screen_lock" else
+                    7312 if tag == "lyrics_solo" else
+                    7400 if tag == "lyrics_screen_lock" else
                     976 if tag == "search_solo" else
                     1064 if tag == "search_screen_lock" else None
                 )

@@ -8926,7 +8926,7 @@ def compile_and_link_features(
         + (356 if "stopwatch" in feat_names else 0)
         + (88 if "screen_lock" in feat_names else 0)
         + (4 if "hold_menu" in feat_names else 0)
-        + (7568 if "lyrics" in feat_names else 0)
+        + (7312 if "lyrics" in feat_names else 0)
         + (976 if "search" in feat_names else 0)
     )
     if bss_size != expected_bss:

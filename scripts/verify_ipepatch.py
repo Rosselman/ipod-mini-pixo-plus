@@ -137,7 +137,7 @@ def main() -> int:
             meta2.get("version") == "1.3.1"
             and meta2.get("target") == "mini2g"
             and meta2.get("experimental") is False
-            and meta2.get("tail") == [0x33EC3C, 0x3860A4]
+            and meta2.get("tail") == [0x33EC3C, 0x386108]
             and meta2.get("dpua_shift_bytes") == 292352
             and meta2.get("dpua_dev_offset") == "0x38AA00"
             and meta2.get("dst_osos_sha256") == H_OSOS_2G,
@@ -147,7 +147,7 @@ def main() -> int:
             meta1.get("version") == "1.3.1"
             and meta1.get("target") == "mini1g"
             and meta1.get("experimental") is True
-            and meta1.get("tail") == [0x33ECE4, 0x386120]
+            and meta1.get("tail") == [0x33ECE4, 0x386180]
             and meta1.get("dpua_shift_bytes") == 292352
             and meta1.get("dpua_dev_offset") == "0x38AA00"
             and meta1.get("dst_osos_sha256") == H_OSOS_1G,

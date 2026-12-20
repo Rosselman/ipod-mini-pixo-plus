@@ -112,10 +112,9 @@ typedef struct {
 } lyr_cue_t;
 
 typedef struct {
-    u16 off;
-    u8  len;
-    u8  pad;
-} lyr_vline_t;
+    u16 off[LYR_MAX_VLINES];
+    u8  len[LYR_MAX_VLINES];
+} lyr_vlines_t;
 
 typedef struct {
     u32 ui_timer[10];      /* +0x00: 40 B native Pixo Timer (200 ms foreground-only) */
@@ -141,13 +140,13 @@ typedef struct {
     signed char wheel_accum; /* +0x4E: Click Wheel 3-event detent accumulator */
     u8  pad0;                /* +0x4F */
     union {
-        lyr_cue_t   cues[LYR_MAX_CUES];     /* 1,792 B (Synced) */
-        lyr_vline_t vlines[LYR_MAX_VLINES]; /* 2,048 B (Unsynced) */
-    } u;                   /* +0x50: 2,048 B */
-    char text_buf[LYR_TEXT_CAP]; /* +0x850: 5,120 B normalized 1..3B UTF-8 */
+        lyr_cue_t    cues[LYR_MAX_CUES]; /* 1,792 B (Synced) */
+        lyr_vlines_t vlines;             /* 1,536 B (Unsynced) */
+    } u;                   /* +0x50: 1,792 B */
+    char text_buf[LYR_TEXT_CAP]; /* +0x750: 5,120 B normalized 1..3B UTF-8 */
 } LyricsState;
 
-_Static_assert(sizeof(LyricsState) == 7248u, "LyricsState must be 7248 bytes");
+_Static_assert(sizeof(LyricsState) == 6992u, "LyricsState must be 6992 bytes");
 
 typedef struct {
     int  drive;
@@ -858,7 +857,7 @@ static int lyr_parse_ts_tag(const char *p, const char *end, u32 *out_ms, const c
 }
 
 static int lyr_parse_offset_line(const char *p, const char *end, i32 *out_off) {
-    static const char k_tag[8] = "[offset:";
+    const char *k_tag = "[offset:";
     if ((u32)(end - p) < 9u)
         return 0;
     for (u32 i = 0u; i < 8u; ++i) {
@@ -2063,9 +2062,8 @@ static void lyr_ensure_vlines(void *view, void *ctx, const u32 *style_reg, u8 *a
             ++nl;
         u32 seg_len = nl - p;
         if (seg_len == 0u) {
-            g_lyr.u.vlines[nv].off = (u16)p;
-            g_lyr.u.vlines[nv].len = 0u;
-            g_lyr.u.vlines[nv].pad = 0u;
+            g_lyr.u.vlines.off[nv] = (u16)p;
+            g_lyr.u.vlines.len[nv] = 0u;
             ++nv;
         } else {
             lyr_span_t spans[16];
@@ -2076,9 +2074,8 @@ static void lyr_ensure_vlines(void *view, void *ctx, const u32 *style_reg, u8 *a
                 if (nr == 0u)
                     break;
                 for (u32 r = 0u; r < nr && nv < LYR_MAX_VLINES; ++r) {
-                    g_lyr.u.vlines[nv].off = (u16)(rem_off + spans[r].off);
-                    g_lyr.u.vlines[nv].len = spans[r].len;
-                    g_lyr.u.vlines[nv].pad = 0u;
+                    g_lyr.u.vlines.off[nv] = (u16)(rem_off + spans[r].off);
+                    g_lyr.u.vlines.len[nv] = spans[r].len;
                     ++nv;
                 }
                 u32 adv = (u32)spans[nr - 1u].off + (u32)spans[nr - 1u].len;
@@ -2235,12 +2232,12 @@ void lyrics_paint(void *view) {
             u32 idx = (u32)g_lyr.top_vline + r;
             if (idx >= g_lyr.vline_count)
                 break;
-            u32 slen = g_lyr.u.vlines[idx].len;
+            u32 slen = g_lyr.u.vlines.len[idx];
             if (slen == 0u)
                 continue;
             if (slen >= sizeof(row))
                 slen = sizeof(row) - 1u;
-            const char *src = g_lyr.text_buf + g_lyr.u.vlines[idx].off;
+            const char *src = g_lyr.text_buf + g_lyr.u.vlines.off[idx];
             for (u32 k = 0u; k < slen; ++k)
                 row[k] = src[k];
             row[slen] = '\0';
