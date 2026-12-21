@@ -1,8 +1,8 @@
-# iPod mini (1st & 2nd Generation) — Pixo OS 1.4.1 Plus v1.3.1 User Manual
+# iPod mini (1st & 2nd Generation) — Pixo Plus v1.3.2 User Manual
 
 > **Español:** [Leer el Manual de Usuario en español →](MANUAL_DE_USUARIO.md)
 
-Welcome to **Pixo OS 1.4.1 Plus v1.3.1**, an enhanced build of Apple's final `1.4.1` firmware for both the **iPod mini 2nd Generation** (Hardware-Tested) and **iPod mini 1st Generation** (`[Experimental / Community Hardware Testing]`). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer, a live queue, library search, embedded lyrics, honest play counts, in-ear-monitor-friendly volume control and much more.
+Welcome to **Pixo Plus v1.3.2**, an enhanced build of Apple's final `1.4.1` firmware for both the **iPod mini 2nd Generation** (Hardware-Tested) and **iPod mini 1st Generation** (`[Experimental / Community Hardware Testing]`). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer, a live queue, library search, embedded lyrics, honest play counts, in-ear-monitor-friendly volume control and much more.
 
 This guide follows the style of Apple's classic *User's Guide*: every feature opens with how the iPod mini behaves without it, then what changes, then exactly which buttons to press.
 
@@ -11,7 +11,7 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
 ## Table of Contents
 
 - [Chapter 1: Welcome and Updated Controls](#chapter-1-welcome-and-updated-controls)
-  - [1.1 What Is Pixo OS 1.4.1 Plus?](#11-what-is-pixo-os-141-plus)
+  - [1.1 What Is Pixo Plus?](#11-what-is-pixo-plus)
   - [1.2 Click Wheel, Long-Press Gestures and Configurable Hold Menu](#12-click-wheel-long-press-gestures-and-configurable-hold-menu)
   - [1.3 Automatic Horizontal Text Scrolling](#13-automatic-horizontal-text-scrolling)
   - [1.4 Language Support](#14-language-support)
@@ -30,7 +30,7 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
   - [3.5 Queueing Playlists (Playlists Hold-Select Menu)](#35-queueing-playlists-playlists-hold-select-menu)
 - [Chapter 4: Browsing, Searching and Organizing Your Library](#chapter-4-browsing-searching-and-organizing-your-library)
   - [4.1 Accelerated A–Z Quick-Scroll](#41-accelerated-az-quick-scroll)
-  - [4.2 Chronological or Alphabetical Artist Discographies](#42-chronological-or-alphabetical-artist-discographies)
+  - [4.2 Chronological or Alphabetical Discographies (`Artist Albums` & `Album Sort`)](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort)
   - [4.3 Clean Artists Menu (Compilation Filtering)](#43-clean-artists-menu-compilation-filtering)
   - [4.4 Multi-Disc Album Separators](#44-multi-disc-album-separators)
   - [4.5 Contextual Browse Album and Browse Artist with a MENU Back-Stack](#45-contextual-browse-album-and-browse-artist-with-a-menu-back-stack)
@@ -67,9 +67,9 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
 
 ## Chapter 1: Welcome and Updated Controls
 
-### 1.1 What Is Pixo OS 1.4.1 Plus?
+### 1.1 What Is Pixo Plus?
 
-Apple's last firmware for the iPod mini is a polished but minimal player: no live queue, no gapless playback, no search, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo OS 1.4.1 Plus (`v1.3.1`)** keeps Apple's `1.4.1` firmware as its foundation and improves everyday listening across `46` enhancements and `6` UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) without changing the way the iPod looks or feels.
+Apple's last firmware for the iPod mini is a polished but minimal player: no live queue, no gapless playback, no search, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo Plus (`v1.3.2`)** keeps Apple's `1.4.1` firmware as its foundation and improves everyday listening across `46` enhancements and `6` UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) without changing the way the iPod looks or feels.
 
 **Supported Generations (`A1051`)**
 
@@ -83,7 +83,7 @@ Both generations share model **`A1051`** on the rear shell:
 - **Familiar first.** Menus, fonts, icons and the Click Wheel behave as you remember. New features appear as extra rows, organized `Settings` submenus (`Sound`, `Display`, `Playback`), extra action sheets and extra tools, never as a different interface.
 - **Nothing forced on you.** Every optional behavior has a setting, and the factory defaults match Apple's behavior wherever a change could surprise you (for example, `Jack Mode` ships as `Pause` and `Skip Back` / `Skip Forward` ship as `Off`).
 - **Built for a real 16-bit / 44.1 kHz library.** The audio improvements are designed around the Wolfson DAC and headphone stage and the dual-core 80 MHz PortalPlayer processor inside your iPod mini.
-- **Made for Mac, Windows and auto-detected safely.** Pixo OS 1.4.1 Plus works identically on Mac-formatted (`HFS+`) and Windows-formatted (`FAT32`) iPod mini players (including Apple & HP 1G models and CompactFlash / SD / iFlash storage). The browser patcher, desktop patcher, and guided flasher automatically detect 1st Gen vs 2nd Gen and refuse mismatched patches.
+- **Made for Mac, Windows and auto-detected safely.** Pixo Plus works identically on Mac-formatted (`HFS+`) and Windows-formatted (`FAT32`) iPod mini players (including Apple & HP 1G models and CompactFlash / SD / iFlash storage). The browser patcher, desktop patcher, and guided flasher automatically detect 1st Gen vs 2nd Gen and refuse mismatched patches.
 
 **How to install it.** See the [install guide in the README](../README.md#how-to-install) (patch Apple's `iPod_7.1.4.1.ipsw`, `iPod_3.1.4.1.ipsw`, or HP's `iPod_6.1.4.1.ipsw` in your browser, or use the auto-detecting patcher/flasher apps).
 
@@ -91,18 +91,18 @@ Both generations share model **`A1051`** on the rear shell:
 
 #### Credits and Lineage
 
-Pixo OS 1.4.1 Plus stands on the shoulders of other people's work. Credit where it is due:
+Pixo Plus stands on the shoulders of other people's work. Credit where it is due:
 
 - **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)) by **sd-zhang**, MIT License. The original creator of the **18 foundational feature patches** written for the iPod 4th Generation monochrome (OS 3.1.1), including gapless playback, marquee scrolling, the Hold-MENU shortcut, Now Playing and On-The-Go action menus, quick-scroll, multi-disc headings, Pomodoro and clock shortcuts, alarm, LCD, timer and wheel fixes, and the Volume Limit screen. This project ported them to the iPod mini (`OS 1.4.1`, both 2G and 1G) architecture, its 138 × 110 screen geometry, and its Wolfson DAC.
 - **miniwithAlbumV2-2G** community layout mod. The inspiration for the three-line Now Playing Title / Artist / Album screen geometry (`album_view`), re-implemented cleanly as a structured resource module.
-- **Original Pixo OS 1.4.1 Plus additions.** The 27 modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling, and the universal dual-generation firmware builder.
+- **Original Pixo Plus additions.** The 27 modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling, and the universal dual-generation firmware builder.
 
 > [!NOTE]
 > This manual covers both the iPod mini 2nd Generation and 1st Generation (`[Experimental]`). Menu names and values are quoted exactly as they appear on the iPod's screen in English.
 
 ### 1.2 Click Wheel, Long-Press Gestures and Configurable Hold Menu
 
-You already know the basic controls. This table recaps them and adds the gestures Pixo OS 1.4.1 Plus introduces.
+You already know the basic controls. This table recaps them and adds the gestures Pixo Plus introduces.
 
 | Control | Press | Press and hold |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ You already know the basic controls. This table recaps them and adds the gesture
 | **Play/Pause** | Play or pause | Put the iPod to sleep |
 | **\|<<  /  >>\|** | Previous song / next song; first press after 3 seconds restarts the song | Rewind / fast-forward |
 
-**Hold-Select: contextual action sheets.** Without this firmware, holding Select on a song immediately flashes an On-The-Go add. With Pixo OS 1.4.1 Plus, holding Select opens an action sheet that depends on where you are:
+**Hold-Select: contextual action sheets.** Without this firmware, holding Select on a song immediately flashes an On-The-Go add. With Pixo Plus, holding Select opens an action sheet that depends on where you are:
 
 | Where you hold Select | Action sheet title | What you get |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ You already know the basic controls. This table recaps them and adds the gesture
 
 ### 1.3 Automatic Horizontal Text Scrolling
 
-Without this feature, a long title in a highlighted row is cut off at the screen edge. Pixo OS 1.4.1 Plus scrolls the highlighted row sideways automatically (a marquee), so you can read the full name without opening the song.
+Without this feature, a long title in a highlighted row is cut off at the screen edge. Pixo Plus scrolls the highlighted row sideways automatically (a marquee), so you can read the full name without opening the song.
 
 - Works on the highlighted row of the library lists (songs, artists, albums, genres, composers and similar lists), inside `Music → Search` results, inside the action sheets, and inside the `Playing Queue`.
 - The text pauses briefly at the start, scrolls to the end, pauses, and repeats. Moving the highlight to another row stops it immediately.
@@ -144,7 +144,7 @@ Without this feature, a long title in a highlighted row is cut off at the screen
 
 | Value | Behavior |
 | --- | --- |
-| `Normal` (factory default) | Standard Pixo OS 1.4.1 Plus marquee speed |
+| `Normal` (factory default) | Standard Pixo Plus marquee speed |
 | `Slow` | Smooth `4 px` step cadence matching the stock Now Playing screen |
 | `Fast` | Faster marquee scrolling |
 | `Faster` | Fastest marquee scrolling |
@@ -152,7 +152,7 @@ Without this feature, a long title in a highlighted row is cut off at the screen
 
 ### 1.4 Language Support
 
-Pixo OS 1.4.1 Plus adds a lot of new on-screen text. It is fully localized in six languages (`126` localized UI keys per language, plus complete stock UI and date/time resources in Portuguese with zero missing font glyphs):
+Pixo Plus adds a lot of new on-screen text. It is fully localized in six languages (`126` localized UI keys per language, plus complete stock UI and date/time resources in Portuguese with zero missing font glyphs):
 
 - **English**
 - **Español** (choose it in `Settings → Language`)
@@ -169,7 +169,7 @@ For the remaining `13` stock iPod language bundles, every new menu row, value an
 
 ### 2.1 Three-Line Now Playing Screen
 
-The Now Playing screen normally makes you choose how much information to see. Pixo OS 1.4.1 Plus shows **Title**, **Artist** and **Album** at the same time on three lines, with spacing refined so the progress bar, the scrub diamond, the star rating and the volume bar still fit cleanly on the 138 × 110 pixel monochrome screen.
+The Now Playing screen normally makes you choose how much information to see. Pixo Plus shows **Title**, **Artist** and **Album** at the same time on three lines, with spacing refined so the progress bar, the scrub diamond, the star rating and the volume bar still fit cleanly on the 138 × 110 pixel monochrome screen.
 
 - Long lines scroll like any other highlighted text.
 - Podcasts and Audiobooks use the same three lines for richer information ([6.2](#62-live-chapters-and-episode-release-dates-on-now-playing)).
@@ -185,7 +185,7 @@ Header `Ch. X of Y` badges remain visible in both layouts.
 
 ### 2.2 True Gapless Playback
 
-Without this feature, a few hundredths of a second of silence separate consecutive songs, which ruins live albums, DJ mixes, concept albums and classical movements. Pixo OS 1.4.1 Plus plays consecutive tracks **sample-accurately with zero silence**.
+Without this feature, a few hundredths of a second of silence separate consecutive songs, which ruins live albums, DJ mixes, concept albums and classical movements. Pixo Plus plays consecutive tracks **sample-accurately with zero silence**.
 
 | Format | Gapless result |
 | --- | --- |
@@ -249,7 +249,7 @@ Without this feature, the iPod adds a play to a song's play count only when the 
 
 ### 2.5 Embedded Lyrics on Now Playing
 
-Without this feature, the iPod mini displays only track metadata and star ratings on the Now Playing screen and cannot read lyrics saved inside your music files. Pixo OS 1.4.1 Plus lets you read embedded lyrics right from Now Playing—both plain-text lyrics and timestamped synchronized lyrics that follow along as the song plays.
+Without this feature, the iPod mini displays only track metadata and star ratings on the Now Playing screen and cannot read lyrics saved inside your music files. Pixo Plus lets you read embedded lyrics right from Now Playing—both plain-text lyrics and timestamped synchronized lyrics that follow along as the song plays.
 
 **How to open it:** While music is playing, press **Select** repeatedly to cycle through the Now Playing overlays (**Scrub bar → Star Rating → Lyrics → Now Playing**).
 
@@ -273,7 +273,7 @@ Without this feature, the iPod mini displays only track metadata and star rating
 
 ### 2.6 Skip When Shuffling
 
-Many iTunes and desktop music managers let you mark tracks—such as comedy tracks, intros, sound effects, or hidden bonus clips—with **"Skip when shuffling"**. Apple's iPod mini firmware ignores that flag on music tracks. Pixo OS 1.4.1 Plus honors it automatically.
+Many iTunes and desktop music managers let you mark tracks—such as comedy tracks, intros, sound effects, or hidden bonus clips—with **"Skip when shuffling"**. Apple's iPod mini firmware ignores that flag on music tracks. Pixo Plus honors it automatically.
 
 - During **`Shuffle Songs`** (started from `Main Menu → Shuffle Songs`, `Settings → Shuffle → Songs`, `Now Playing → Hold Select → Shuffle → Songs`, or shuffled playlists), tracks marked *Skip when shuffling* are passed over automatically and omitted from the shuffled `Playing Queue`.
 - **Direct playback is never blocked.** Selecting a flagged track manually in a list, queueing it with `Play Next` or `Play Last`, or listening with `Shuffle` set to `Off` or `Albums` (which plays complete albums in track order) plays the track normally.
@@ -284,7 +284,7 @@ Many iTunes and desktop music managers let you mark tracks—such as comedy trac
 
 ### 3.1 Queueing Individual Songs: Play Next and Play Last
 
-The iPod mini has no queue: you pick a song and the rest of the list follows. Pixo OS 1.4.1 Plus lets you line up songs without interrupting what is playing.
+The iPod mini has no queue: you pick a song and the rest of the list follows. Pixo Plus lets you line up songs without interrupting what is playing.
 
 **How:** highlight any song row in a list (including a song match inside `Music → Search`), then **hold Select**. The `Options` action sheet appears.
 
@@ -343,7 +343,7 @@ Without this screen, you cannot see what is coming. The `Playing Queue` shows th
 
 ### 3.4 Enhanced On-The-Go Playlist Tools and Session Safety
 
-The On-The-Go playlist is your scratch pad for tonight's listening. Pixo OS 1.4.1 Plus makes the controls context-aware and protects your saved playlists.
+The On-The-Go playlist is your scratch pad for tonight's listening. Pixo Plus makes the controls context-aware and protects your saved playlists.
 
 - **Context-aware row.** On the Now Playing sheet the choice depends on what you are playing *from*, not on whether the song is already stored in On-The-Go. If your session is not the On-The-Go playlist, the sheet shows `Add to On-The-Go`, which appends the current song (the playlist holds up to 1,000 songs). If you are playing from the On-The-Go playlist itself, it shows `Remove from On-The-Go`, which removes the playing song from the playlist. Song rows follow the same idea: `Remove from On-The-Go` appears only on rows inside the On-The-Go playlist, and album rows only ever offer `Add to On-The-Go`.
 - **Safe editing.** If you started playback from either your On-The-Go playlist or any playlist synced from your computer, your first queue edit (`Play Next`, `Play Last`, `Move to Play Next`, `Remove from Queue`, `Clear Upcoming`) automatically detaches a live copy of the session, so your saved playlists are never altered.
@@ -351,7 +351,7 @@ The On-The-Go playlist is your scratch pad for tonight's listening. Pixo OS 1.4.
 
 ### 3.5 Queueing Playlists (Playlists Hold-Select Menu)
 
-Without this feature, holding Select on a playlist in `Music → Playlists` immediately adds its entire contents to On-The-Go. Pixo OS 1.4.1 Plus replaces that surprise dump with a contextual `Options` action sheet.
+Without this feature, holding Select on a playlist in `Music → Playlists` immediately adds its entire contents to On-The-Go. Pixo Plus replaces that surprise dump with a contextual `Options` action sheet.
 
 **How:** highlight any playlist row in `Music → Playlists`, then **hold Select**.
 
@@ -377,11 +377,15 @@ On a library with thousands of songs, turning the wheel one click at a time is s
 - If your sync software provides sort names (for example, "Beatles, The" sorting under B), the overlay uses them.
 - Index scanning is optimized so even very large lists jump without lag.
 
-### 4.2 Chronological or Alphabetical Artist Discographies
+### 4.2 Chronological or Alphabetical Discographies (`Artist Albums` & `Album Sort`)
 
-Apple lists an artist's albums alphabetically. Pixo OS 1.4.1 Plus lets you choose.
+Apple lists albums alphabetically. Pixo Plus lets you sort **both** an artist's albums and the top-level `Music → Albums` list independently.
 
-**Setting:** `Settings → Display → Artist Albums` — press Select to switch between:
+**Settings:**
+- `Settings → Display → Artist Albums` — controls the album list inside each artist (`Music → Artists → [Artist]`).
+- `Settings → Display → Album Sort` — controls the global `Music → Albums` list independently.
+
+Press Select on either row to switch between:
 
 | Value | Order |
 | --- | --- |
@@ -389,13 +393,13 @@ Apple lists an artist's albums alphabetically. Pixo OS 1.4.1 Plus lets you choos
 | `Year+` | Oldest release first; albums without a year stay at the bottom; albums from the same year sort `A–Z` |
 | `Year-` | Newest release first; albums without a year stay at the bottom; albums from the same year sort `A–Z` |
 
-- The top-level `Music → Albums` list **always stays alphabetical**; this setting affects the albums inside an artist.
+- On `Music → Albums`, row `0` (`"All"`) always stays anchored at the top regardless of sort mode.
 - In both `Year+` and `Year-`, the artist's `All` entry plays albums in your chosen chronological order while keeping forward disc and track order (`Disc 1..N`, `Track 1..M`) inside each album.
-- On a `Year+` or `Year-` sorted list the A–Z jump overlay stays out of the way, since letters would be meaningless.
+- On a `Year+` or `Year-` sorted list the A–Z quick-scroll overlay is bypassed (since letters would be meaningless) and stays active on `Title`.
 
 ### 4.3 Clean Artists Menu (Compilation Filtering)
 
-A single "Various Artists" compilation can add hundreds of one-song artists to `Music → Artists`. Pixo OS 1.4.1 Plus hides artists that appear only on compilation tracks from the `Artists` list.
+A single "Various Artists" compilation can add hundreds of one-song artists to `Music → Artists`. Pixo Plus hides artists that appear only on compilation tracks from the `Artists` list.
 
 - Compilation albums and all of their songs remain in `Music → Albums`, `Music → Songs`, `Music → Genres` and your playlists.
 - An artist who also has non-compilation songs still appears normally.
@@ -424,11 +428,11 @@ The destination screen is headed `Album Songs` (for an album) or `Artist Albums`
 
 ### 4.6 Library Search (Music → Search)
 
-Without this feature, finding a specific artist, album or song in a large library means scrolling through alphabetical lists or using the A–Z quick-scroll overlay. Pixo OS 1.4.1 Plus adds a clean incremental search screen inspired by later iPod models—using the library index already in memory so searching causes zero extra disk spin-ups.
+Without this feature, finding a specific artist, album or song in a large library means scrolling through alphabetical lists or using the A–Z quick-scroll overlay. Pixo Plus adds a clean incremental search screen inspired by later iPod models—using the library index already in memory so searching causes zero extra disk spin-ups.
 
 **Navigation:** `Music → Search` (at the bottom of the `Music` menu), or pin `Search` straight to the front screen via `Settings → Main Menu → Search`.
 
-- **Everything in one search:** Searches across **Artists** (badged **`[A]`**), **Albums** (badged **`[L]`**), and **Songs** (badged **`[S]`**), returning up to 64 matches for queries up to 24 characters.
+- **Everything in one search:** uniform 1-px stroke badges (`[A]`, `[L]`, `[S]`) and searches across **Artists**, **Albums**, and **Songs**, returning up to 64 matches for queries up to 24 characters.
 - **Smart matching:** Case- and accent-insensitive (`é` matches `e`, `ñ` matches `n`, `ß` matches `ss`), ranking matches at the start of any word ahead of mid-word matches.
 - **Live top-3 preview while typing:** As you enter each character, the upper half of the screen shows the first three matches immediately alongside the `Matches` (or `No Matches`) status line.
 
@@ -462,7 +466,7 @@ The full Results list shows five matches at a time with a scrollbar, disclosure 
 
 ### 5.1 Shelving Equalizer and Zero-Clipping Protection
 
-Apple's `EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo OS 1.4.1 Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `EQ` with high-precision shelving filters that run on the dedicated audio coprocessor.
+Apple's `EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `EQ` with high-precision shelving filters that run on the dedicated audio coprocessor.
 
 **Navigation:** `Settings → Sound → EQ`
 
@@ -574,7 +578,7 @@ Apple's firmware powers 30-pin dock Pin 18 only when a recognized Apple accessor
 
 ### 6.1 Dedicated Spoken-Word Library Separation
 
-Without this feature, podcast episodes and audiobook files mix into `Songs`, `Artists`, `Albums` and `Genres`, and Shuffle Songs may suddenly play a book chapter. Pixo OS 1.4.1 Plus keeps spoken word where it belongs.
+Without this feature, podcast episodes and audiobook files mix into `Songs`, `Artists`, `Albums` and `Genres`, and Shuffle Songs may suddenly play a book chapter. Pixo Plus keeps spoken word where it belongs.
 
 - Podcasts and Audiobooks (`.m4b`, `.aa` and MP3 files tagged as audiobooks or podcasts) stay out of `Music → Songs`, `Music → Artists`, `Music → Albums`, `Music → Genres` and `Shuffle Songs`.
 - Find them under `Music → Podcasts` and `Music → Audiobooks`.
@@ -693,7 +697,7 @@ Apple tucks the Sleep Timer and Alarm Clock inside `Extras → Clock`, and hides
 
 ### 7.2 End of Track Sleep Timer and Quick Access
 
-Apple's Sleep Timer only counts minutes. Falling asleep to an album means the music either stops mid-song or keeps playing all night. Pixo OS 1.4.1 Plus adds an `End of Track` choice.
+Apple's Sleep Timer only counts minutes. Falling asleep to an album means the music either stops mid-song or keeps playing all night. Pixo Plus adds an `End of Track` choice.
 
 **Navigation:** `Extras → Clock → Sleep Timer` (or `Sleep Timer` on any action sheet, or your Main Menu shortcut).
 
@@ -711,7 +715,7 @@ Apple's Sleep Timer only counts minutes. Falling asleep to an album means the mu
 
 ### 7.3 Pomodoro Focus Timer
 
-The Pomodoro technique alternates focused work with short breaks. Apple's firmware has no such timer, so Pixo OS 1.4.1 Plus adds one that keeps running while you listen.
+The Pomodoro technique alternates focused work with short breaks. Apple's firmware has no such timer, so Pixo Plus adds one that keeps running while you listen.
 
 **Navigation:** `Extras → Clock → Pomodoro` (or pin `Pomodoro` to the Main Menu, [7.1](#71-main-menu-shortcuts-and-hold-menu)).
 
@@ -747,7 +751,7 @@ A full four-focus cycle is 130 minutes, and the next phase begins automatically.
 
 ### 7.5 Stopwatch (Extras → Stopwatch)
 
-Apple's iPod mini has no stopwatch. Pixo OS 1.4.1 Plus adds a dedicated `10 ms` (`00:00.00`) stopwatch with lap splits, summary statistics, and background timing while you browse or play music.
+Apple's iPod mini has no stopwatch. Pixo Plus adds a dedicated `10 ms` (`00:00.00`) stopwatch with lap splits, summary statistics, and background timing while you browse or play music.
 
 **Navigation:** `Extras → Stopwatch` (or pin `Stopwatch` to the Main Menu via `Settings → Main Menu → Stopwatch`).
 
@@ -794,7 +798,7 @@ Without this feature, only the physical Hold switch protects your iPod mini from
 
 ### 8.1 Precision Battery Percentage (Header and About)
 
-Apple's battery icon only shows a fill level. Pixo OS 1.4.1 Plus can show a number.
+Apple's battery icon only shows a fill level. Pixo Plus can show a number.
 
 **Header readout:** `Settings → Display → Battery %` — `On` / `Off` (factory default `Off`). When `On`, the top-right status area shows the live battery percentage from `0%` to `100%` paired right-aligned with its status icon (never blanking the icon):
 
@@ -817,7 +821,7 @@ Apple's battery icon only shows a fill level. Pixo OS 1.4.1 Plus can show a numb
 
 **Navigation:** `Settings → Reset All Settings`, then choose `Reset` (or `Cancel`).
 
-- Restores every setting to its factory default, including the new ones: `Hold Menu` returns to `Home`, `Artist Albums` to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Lyrics` to `On`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`), `Battery %` to `Off`, and clears any saved `Screen Lock` combination and lock state.
+- Restores every setting to its factory default, including the new ones: `Hold Menu` returns to `Home`, `Artist Albums` and `Album Sort` to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Lyrics` to `On`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`), `Battery %` to `Off`, and clears any saved `Screen Lock` combination and lock state.
 - **`Volume Limit` is intentionally preserved.** Your ear-protection ceiling is never lifted by a reset.
 - Your music, playlists, play counts and bookmarks are never touched.
 - `Reset Main Menu` is separate: it only restores the Main Menu item visibility switches.
@@ -858,12 +862,12 @@ A few improvements work silently in the background.
 
 | # | Row on screen | Options / values | Factory default | Chapter |
 | ---: | --- | --- | --- | --- |
-| 1 | `About` | Information screen: version `1.4.1 Plus`; live `Battery` row below `Available` (shown whenever `Battery %` is `Off`; hidden cleanly whenever `Battery %` is `On`) | — | [1.1](#11-what-is-pixo-os-141-plus), [8.1](#81-precision-battery-percentage-header-and-about) |
+| 1 | `About` | Information screen: version `1.4.1 Plus`; live `Battery` row below `Available` (shown whenever `Battery %` is `Off`; hidden cleanly whenever `Battery %` is `On`) | — | [1.1](#11-what-is-pixo-plus), [8.1](#81-precision-battery-percentage-header-and-about) |
 | 2 | `Main Menu` | `Hold Menu` (`Home`, `Light`), 25 Main Menu visibility switches (`Music` … `Sleep`), and `Reset Main Menu` | `Home` / Apple layout | [1.2](#12-click-wheel-long-press-gestures-and-configurable-hold-menu), [7.1](#71-main-menu-shortcuts-and-hold-menu) |
 | 3 | `Shuffle` | `Off`, `Songs`, `Albums` | `Off` | [2.3](#23-music-now-playing-action-menu), [2.6](#26-skip-when-shuffling) |
 | 4 | `Repeat` | Cycles inline: `Off`, `One`, `All` | `Off` | [2.3](#23-music-now-playing-action-menu) |
 | 5 | `Sound` | Opens `Sound` submenu (7 rows, see below) | — | [Ch. 5](#chapter-5-sound-equalizer-and-earphone-output) |
-| 6 | `Display` | Opens `Display` submenu (8 rows, see below) | — | [1.3](#13-automatic-horizontal-text-scrolling), [2.1](#21-three-line-now-playing-screen), [2.5](#25-embedded-lyrics-on-now-playing) |
+| 6 | `Display` | Opens `Display` submenu (9 rows, see below) | — | [1.3](#13-automatic-horizontal-text-scrolling), [2.1](#21-three-line-now-playing-screen), [2.5](#25-embedded-lyrics-on-now-playing), [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
 | 7 | `Playback` | Opens `Playback` submenu (2 rows, see below) | — | [6.3](#63-spoken-word-action-menus), [6.5](#65-skip-guard) |
 | 8 | `Date & Time` | `Set Time Zone`, `Set Date & Time`, `Time`, `Time in Title` | — | — |
 | 9 | `Contacts` | `Sort`, `Display` | Apple's setting | — |
@@ -885,7 +889,7 @@ A few improvements work silently in the background.
 | 6 | `BT Adapter` **`[Experimental]`** | `Pin 18 (3.3V)` (`On`/`Off`), `Wheel Vol` (`On`/`Off`); summary `Off` / `3.3V` / `Vol` / `On` | `Off` / `Off` | [5.5](#55-30-pin-bluetooth-adapter-support-experimental) |
 | 7 | `Clicker` | `Off`, `Speaker`, `Headphones`, `Both` | Apple's setting | — |
 
-**`Settings → Display` (8 Rows in Exact On-Screen Order)**
+**`Settings → Display` (9 Rows in Exact On-Screen Order)**
 
 | # | Row on screen | Options / values | Factory default | Chapter |
 | ---: | --- | --- | --- | --- |
@@ -895,8 +899,9 @@ A few improvements work silently in the background.
 | 4 | `Battery %` | `On`, `Off` (`On` shows `XX%` paired with a battery / lightning-bolt / power-plug icon in the header and hides the duplicate `Battery` row in `About`) | `Off` | [8.1](#81-precision-battery-percentage-header-and-about) |
 | 5 | `Now Playing` | `3 Lines`, `2 Lines` | `3 Lines` | [2.1](#21-three-line-now-playing-screen) |
 | 6 | `Lyrics` | `On`, `Off` | `On` | [2.5](#25-embedded-lyrics-on-now-playing) |
-| 7 | `Artist Albums` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-artist-discographies) |
-| 8 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
+| 7 | `Artist Albums` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
+| 8 | `Album Sort` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
+| 9 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
 
 **`Settings → Playback` (2 Rows in Exact On-Screen Order)**
 
@@ -943,7 +948,7 @@ If you build your own firmware with the project's builder script, these are the 
 | 30 | `jack_resume` | Original (1.4.1 Plus) | [5.4](#54-headphone-jack-mode) | Jack Mode (`Pause`/`Resume`/`Off`), responsive debounce, scrub commit, and jack-sense self-heal |
 | 31 | `np_spoken_meta` | Original (1.4.1 Plus) | [6.2](#62-live-chapters-and-episode-release-dates-on-now-playing) | Podcast release dates and live Audiobook chapters on Now Playing |
 | 32 | `hw_tone` | Original (1.4.1 Plus) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) | Shelving Bass and Treble equalizer replacing Apple's EQ |
-| 33 | `artist_chrono` | Original (1.4.1 Plus) | [4.2](#42-chronological-or-alphabetical-artist-discographies) | Artist Albums sorted by Title, Year+, or Year- |
+| 33 | `artist_chrono` | Original (Pixo Plus) | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) | Independent `Title` / `Year+` / `Year-` sort for `Artist Albums` and global `Music → Albums` |
 | 34 | `browse_backstack` | Original (1.4.1 Plus) | [4.5](#45-contextual-browse-album-and-browse-artist-with-a-menu-back-stack) | MENU returns to your exact previous list and row |
 | 35 | `up_next` | Original (1.4.1 Plus) | [3.3](#33-the-live-playing-queue-screen) | Live Playing Queue screen with Queue Options |
 | 36 | `smart_scrobble` | Original (1.4.1 Plus) | [2.4](#24-smart-scrobble-play-counts) | Listening-based play counts |

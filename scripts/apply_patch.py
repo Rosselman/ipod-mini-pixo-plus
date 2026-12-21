@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the Pixo OS 1.4.1 Plus `.ipepatch` to YOUR OWN stock iPod mini 1G or 2G firmware.
+"""Apply the Pixo Plus `.ipepatch` to YOUR OWN stock iPod mini 1G or 2G firmware.
 
 Pure Python 3.9+ standard library: no compiler, no third-party modules, no network.
 
@@ -16,7 +16,7 @@ Stock 1.4.1 and Album-View pre-patched osos both yield a bit-identical patched o
 
 Usage:  python3 scripts/apply_patch.py auto INPUT OUTPUT
         python3 scripts/apply_patch.py dist/ INPUT OUTPUT
-        python3 scripts/apply_patch.py dist/pixo141plus-v1.3.1-mini2g.ipepatch INPUT OUTPUT
+        python3 scripts/apply_patch.py dist/pixo-plus-v1.3.2-mini2g.ipepatch INPUT OUTPUT
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ import zipfile
 from pathlib import Path
 
 MAGIC = b"IPEPATCH1\n"
-PATCH_VERSION = "1.3.1"
+PATCH_VERSION = "1.3.2"
 SECTOR = 0x200
 HEADER_MAGIC_OFFSET = 0x100
 HEADER_DIR_INFO_OFFSET = 0x104
@@ -59,7 +59,7 @@ TARGET_SPECS: dict[str, dict] = {
         "album_osos_sha256": "2370c1305b6bef59882edf228508d7e5a6effd79dd09bbe4657732d13f36b726",
         "dst_osos_len": 0x386B38,
         "dst_osos_sha256": "e67b26714fdb16d6856424342032c3ce078077f42da6a7a09d9e8615a86bf3d9",
-        "patch_filename": f"pixo141plus-v{PATCH_VERSION}-mini2g.ipepatch",
+        "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini2g.ipepatch",
         "dpua_ok": {
             ("62fab4bdca7c6645212f11d13152f8350c338c230bf2367ec807da98496437e9", 0x0843617B, 0x0C13D674),
             ("78a86acdfa62a5121a6dcc4aa3a59e467d4b54940c5b4d604009465e0e91c469", 0x0C13D674, 0x0843617B),
@@ -75,7 +75,7 @@ TARGET_SPECS: dict[str, dict] = {
         "album_osos_sha256": "937005e3af309c3cd38640bdb1e4a95ca1066507d74e0839065db48f985b31cd",
         "dst_osos_len": 0x386BB0,
         "dst_osos_sha256": "25739f0923e7cc515acc9456f9d8edf342e4fd3593901fd8720d6306d8def18a",
-        "patch_filename": f"pixo141plus-v{PATCH_VERSION}-mini1g.ipepatch",
+        "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini1g.ipepatch",
         "dpua_ok": {
             ("71a1c7a18453fe72783808bab092a2c2688e6244170fd2e5381a3a943d15d667", 0x0842B04A, 0x0C322350),
             ("d8d25355be27f562e99ab0c1a8455e7d959409b6268273b288db5d846820e70d", 0x0C322350, 0x0C322350),
@@ -151,7 +151,7 @@ def apply_to_osos(meta: dict, blob: bytes, osos: bytes) -> bytes:
     h = sha(osos)
     for spec in TARGET_SPECS.values():
         if h == spec["dst_osos_sha256"]:
-            raise ValueError(f"Input osos is already patched with Pixo OS 1.4.1 Plus ({spec['label']})")
+            raise ValueError(f"Input osos is already patched with Pixo Plus ({spec['label']})")
     for tid, spec in TARGET_SPECS.items():
         if tid == expected_target:
             continue
@@ -216,7 +216,7 @@ def parse_ata(raw: bytes, meta: dict | None = None) -> dict:
     body_sha = sha(body)
     for spec in TARGET_SPECS.values():
         if osos["len"] == spec["dst_osos_len"] and body_sha == spec["dst_osos_sha256"]:
-            raise ValueError(f"Input already contains Pixo OS 1.4.1 Plus ({spec['label']})")
+            raise ValueError(f"Input already contains Pixo Plus ({spec['label']})")
     detected_target = None
     for tid, spec in TARGET_SPECS.items():
         if osos["len"] == spec["orig_osos_len"]:
@@ -374,7 +374,7 @@ def detect_target_from_bytes(data: bytes) -> str:
         h = sha(data)
         for spec in TARGET_SPECS.values():
             if h == spec["dst_osos_sha256"]:
-                raise ValueError(f"Input osos is already patched with Pixo OS 1.4.1 Plus ({spec['label']})")
+                raise ValueError(f"Input osos is already patched with Pixo Plus ({spec['label']})")
         for tid, spec in TARGET_SPECS.items():
             if h in (spec["stock_osos_sha256"], spec["album_osos_sha256"]) or len(data) == spec["orig_osos_len"]:
                 return tid
@@ -411,7 +411,7 @@ def load_patches(sources: Path | str | list[Path | str] | tuple[Path | str, ...]
 
 
 def find_default_patches(search_dirs: list[Path] | tuple[Path, ...] | None = None) -> dict[str, tuple[dict, bytes]]:
-    """Locate bundled v1.3.1 .ipepatch files for auto-detection."""
+    """Locate bundled v1.3.2 .ipepatch files (with legacy pixo141plus-* fallback) for auto-detection."""
     dirs = list(search_dirs) if search_dirs is not None else [
         Path(__file__).resolve().parent,
         Path(__file__).resolve().parent.parent / "dist",
@@ -420,11 +420,15 @@ def find_default_patches(search_dirs: list[Path] | tuple[Path, ...] | None = Non
     ]
     found: list[Path] = []
     for tid, fn in PATCH_FILENAMES.items():
-        for d in dirs:
-            cand = d / fn
-            if cand.is_file():
-                found.append(cand)
-                break
+        cand = next((d / fn for d in dirs if (d / fn).is_file()), None)
+        if cand is None:
+            for d in dirs:
+                legacy = sorted(d.glob(f"pixo141plus-*-{tid}.ipepatch"))
+                if legacy:
+                    cand = legacy[-1]
+                    break
+        if cand is not None:
+            found.append(cand)
     if not found:
         raise ValueError(
             f"Cannot find {' or '.join(PATCH_FILENAMES.values())} in {[str(d) for d in dirs]}"

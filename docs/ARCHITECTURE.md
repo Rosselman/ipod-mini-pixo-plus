@@ -1,4 +1,4 @@
-# Architecture & Reverse-Engineering Reference — Pixo OS 1.4.1 Plus (iPod mini 1G & 2G)
+# Architecture & Reverse-Engineering Reference — Pixo Plus (iPod mini 1G & 2G)
 
 Technical reference for firmware developers and porters. End-user behavior is in the [User Manual](USER_MANUAL.md) / [Manual de Usuario](MANUAL_DE_USUARIO.md); build/flash steps are in the [README](../README.md).
 
@@ -42,20 +42,20 @@ Technical reference for firmware developers and porters. End-user behavior is in
 
 ### 2.1 Redistributable `.ipepatch` & stand-alone repacker
 
-`dist/pixo141plus-v1.3.1-mini2g.ipepatch` and `dist/pixo141plus-v1.3.1-mini1g.ipepatch` (built by `scripts/make_ipepatch.py`, applied by the stdlib-only `scripts/apply_patch.py`, verified by `scripts/verify_ipepatch.py`) rebuild the final `osos` from the user's own firmware as an op stream: `["c", src, len]` copies from the user's input and `["d", off, len]` takes literal bytes from our `lzma` payload (hook/edit records and the `TEXT_BASE..TAIL_END` code/resource tail, including all 5 relocated locale `Str ` tables — with `fiFI` swapped in-place to `Português`). The 32 Album View byte positions are always literal, so stock `1.4.1` and Album-View pre-patched inputs normalize to a bit-identical `osos`. Stock Apple bytes are never stored (cross-ROM audit: `0` spans `>= 64` B of either 2G `stock[0:0x33EC3C]` or 1G `stock[0:0x33ECE4]` in either payload). `apply_patch.py` embeds the same `!ATA` repack logic as the builder for both `mini2g` (`0x33EC40`) and `mini1g` (`0x33ECE8`), auto-detects generation when given `auto`/both patches, and fails closed with an explicit generation-mismatch error naming the right `.ipepatch` when a single wrong `.ipepatch` is passed manually.
+`dist/pixo-plus-v1.3.2-mini2g.ipepatch` and `dist/pixo-plus-v1.3.2-mini1g.ipepatch` (built by `scripts/make_ipepatch.py`, applied by the stdlib-only `scripts/apply_patch.py`, verified by `scripts/verify_ipepatch.py`) rebuild the final `osos` from the user's own firmware as an op stream: `["c", src, len]` copies from the user's input and `["d", off, len]` takes literal bytes from our `lzma` payload (hook/edit records and the `TEXT_BASE..TAIL_END` code/resource tail, including all 5 relocated locale `Str ` tables — with `fiFI` swapped in-place to `Português`). The 32 Album View byte positions are always literal, so stock `1.4.1` and Album-View pre-patched inputs normalize to a bit-identical `osos`. Stock Apple bytes are never stored (cross-ROM audit: `0` spans `>= 64` B of either 2G `stock[0:0x33EC3C]` or 1G `stock[0:0x33ECE4]` in either payload). `apply_patch.py` embeds the same `!ATA` repack logic as the builder for both `mini2g` (`0x33EC40`) and `mini1g` (`0x33ECE8`), auto-detects generation when given `auto`/both patches (with legacy `pixo141plus-*` filename fallback), and fails closed with an explicit generation-mismatch error naming the right `.ipepatch` when a single wrong `.ipepatch` is passed manually.
 
 ### 2.2 Distribution channels (all share `scripts/apply_patch.py`)
 
 | Channel | Source | Notes |
 |---|---|---|
-| Browser patcher | `web/index.html` + `web/glue.py` | Pyodide (CPython in WASM, `lzma` package) bundles both `v1.3.1` `.ipepatch` files and runs `apply_patch.py` unchanged; auto-detects 1G vs 2G locally in the browser. Served by GitHub Pages from `main` at `/web/`. |
+| Browser patcher | `web/index.html` + `web/glue.py` | Pyodide (CPython in WASM, `lzma` package) bundles both `v1.3.2` `.ipepatch` files and runs `apply_patch.py` unchanged; auto-detects 1G vs 2G locally in the browser. Served by GitHub Pages from `main` at `/web/`. |
 | One-click app | `scripts/pixo_patcher.py` | File dialogs, drag-and-drop or `INPUT [OUTPUT]`; auto-detects 1G vs 2G (unless `--patch` is given); writes a new file, never overwrites. |
-| Flasher app | `scripts/pixo_flasher.py` | Wraps Rockbox `ipodpatcher` (`-r`/`-w`, not bundled): backup → auto-detect 1G/2G & verify stock → patch → type `YES` → write → read-back compare; `--restore BACKUP.bin`; `--self-test` verifies both `mini2g` (`673da314…`) and `mini1g` (`c4800054…`) patches load. Tested against a simulated `ipodpatcher`; not yet exercised on real hardware. |
-| CI executables | `.github/workflows/release-binaries.yml` | PyInstaller `--onefile` for linux-x64, windows-x64, macos-15; both `v1.3.1` `.ipepatch` files are bundled with `--add-data`. Runs on `v*` tag push, release publish, or `workflow_dispatch`, attaching both `.ipepatch` files, `apply_patch.py`, and all 6 binaries. Binaries are not code-signed. |
+| Flasher app | `scripts/pixo_flasher.py` | Wraps Rockbox `ipodpatcher` (`-r`/`-w`, not bundled): backup → auto-detect 1G/2G & verify stock → patch → type `YES` → write → read-back compare; `--restore BACKUP.bin`; `--self-test` verifies both `mini2g` (`e67b2671…`) and `mini1g` (`25739f09…`) patches load. Tested against a simulated `ipodpatcher`; not yet exercised on real hardware. |
+| CI executables | `.github/workflows/release-binaries.yml` | PyInstaller `--onefile` for linux-x64, windows-x64, macos-15; both `v1.3.2` `.ipepatch` files are bundled with `--add-data`. Runs on `v*` tag push, release publish, or `workflow_dispatch`, attaching both `.ipepatch` files, `apply_patch.py`, and all 6 binaries. Binaries are not code-signed. |
 
 **Official `.ipsw` inputs.**
-- **Mini 2G:** Apple's `iPod_7.1.4.1.ipsw` (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`) contains `manifest.plist` and `Firmware-7.2.6.1` (`compact_ata`, `4,508,672` B), patching to `4,800,512` B (`osos` `673da314…d9dcf62f`; hardware-tested via iTunes/Finder Update/Restore).
-- **Mini 1G (`[Experimental]`):** Apple's `iPod_3.1.4.1.ipsw` (`2fe8d980…5abc2`, `Firmware-3.2.6.1`) and HP's `iPod_6.1.4.1.ipsw` (`1db1cd67…ca25b`, `Firmware-6.2.6.1`) carry bit-identical `4,508,672` B `!ATA` firmware payloads (`6e092b42…`), differing only in `manifest.plist` (`UpdaterFamilyID` `3` vs `6`). Both patch to `4,801,024` B (`121a3fad…739c475`, `osos` `c4800054…b720c2e`) while preserving the original inner filename and `manifest.plist`.
+- **Mini 2G:** Apple's `iPod_7.1.4.1.ipsw` (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`) contains `manifest.plist` and `Firmware-7.2.6.1` (`compact_ata`, `4,508,672` B), patching to `4,803,584` B (`osos` `e67b2671…a86bf3d9`; hardware-tested via iTunes/Finder Update/Restore).
+- **Mini 1G (`[Experimental]`):** Apple's `iPod_3.1.4.1.ipsw` (`2fe8d980…5abc2`, `Firmware-3.2.6.1`) and HP's `iPod_6.1.4.1.ipsw` (`1db1cd67…ca25b`, `Firmware-6.2.6.1`) carry bit-identical `4,508,672` B `!ATA` firmware payloads (`6e092b42…`), differing only in `manifest.plist` (`UpdaterFamilyID` `3` vs `6`). Both patch to `4,803,584` B (`cd97f05c…c7499f`, `osos` `25739f09…d8def18a`) while preserving the original inner filename and `manifest.plist`.
 
 ## 3. OSOS Memory Map, Linker Contract & Payload Layout
 
@@ -71,19 +71,19 @@ Canonical 46-feature `v1.3.0` builds (`build/build_manifest.json` & `build/mini1
 | Relocated `weiV` resource tail | `143,028` B | `143,028` B |
 | Added `osos` bytes / remaining tail | `289,228` B / `43,508` B (budget `332,736` B) | `289,184` B / `43,384` B (budget `332,568` B) |
 
-Frozen canonical SHA-256 (`v1.3.1` builds):
+Frozen canonical SHA-256 (`v1.3.2` builds):
 
 | Target | Artifact | SHA-256 |
 |---|---|---|
-| `mini2g` | `dist/pixo141plus-v1.3.1-mini2g.ipepatch` (`97,314` B) | `91dae2f67f82b029a5880b668eb85eabc3e1804a59608555842d4ae27f433318` |
-| `mini2g` | `build/mini2g_141_enhanced_mdfw.bin` (MacPod 32 MiB) | `6bf1b3c3f74e6ae03fce90e74bd7868a6b3b6e67dd5060c7c85d6b2abbd6a688` |
-| `mini2g` | `build/mini2g_141_enhanced_osos.bin` | `673da3149301c977b0368373ae02235c281bf5905f8f5ee48bad3ec3d9dcf62f` |
-| `mini2g` | `build/enhanced_141.elf` | `d4bf4dd25da73b02ba7e02a49a46f40ce8fb4b4ebf5b2876a540460b4515e15a` |
+| `mini2g` | `dist/pixo-plus-v1.3.2-mini2g.ipepatch` (`98,230` B) | `59a506590f75fd2f54aa24161bd97fb3ce2c535520c7c6315c4697a44f1167c0` |
+| `mini2g` | `build/mini2g_141_enhanced_mdfw.bin` (MacPod 32 MiB) | `1792d985c95d37d099f015f6bee001bdf30e0536e9144cdb7134dce7f9a8df87` |
+| `mini2g` | `build/mini2g_141_enhanced_osos.bin` | `e67b26714fdb16d6856424342032c3ce078077f42da6a7a09d9e8615a86bf3d9` |
+| `mini2g` | `build/enhanced_141.elf` | `dc1bf301b2e20cfb97239dc82536c64f78f0a01f7d544ecca17dacebd511668f` |
 | `mini2g` | Stock `1.4.1` `osos` (input) | `346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d` |
-| `mini1g` | `dist/pixo141plus-v1.3.1-mini1g.ipepatch` (`97,002` B) | `36e292b63a9ee521c6e67ed48d661ad6611422d73eac3aede5108d5602a59ecd` |
-| `mini1g` | `build/mini1g/mini1g_141_enhanced_fw.bin` (compact `!ATA`) | `121a3fad96a5a3feb1a839f7703d725add3ed69dfd7a92d843a70333c739c475` |
-| `mini1g` | `build/mini1g/mini1g_141_enhanced_osos.bin` | `c48000545094d28237a42dbf717cbf8aa70d0cf07a114f327ff66baa0b720c2e` |
-| `mini1g` | `build/mini1g/enhanced_141.elf` | `ec7cd2f2c1848744bdd1097397b6a7ab0a5a36faf312e19072d8dee360e2d37f` |
+| `mini1g` | `dist/pixo-plus-v1.3.2-mini1g.ipepatch` (`98,333` B) | `c78ec14cc9292b36630e64f513af28a2ca3f74f780d12977ee2f98017fa6dc7c` |
+| `mini1g` | `build/mini1g/mini1g_141_enhanced_fw.bin` (compact `!ATA`) | `cd97f05cf6d7bd06341722d242afb5efe85e069fdacab752409f993d5cc7499f` |
+| `mini1g` | `build/mini1g/mini1g_141_enhanced_osos.bin` | `25739f0923e7cc515acc9456f9d8edf342e4fd3593901fd8720d6306d8def18a` |
+| `mini1g` | `build/mini1g/enhanced_141.elf` | `e83c2236555722a0404747c692fe875130ae48f0b76b57335128361a5f7445c3` |
 | `mini1g` | Stock `1.4.1` `osos` (input) | `2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df` |
 
 - `osos` is loaded at SDRAM `0x10000000`; file offset ≈ address − `0x1007A754` in the scatter-loaded data region.
@@ -220,4 +220,4 @@ Dependencies (`FEATURE_DEPENDENCIES`): `sleep_shortcut`, `otg_actions`, `browse_
 - `python3 scripts/verify_build_141.py` audits Mini 2G `build/` artifacts without rebuilding (static ELF/bounds/Album View/Pixo, `ARMv4TEmu`, `StrictARMv4TEmu`, `ScriptVM`, `SW-ROM`/`SL-ROM`/`LY-ROM`/`SR-ROM`/`SM-ROM`/`PT-1..4`, importing `verify_mini2g_audio.py` and `verify_containers_and_album_view.py`).
 - `python3 scripts/verify_battery_precision.py` checks `BP-1..BP-8` for the `1%` battery engine (incl. overnight-unplug icon mode, deep-sleep `3%->97%` & `75%->98%`, and `ui[0x18A1]` Disk Mode transitions across `Mini2G` & `Mini1G`).
 - `python3 scripts/verify_mini1g_m1b.py`, `verify_mini1g_m2.py`, and `verify_mini1g_m3.py` audit Mini 1G (`PP5020`, `board_id == 4`) IRAM/boot/gapless, HAL/`jack_resume`/`bt_accessory`, and the full 46-feature / 6-locale `ScriptVM` / `StrictARMv4TEmu` / `PT-1..4` / container / modular-slice stack (`M3-0..M3-6`).
-- `python3 scripts/verify_ipepatch.py` verifies both `v1.3.1` `.ipepatch` packages across Mini 2G & Mini 1G containers (MacPod, WinPod, compact `!ATA`, Apple `7.1.4.1` & `3.1.4.1` + HP `6.1.4.1` `.ipsw`, raw `osos`), cross-generation mismatch rejections, `web/glue.py` & `pixo_patcher.py` auto-detect, and the cross-ROM `0` stock-Apple-bytes audit.
+- `python3 scripts/verify_ipepatch.py` verifies both `v1.3.2` `.ipepatch` packages across Mini 2G & Mini 1G containers (MacPod, WinPod, compact `!ATA`, Apple `7.1.4.1` & `3.1.4.1` + HP `6.1.4.1` `.ipsw`, raw `osos`), cross-generation mismatch rejections, `web/glue.py` & `pixo_patcher.py` auto-detect, legacy `pixo141plus-*` fallback compatibility, and the cross-ROM `0` stock-Apple-bytes audit.

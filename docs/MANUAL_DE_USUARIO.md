@@ -1,8 +1,8 @@
-# iPod mini (1.ª y 2.ª generación) — Manual de usuario de Pixo OS 1.4.1 Plus v1.3.1
+# iPod mini (1.ª y 2.ª generación) — Manual de usuario de Pixo Plus v1.3.2
 
 > **English:** [Read the User Manual in English →](USER_MANUAL.md)
 
-Te damos la bienvenida a **Pixo OS 1.4.1 Plus v1.3.1**, una versión mejorada del último firmware `1.4.1` de Apple tanto para el **iPod mini 2.ª generación** (probado en hardware) como para el **iPod mini 1.ª generación** (`[Experimental / Pruebas comunitarias en hardware]`). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad, una cola en directo, búsqueda en la biblioteca, letras incrustadas, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
+Te damos la bienvenida a **Pixo Plus v1.3.2**, una versión mejorada del último firmware `1.4.1` de Apple tanto para el **iPod mini 2.ª generación** (probado en hardware) como para el **iPod mini 1.ª generación** (`[Experimental / Pruebas comunitarias en hardware]`). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad, una cola en directo, búsqueda en la biblioteca, letras incrustadas, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
 
 Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada función empieza explicando cómo se comporta el iPod mini sin ella, después qué cambia y, por último, qué botones debes pulsar.
 
@@ -11,7 +11,7 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
 ## Índice
 
 - [Capítulo 1: Bienvenida y controles actualizados](#capítulo-1-bienvenida-y-controles-actualizados)
-  - [1.1 ¿Qué es Pixo OS 1.4.1 Plus?](#11-qué-es-pixo-os-141-plus)
+  - [1.1 ¿Qué es Pixo Plus?](#11-qué-es-pixo-plus)
   - [1.2 Click Wheel, gestos de pulsación prolongada y Mantener Menú](#12-click-wheel-gestos-de-pulsación-prolongada-y-mantener-menú)
   - [1.3 Desplazamiento horizontal automático del texto](#13-desplazamiento-horizontal-automático-del-texto)
   - [1.4 Compatibilidad de idiomas](#14-compatibilidad-de-idiomas)
@@ -30,7 +30,7 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
   - [3.5 Poner listas de reproducción en cola (menú de pulsación prolongada en Listas)](#35-poner-listas-de-reproducción-en-cola-menú-de-pulsación-prolongada-en-listas)
 - [Capítulo 4: Explorar, buscar y organizar la biblioteca](#capítulo-4-explorar-buscar-y-organizar-la-biblioteca)
   - [4.1 Desplazamiento rápido A-Z](#41-desplazamiento-rápido-a-z)
-  - [4.2 Discografías de artista: cronológicas o alfabéticas](#42-discografías-de-artista-cronológicas-o-alfabéticas)
+  - [4.2 Discografías cronológicas o alfabéticas (`Álbumes art.` y `Orden álb.`)](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb)
   - [4.3 Menú Artistas limpio (filtrado de recopilaciones)](#43-menú-artistas-limpio-filtrado-de-recopilaciones)
   - [4.4 Separadores de disco en álbumes múltiples](#44-separadores-de-disco-en-álbumes-múltiples)
   - [4.5 Ver álbum y Ver artista con retorno mediante MENU](#45-ver-álbum-y-ver-artista-con-retorno-mediante-menu)
@@ -67,9 +67,9 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
 
 ## Capítulo 1: Bienvenida y controles actualizados
 
-### 1.1 ¿Qué es Pixo OS 1.4.1 Plus?
+### 1.1 ¿Qué es Pixo Plus?
 
-El último firmware de Apple para el iPod mini es un reproductor pulido pero minimalista: no tiene cola en directo, búsqueda ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo OS 1.4.1 Plus (`v1.3.1`)** conserva el firmware `1.4.1` de Apple como base y mejora la escucha diaria con `46` mejoras y `6` idiomas de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) sin cambiar el aspecto ni el tacto del iPod.
+El último firmware de Apple para el iPod mini es un reproductor pulido pero minimalista: no tiene cola en directo, búsqueda ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo Plus (`v1.3.2`)** conserva el firmware `1.4.1` de Apple como base y mejora la escucha diaria con `46` mejoras y `6` idiomas de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) sin cambiar el aspecto ni el tacto del iPod.
 
 **Generaciones compatibles (`A1051`)**
 
@@ -83,7 +83,7 @@ Ambas generaciones comparten la referencia **`A1051`** en la carcasa trasera:
 - **Lo familiar, primero.** Los menús, las fuentes, los iconos y la Click Wheel se comportan como siempre. Las novedades aparecen como filas adicionales, submenús ordenados en `Ajustes` (`Sonido`, `Pantalla`, `Reproducción`), hojas de acciones y herramientas nuevas, nunca como una interfaz distinta.
 - **Nada se impone.** Cada comportamiento opcional tiene su ajuste, y los valores de fábrica reproducen el comportamiento de Apple siempre que un cambio pudiera sorprenderte (por ejemplo, `Conector` sale de fábrica en `Pausar`, y `Retroceso` y `Avance` en `No`).
 - **Pensado para una biblioteca real de 16 bits y 44,1 kHz.** Las mejoras de audio se han diseñado en torno al convertidor y la etapa de auriculares Wolfson y al procesador PortalPlayer de doble núcleo a 80 MHz que lleva tu iPod mini.
-- **Hecho para Mac, Windows y con autodetección segura.** Pixo OS 1.4.1 Plus funciona exactamente igual en iPod mini con formato de Mac (`HFS+`) y de Windows (`FAT32`), incluidos modelos Apple/HP de 1.ª gen. y almacenamiento CompactFlash / SD / iFlash. El parcheador en el navegador, la app de escritorio y el flasheador guiado detectan automáticamente 1.ª vs 2.ª gen. y rechazan parches cruzados.
+- **Hecho para Mac, Windows y con autodetección segura.** Pixo Plus funciona exactamente igual en iPod mini con formato de Mac (`HFS+`) y de Windows (`FAT32`), incluidos modelos Apple/HP de 1.ª gen. y almacenamiento CompactFlash / SD / iFlash. El parcheador en el navegador, la app de escritorio y el flasheador guiado detectan automáticamente 1.ª vs 2.ª gen. y rechazan parches cruzados.
 
 **Cómo instalarlo.** Consulta la [guía de instalación del README](../README.es.md#cómo-instalar) (parchea el `.ipsw` original `iPod_7.1.4.1.ipsw`, `iPod_3.1.4.1.ipsw` o HP `iPod_6.1.4.1.ipsw` en tu navegador, o usa las apps de parcheo/flasheo con autodetección).
 
@@ -91,18 +91,18 @@ Ambas generaciones comparten la referencia **`A1051`** en la carcasa trasera:
 
 #### Créditos y origen del proyecto
 
-Pixo OS 1.4.1 Plus se apoya en el trabajo de otras personas. A cada cual lo suyo:
+Pixo Plus se apoya en el trabajo de otras personas. A cada cual lo suyo:
 
 - **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)), de **sd-zhang**, con licencia MIT. Es el creador original de los **18 parches de funciones fundamentales** escritos para el iPod de 4.ª generación monocromo (OS 3.1.1), entre ellos la reproducción continua sin pausas, el desplazamiento de letrero, el atajo de mantener MENU, los menús de acciones de Ahora suena y de On-The-Go, el desplazamiento rápido, los encabezados de varios discos, Pomodoro y los accesos directos del reloj, las correcciones de alarma, LCD, temporizador y rueda, y la pantalla de límite de volumen. Este proyecto los portó a la arquitectura del iPod mini (OS 1.4.1, tanto 2G como 1G), a su geometría de pantalla de 138 × 110 y a su hardware Wolfson.
 - **miniwithAlbumV2-2G**, modificación comunitaria de la disposición de pantalla. Fue la inspiración para la geometría de tres líneas de Ahora suena (título, artista y álbum) (`album_view`), reimplementada desde cero como un módulo de recursos estructurado.
-- **Aportaciones originales de Pixo OS 1.4.1 Plus.** Los 27 módulos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen, y el compilador universal de firmware para ambas generaciones.
+- **Aportaciones originales de Pixo Plus.** Los 27 módulos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen, y el compilador universal de firmware para ambas generaciones.
 
 > [!NOTE]
 > Este manual cubre tanto el iPod mini de 2.ª generación como el de 1.ª generación (`[Experimental]`). Los nombres de menús y valores se citan tal y como aparecen en la pantalla del iPod con el idioma `Español` seleccionado.
 
 ### 1.2 Click Wheel, gestos de pulsación prolongada y Mantener Menú
 
-Ya conoces los controles básicos. Esta tabla los repasa e incorpora los gestos nuevos de Pixo OS 1.4.1 Plus.
+Ya conoces los controles básicos. Esta tabla los repasa e incorpora los gestos nuevos de Pixo Plus.
 
 | Control | Pulsar | Mantener pulsado |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Ya conoces los controles básicos. Esta tabla los repasa e incorpora los gestos 
 | **Reproducir/Pausa** | Reproducir o pausar | Poner el iPod en reposo |
 | **\|<<  /  >>\|** | Canción anterior / siguiente; si ya han pasado 3 segundos, la primera pulsación reinicia la canción | Retroceso / avance rápido |
 
-**Pulsación prolongada del botón central: hojas de acciones contextuales.** Sin este firmware, mantener pulsado el botón central sobre una canción añadía al instante la canción a On-The-Go. Con Pixo OS 1.4.1 Plus se abre una hoja de acciones que depende de dónde estés:
+**Pulsación prolongada del botón central: hojas de acciones contextuales.** Sin este firmware, mantener pulsado el botón central sobre una canción añadía al instante la canción a On-The-Go. Con Pixo Plus se abre una hoja de acciones que depende de dónde estés:
 
 | Dónde mantienes pulsado | Título de la hoja | Qué obtienes |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Ya conoces los controles básicos. Esta tabla los repasa e incorpora los gestos 
 
 ### 1.3 Desplazamiento horizontal automático del texto
 
-Sin esta función, un título largo en una fila resaltada se corta en el borde de la pantalla. Pixo OS 1.4.1 Plus desplaza automáticamente de lado a lado la fila resaltada (un letrero móvil), de modo que puedes leer el nombre completo sin abrir la canción.
+Sin esta función, un título largo en una fila resaltada se corta en el borde de la pantalla. Pixo Plus desplaza automáticamente de lado a lado la fila resaltada (un letrero móvil), de modo que puedes leer el nombre completo sin abrir la canción.
 
 - Funciona en la fila resaltada de las listas de la biblioteca (canciones, artistas, álbumes, géneros, autores y listas similares), en los resultados de `Música → Buscar`, en las hojas de acciones y en `Cola actual`.
 - El texto se detiene un instante al principio, avanza hasta el final, se detiene de nuevo y vuelve a empezar. Si mueves el resaltado a otra fila, el desplazamiento se detiene al instante.
@@ -144,7 +144,7 @@ Sin esta función, un título largo en una fila resaltada se corta en el borde d
 
 | Valor | Comportamiento |
 | --- | --- |
-| `Normal` (valor de fábrica) | Velocidad estándar del desplazamiento de letrero de Pixo OS 1.4.1 Plus |
+| `Normal` (valor de fábrica) | Velocidad estándar del desplazamiento de letrero de Pixo Plus |
 | `Lento` | Paso suave de `4 px` que coincide con el ritmo de la pantalla Ahora suena de fábrica |
 | `Rápido` | Desplazamiento más rápido del texto |
 | `Rápido+` | La velocidad de desplazamiento más rápida |
@@ -152,7 +152,7 @@ Sin esta función, un título largo en una fila resaltada se corta en el borde d
 
 ### 1.4 Compatibilidad de idiomas
 
-Pixo OS 1.4.1 Plus añade mucho texto nuevo en pantalla. Está totalmente localizado en seis idiomas (`126` claves de interfaz localizadas por idioma, más traducción completa de los menús y fechas de Apple en portugués sin ningún glifo faltante):
+Pixo Plus añade mucho texto nuevo en pantalla. Está totalmente localizado en seis idiomas (`126` claves de interfaz localizadas por idioma, más traducción completa de los menús y fechas de Apple en portugués sin ningún glifo faltante):
 
 - **English** (inglés)
 - **Español** (elígelo en `Ajustes → Idioma`)
@@ -169,7 +169,7 @@ En los otros `13` paquetes de idioma de serie del iPod, todas las filas, valores
 
 ### 2.1 Pantalla Ahora suena de tres líneas
 
-Normalmente, la pantalla Ahora suena te obliga a elegir cuánta información ver. Pixo OS 1.4.1 Plus muestra a la vez **Título**, **Artista** y **Álbum** en tres líneas, con un espaciado refinado para que la barra de progreso, el rombo de desplazamiento, la valoración con estrellas y la barra de volumen sigan cabiendo con claridad en la pantalla monocroma de 138 × 110 píxeles.
+Normalmente, la pantalla Ahora suena te obliga a elegir cuánta información ver. Pixo Plus muestra a la vez **Título**, **Artista** y **Álbum** en tres líneas, con un espaciado refinado para que la barra de progreso, el rombo de desplazamiento, la valoración con estrellas y la barra de volumen sigan cabiendo con claridad en la pantalla monocroma de 138 × 110 píxeles.
 
 - Las líneas largas se desplazan como cualquier otro texto resaltado.
 - Los podcasts y los audiolibros usan las mismas tres líneas para ofrecer información más rica ([6.2](#62-capítulos-y-fechas-de-episodio-en-directo-en-ahora-suena)).
@@ -185,7 +185,7 @@ Los contadores `Cap. X de Y` del encabezado siguen visibles en ambos diseños.
 
 ### 2.2 Reproducción continua sin pausas
 
-Sin esta función, entre una canción y la siguiente hay unas centésimas de segundo de silencio, lo que arruina los álbumes en directo, las sesiones de DJ, los discos conceptuales y los movimientos de música clásica. Pixo OS 1.4.1 Plus reproduce las pistas consecutivas **con precisión de muestra y sin silencio**.
+Sin esta función, entre una canción y la siguiente hay unas centésimas de segundo de silencio, lo que arruina los álbumes en directo, las sesiones de DJ, los discos conceptuales y los movimientos de música clásica. Pixo Plus reproduce las pistas consecutivas **con precisión de muestra y sin silencio**.
 
 | Formato | Resultado sin pausas |
 | --- | --- |
@@ -249,7 +249,7 @@ Sin esta función, el iPod suma una reproducción al contador de una canción so
 
 ### 2.5 Letras incrustadas en Ahora suena
 
-Sin esta función, el iPod mini solo muestra los metadatos de la pista y la valoración por estrellas en Ahora suena y no puede leer las letras guardadas dentro de tus archivos de música. Pixo OS 1.4.1 Plus te permite leer letras incrustadas directamente desde Ahora suena, tanto letras en texto plano como letras sincronizadas con marcas de tiempo que avanzan con la canción.
+Sin esta función, el iPod mini solo muestra los metadatos de la pista y la valoración por estrellas en Ahora suena y no puede leer las letras guardadas dentro de tus archivos de música. Pixo Plus te permite leer letras incrustadas directamente desde Ahora suena, tanto letras en texto plano como letras sincronizadas con marcas de tiempo que avanzan con la canción.
 
 **Cómo abrirlas:** mientras suena música, pulsa el **botón central** repetidamente para recorrer las vistas de Ahora suena (**Barra de progreso → Valoración con estrellas → Letras → Ahora suena**).
 
@@ -273,7 +273,7 @@ Sin esta función, el iPod mini solo muestra los metadatos de la pista y la valo
 
 ### 2.6 Omitir al mezclar
 
-Muchos gestores musicales como iTunes permiten marcar pistas concretas —por ejemplo, pistas habladas, introducciones, efectos de sonido o pistas ocultas— con la opción **«Omitir al mezclar»**. El firmware original del iPod mini ignora esa marca en la música. Pixo OS 1.4.1 Plus la respeta automáticamente.
+Muchos gestores musicales como iTunes permiten marcar pistas concretas —por ejemplo, pistas habladas, introducciones, efectos de sonido o pistas ocultas— con la opción **«Omitir al mezclar»**. El firmware original del iPod mini ignora esa marca en la música. Pixo Plus la respeta automáticamente.
 
 - En **`Aleatorio canciones`** (desde `Menú principal → Aleatorio canciones`, `Ajustes → Aleatorio → Canciones`, `Ahora suena → Mantener botón central → Aleatorio → Canciones` o listas aleatorias), las pistas marcadas para omitir al mezclar se saltan automáticamente y no entran en la `Cola actual` mezclada.
 - **La reproducción directa no cambia.** Si eliges una pista marcada directamente en una lista, la pones en cola con `A continuación` o `Al final`, o escuchas con `Aleatorio` en `No` o `Álbumes` (que mantiene los álbumes completos en orden de pistas), la canción suena con total normalidad.
@@ -284,7 +284,7 @@ Muchos gestores musicales como iTunes permiten marcar pistas concretas —por ej
 
 ### 3.1 Poner canciones en cola: A continuación y Al final
 
-El iPod mini no tiene cola: eliges una canción y el resto de la lista la sigue. Pixo OS 1.4.1 Plus te permite preparar canciones sin interrumpir lo que suena.
+El iPod mini no tiene cola: eliges una canción y el resto de la lista la sigue. Pixo Plus te permite preparar canciones sin interrumpir lo que suena.
 
 **Cómo:** resalta cualquier fila de canción en una lista (incluida una coincidencia de canción en `Música → Buscar`) y **mantén pulsado el botón central**. Aparece la hoja de acciones `Opciones`.
 
@@ -343,7 +343,7 @@ Sin esta pantalla no puedes ver lo que viene después. `Cola actual` muestra la 
 
 ### 3.4 Herramientas de On-The-Go y seguridad de la sesión
 
-La lista On-The-Go es tu bloc de notas para la escucha de esta noche. Pixo OS 1.4.1 Plus hace que sus controles dependan del contexto y protege tus listas guardadas.
+La lista On-The-Go es tu bloc de notas para la escucha de esta noche. Pixo Plus hace que sus controles dependan del contexto y protege tus listas guardadas.
 
 - **Fila según el contexto.** En la hoja de Ahora suena, la opción depende de *desde dónde* estás reproduciendo, no de si la canción ya está guardada en On-The-Go. Si tu sesión no es la lista On-The-Go, la hoja muestra `Añadir a On-The-Go`, que añade la canción actual al final (la lista admite hasta 1.000 canciones). Si reproduces desde la propia lista On-The-Go, muestra `Quitar de On-The-Go`, que quita de la lista la canción que suena. Las filas de canción siguen la misma idea: `Quitar de On-The-Go` aparece solo en las filas de la propia lista On-The-Go, y las filas de álbum solo ofrecen `Añadir a On-The-Go`.
 - **Edición segura.** Si iniciaste la reproducción desde tu lista On-The-Go o desde cualquier lista de reproducción sincronizada desde tu ordenador, tu primera edición de la cola (`A continuación`, `Al final`, `Mover a siguiente`, `Quitar de la cola`, `Vaciar siguientes`) separa automáticamente una copia viva de la sesión, de modo que tus listas guardadas nunca se alteran.
@@ -351,7 +351,7 @@ La lista On-The-Go es tu bloc de notas para la escucha de esta noche. Pixo OS 1.
 
 ### 3.5 Poner listas de reproducción en cola (menú de pulsación prolongada en Listas)
 
-Sin esta función, mantener pulsado el botón central sobre una lista en `Música → Listas reprod.` añade de golpe todo su contenido a On-The-Go. Pixo OS 1.4.1 Plus sustituye ese comportamiento por una hoja contextual `Opciones`.
+Sin esta función, mantener pulsado el botón central sobre una lista en `Música → Listas reprod.` añade de golpe todo su contenido a On-The-Go. Pixo Plus sustituye ese comportamiento por una hoja contextual `Opciones`.
 
 **Cómo:** resalta cualquier fila de lista de reproducción en `Música → Listas reprod.` y **mantén pulsado el botón central**.
 
@@ -377,11 +377,15 @@ En una biblioteca con miles de canciones, girar la rueda de clic en clic es lent
 - Si tu programa de sincronización proporciona nombres de ordenación (por ejemplo, un nombre de ordenación que coloque «Los Planetas» bajo la P), la superposición los utiliza.
 - La exploración del índice está optimizada, de modo que incluso las listas muy grandes saltan sin retrasos.
 
-### 4.2 Discografías de artista: cronológicas o alfabéticas
+### 4.2 Discografías cronológicas o alfabéticas (`Álbumes art.` y `Orden álb.`)
 
-Apple ordena alfabéticamente los álbumes de un artista. Pixo OS 1.4.1 Plus te deja elegir.
+Apple ordena los álbumes alfabéticamente. Pixo Plus te deja elegir de forma independiente tanto dentro de cada artista como en la lista global `Música → Álbumes`.
 
-**Ajuste:** `Ajustes → Pantalla → Álbumes art.` — pulsa el botón central para alternar entre:
+**Ajustes:**
+- `Ajustes → Pantalla → Álbumes art.` — controla el orden de los álbumes dentro de cada artista (`Música → Artistas → [Artista]`).
+- `Ajustes → Pantalla → Orden álb.` — controla de forma independiente el orden de la lista global `Música → Álbumes`.
+
+Pulsa el botón central en cualquiera de las dos filas para alternar entre:
 
 | Valor | Orden |
 | --- | --- |
@@ -389,13 +393,13 @@ Apple ordena alfabéticamente los álbumes de un artista. Pixo OS 1.4.1 Plus te 
 | `Año+` | Primero el lanzamiento más antiguo; los álbumes sin año se muestran al final; los álbumes del mismo año se ordenan de la A a la Z |
 | `Año-` | Primero el lanzamiento más reciente; los álbumes sin año se muestran al final; los álbumes del mismo año se ordenan de la A a la Z |
 
-- La lista de nivel superior `Música → Álbumes` **siempre se mantiene alfabética**; este ajuste afecta a los álbumes dentro de cada artista.
+- En `Música → Álbumes`, la fila `0` («Todo») permanece siempre anclada arriba independientemente del orden elegido.
 - Tanto en `Año+` como en `Año-`, la entrada `Todos` del artista reproduce los álbumes en el orden cronológico elegido manteniendo el orden normal de disco y pista (`Disco 1..N`, `Pista 1..M`) dentro de cada álbum.
-- En una lista ordenada por `Año+` o `Año-`, la superposición de saltos A-Z se aparta, porque las letras carecerían de sentido.
+- En una lista ordenada por `Año+` o `Año-`, la superposición de saltos A-Z se omite automáticamente (y sigue activa en `Título`).
 
 ### 4.3 Menú Artistas limpio (filtrado de recopilaciones)
 
-Una sola recopilación de «Varios artistas» puede añadir cientos de artistas de una sola canción a `Música → Artistas`. Pixo OS 1.4.1 Plus oculta de la lista `Artistas` a los artistas que solo aparecen en pistas de recopilaciones.
+Una sola recopilación de «Varios artistas» puede añadir cientos de artistas de una sola canción a `Música → Artistas`. Pixo Plus oculta de la lista `Artistas` a los artistas que solo aparecen en pistas de recopilaciones.
 
 - Los álbumes de recopilación y todas sus canciones siguen en `Música → Álbumes`, `Música → Canciones`, `Música → Géneros` y tus listas de reproducción.
 - Un artista que además tiene canciones que no son de recopilación sigue apareciendo con normalidad.
@@ -424,11 +428,11 @@ La pantalla de destino se titula `Canciones álbum` (para un álbum) o `Álbumes
 
 ### 4.6 Búsqueda en la biblioteca (Música → Buscar)
 
-Sin esta función, localizar un artista, un álbum o una canción concretos en una biblioteca grande obliga a recorrer listas alfabéticas o usar los saltos A-Z. Pixo OS 1.4.1 Plus incorpora una pantalla limpia de búsqueda incremental inspirada en los iPod posteriores, que consulta el índice que ya está en memoria sin activar el disco innecesariamente.
+Sin esta función, localizar un artista, un álbum o una canción concretos en una biblioteca grande obliga a recorrer listas alfabéticas o usar los saltos A-Z. Pixo Plus incorpora una pantalla limpia de búsqueda incremental inspirada en los iPod posteriores, que consulta el índice que ya está en memoria sin activar el disco innecesariamente.
 
 **Navegación:** `Música → Buscar` (al final del menú `Música`), o fija `Buscar` directamente en la pantalla inicial desde `Ajustes → Menú principal → Buscar`.
 
-- **Todo en una sola búsqueda:** busca entre **Artistas** (etiqueta **`[A]`**), **Álbumes** (etiqueta **`[L]`**) y **Canciones** (etiqueta **`[S]`**), devolviendo hasta 64 coincidencias para consultas de hasta 24 caracteres.
+- **Todo en una sola búsqueda:** etiquetas con trazo uniforme de 1 px (`[A]`, `[L]`, `[S]`) y busca entre **Artistas**, **Álbumes** y **Canciones**, devolviendo hasta 64 coincidencias para consultas de hasta 24 caracteres.
 - **Coincidencia inteligente:** ignora mayúsculas, tildes y diéresis (`é` coincide con `e`, `ñ` con `n`, `ß` con `ss`), y sitúa las coincidencias al principio de palabra por delante de las coincidencias intermedias.
 - **Vista previa en directo de los 3 primeros:** mientras escribes cada letra, la mitad superior de la pantalla muestra de inmediato las tres primeras coincidencias junto con el contador `Resultados` (o `Sin resultados`).
 
@@ -462,7 +466,7 @@ La lista completa de resultados muestra cinco coincidencias a la vez con barra d
 
 ### 5.1 Ecualizador de shelving y protección contra saturación
 
-El menú `EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo OS 1.4.1 Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `EQ` por filtros de shelving de alta precisión que se ejecutan en el coprocesador de audio dedicado.
+El menú `EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `EQ` por filtros de shelving de alta precisión que se ejecutan en el coprocesador de audio dedicado.
 
 **Navegación:** `Ajustes → Sonido → EQ`
 
@@ -574,7 +578,7 @@ El firmware de Apple solo alimenta el Pin 18 del conector dock de 30 patillas cu
 
 ### 6.1 Biblioteca de voz independiente
 
-Sin esta función, los episodios de podcast y los archivos de audiolibro se mezclan con `Canciones`, `Artistas`, `Álbumes` y `Géneros`, y `Aleatorio canciones` puede ponerte de repente el capítulo de un libro. Pixo OS 1.4.1 Plus mantiene el contenido hablado donde le corresponde.
+Sin esta función, los episodios de podcast y los archivos de audiolibro se mezclan con `Canciones`, `Artistas`, `Álbumes` y `Géneros`, y `Aleatorio canciones` puede ponerte de repente el capítulo de un libro. Pixo Plus mantiene el contenido hablado donde le corresponde.
 
 - Los podcasts y los audiolibros (archivos `.m4b`, `.aa` y MP3 etiquetados como audiolibros o podcasts) quedan fuera de `Música → Canciones`, `Música → Artistas`, `Música → Álbumes`, `Música → Géneros` y `Aleatorio canciones`.
 - Los encontrarás en `Música → Podcasts` y `Música → Audiolibros`.
@@ -693,7 +697,7 @@ Apple esconde el temporizador de reposo y el reloj con alarma dentro de `Extras 
 
 ### 7.2 Temporizador de reposo «Fin de canción» y acceso rápido
 
-El temporizador de reposo de Apple solo cuenta minutos. Dormirte con un álbum significa que la música o se corta a mitad de canción o suena toda la noche. Pixo OS 1.4.1 Plus añade la opción `Fin de canción`.
+El temporizador de reposo de Apple solo cuenta minutos. Dormirte con un álbum significa que la música o se corta a mitad de canción o suena toda la noche. Pixo Plus añade la opción `Fin de canción`.
 
 **Navegación:** `Extras → Reloj → Temporiz. reposo` (o `Temporiz. reposo` en cualquier hoja de acciones, o tu acceso directo del menú principal).
 
@@ -711,7 +715,7 @@ El temporizador de reposo de Apple solo cuenta minutos. Dormirte con un álbum s
 
 ### 7.3 Temporizador de enfoque Pomodoro
 
-La técnica Pomodoro alterna trabajo concentrado con descansos breves. El firmware de Apple no tiene ningún temporizador así, por lo que Pixo OS 1.4.1 Plus añade uno que sigue funcionando mientras escuchas música.
+La técnica Pomodoro alterna trabajo concentrado con descansos breves. El firmware de Apple no tiene ningún temporizador así, por lo que Pixo Plus añade uno que sigue funcionando mientras escuchas música.
 
 **Navegación:** `Extras → Reloj → Pomodoro` (o fija `Pomodoro` en el menú principal, [7.1](#71-accesos-directos-en-el-menú-principal-y-mantener-menú)).
 
@@ -747,7 +751,7 @@ Un ciclo completo de cuatro enfoques dura 130 minutos, y la fase siguiente empie
 
 ### 7.5 Cronómetro (Extras → Cronómetro)
 
-El iPod mini de Apple no incluye cronómetro. Pixo OS 1.4.1 Plus añade un cronómetro dedicado de `10 ms` (`00:00.00`) con registro de vueltas, estadísticas resumidas y marcha en segundo plano mientras exploras o escuchas música.
+El iPod mini de Apple no incluye cronómetro. Pixo Plus añade un cronómetro dedicado de `10 ms` (`00:00.00`) con registro de vueltas, estadísticas resumidas y marcha en segundo plano mientras exploras o escuchas música.
 
 **Navegación:** `Extras → Cronómetro` (o fija `Cronómetro` en el menú principal desde `Ajustes → Menú principal → Cronómetro`).
 
@@ -794,7 +798,7 @@ Sin esta función, solo el interruptor físico Hold protege tu iPod mini frente 
 
 ### 8.1 Porcentaje de batería preciso (barra superior y Acerca de)
 
-El icono de batería de Apple solo muestra un nivel de llenado. Pixo OS 1.4.1 Plus puede mostrar un número.
+El icono de batería de Apple solo muestra un nivel de llenado. Pixo Plus puede mostrar un número.
 
 **Indicador en la barra superior:** `Ajustes → Pantalla → % batería` — `Sí` / `No` (valor de fábrica `No`). Con `Sí`, la zona de estado de la parte superior derecha muestra el porcentaje de batería en directo, de `0%` a `100%`, emparejado y alineado a la derecha con su icono de estado (sin ocultar nunca el icono):
 
@@ -817,7 +821,7 @@ El icono de batería de Apple solo muestra un nivel de llenado. Pixo OS 1.4.1 Pl
 
 **Navegación:** `Ajustes → Reset All Settings` y después `Reset` (o `Cancel`). Este menú de Apple no tiene traducción en el firmware, por lo que aparece en inglés.
 
-- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Mant. Menú` vuelve a `Inicio`, `Álbumes art.` a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Letras` a `Sí`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`), `% batería` a `No`, y borra cualquier código y bloqueo guardados de `Bloqueo pantalla`.
+- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Mant. Menú` vuelve a `Inicio`, `Álbumes art.` y `Orden álb.` a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Letras` a `Sí`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`), `% batería` a `No`, y borra cualquier código y bloqueo guardados de `Bloqueo pantalla`.
 - **`Límite de volumen` se conserva a propósito.** Tu techo de protección auditiva nunca se levanta con un restablecimiento.
 - Tu música, tus listas de reproducción, tus contadores de reproducciones y tus marcadores nunca se tocan.
 - `Restaurar menú` es independiente: solo restablece los interruptores de visibilidad del menú principal (con las opciones `Cancelar` y `Restaurar`).
@@ -858,12 +862,12 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 
 | N.º | Fila en pantalla | Opciones / valores | Valor de fábrica | Capítulo |
 | ---: | --- | --- | --- | --- |
-| 1 | `Acerca de` | Pantalla de información: versión `1.4.1 Plus`; fila `Batería` en directo debajo de `Disponible` (se muestra cuando `% batería` está en `No`; se oculta sin huecos cuando `% batería` está en `Sí`) | — | [1.1](#11-qué-es-pixo-os-141-plus), [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
+| 1 | `Acerca de` | Pantalla de información: versión `1.4.1 Plus`; fila `Batería` en directo debajo de `Disponible` (se muestra cuando `% batería` está en `No`; se oculta sin huecos cuando `% batería` está en `Sí`) | — | [1.1](#11-qué-es-pixo-plus), [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
 | 2 | `Menú principal` | `Mant. Menú` (`Inicio`, `Luz`), 25 interruptores de visibilidad del menú principal (`Música` … `Reposo`) y `Restaurar menú` | `Inicio` / Distribución de Apple | [1.2](#12-click-wheel-gestos-de-pulsación-prolongada-y-mantener-menú), [7.1](#71-accesos-directos-en-el-menú-principal-y-mantener-menú) |
 | 3 | `Aleatorio` | `No`, `Canciones`, `Álbumes` | `No` | [2.3](#23-menú-de-acciones-de-ahora-suena-música), [2.6](#26-omitir-al-mezclar) |
 | 4 | `Repetir` | Alterna en la misma fila: `No`, `Una`, `Todas` | `No` | [2.3](#23-menú-de-acciones-de-ahora-suena-música) |
 | 5 | `Sonido` | Abre el submenú `Sonido` (7 filas, véase abajo) | — | [Cap. 5](#capítulo-5-sonido-ecualizador-y-salida-para-auriculares) |
-| 6 | `Pantalla` | Abre el submenú `Pantalla` (8 filas, véase abajo) | — | [1.3](#13-desplazamiento-horizontal-automático-del-texto), [2.1](#21-pantalla-ahora-suena-de-tres-líneas), [2.5](#25-letras-incrustadas-en-ahora-suena) |
+| 6 | `Pantalla` | Abre el submenú `Pantalla` (9 filas, véase abajo) | — | [1.3](#13-desplazamiento-horizontal-automático-del-texto), [2.1](#21-pantalla-ahora-suena-de-tres-líneas), [2.5](#25-letras-incrustadas-en-ahora-suena), [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
 | 7 | `Reproducción` | Abre el submenú `Reproducción` (2 filas, véase abajo) | — | [6.3](#63-menús-de-acciones-para-contenido-hablado), [6.5](#65-protección-de-salto) |
 | 8 | `Fecha y hora` | `Ajust. zona horaria`, `Ajust. fecha y hora`, `Hora`, `Hora en título` | — | — |
 | 9 | `Contactos` | `Ordenar`, `Mostrar` | Ajuste de Apple | — |
@@ -885,7 +889,7 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 6 | `Adaptador BT` **`[Experimental]`** | `Pin 18 (3.3V)` (`Sí`/`No`), `Vol. rueda` (`Sí`/`No`); resumen `No` / `3.3V` / `Vol` / `Sí` | `No` / `No` | [5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental) |
 | 7 | `Clicker` | `Desactivado`, `Altavoz`, `Auriculares`, `Ambos` | Ajuste de Apple | — |
 
-**`Ajustes → Pantalla` (8 filas en el orden exacto de la pantalla)**
+**`Ajustes → Pantalla` (9 filas en el orden exacto de la pantalla)**
 
 | N.º | Fila en pantalla | Opciones / valores | Valor de fábrica | Capítulo |
 | ---: | --- | --- | --- | --- |
@@ -895,8 +899,9 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 4 | `% batería` | `Sí`, `No` (`Sí` muestra `XX%` emparejado con icono de batería / rayo / enchufe en la barra superior y oculta la fila `Batería` duplicada en `Acerca de`) | `No` | [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
 | 5 | `Ahora suena` | `3 lín.`, `2 lín.` | `3 lín.` | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) |
 | 6 | `Letras` | `Sí`, `No` | `Sí` | [2.5](#25-letras-incrustadas-en-ahora-suena) |
-| 7 | `Álbumes art.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-de-artista-cronológicas-o-alfabéticas) |
-| 8 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
+| 7 | `Álbumes art.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
+| 8 | `Orden álb.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
+| 9 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
 
 **`Ajustes → Reproducción` (2 filas en el orden exacto de la pantalla)**
 
@@ -943,7 +948,7 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 46 indi
 | 30 | `jack_resume` | Original (1.4.1 Plus) | [5.4](#54-modo-del-conector-de-auriculares) | Conector (`Pausar`/`Reanudar`/`No`), antirrebote `60 ms`/`280 ms`, confirmación al desplazar y reconciliación del detector |
 | 31 | `np_spoken_meta` | Original (1.4.1 Plus) | [6.2](#62-capítulos-y-fechas-de-episodio-en-directo-en-ahora-suena) | Fechas de podcast y capítulos de audiolibro en directo en Ahora suena |
 | 32 | `hw_tone` | Original (1.4.1 Plus) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) | Ecualizador de shelving de graves y agudos que sustituye al EQ de Apple |
-| 33 | `artist_chrono` | Original (1.4.1 Plus) | [4.2](#42-discografías-de-artista-cronológicas-o-alfabéticas) | Álbumes art. ordenados por Título, Año+ o Año- |
+| 33 | `artist_chrono` | Original (Pixo Plus) | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) | Orden independiente `Título` / `Año+` / `Año-` para `Álbumes art.` y `Música → Álbumes` |
 | 34 | `browse_backstack` | Original (1.4.1 Plus) | [4.5](#45-ver-álbum-y-ver-artista-con-retorno-mediante-menu) | MENU vuelve a tu lista y a tu fila anteriores exactas |
 | 35 | `up_next` | Original (1.4.1 Plus) | [3.3](#33-la-pantalla-cola-actual) | Pantalla Cola actual en directo con Opciones cola |
 | 36 | `smart_scrobble` | Original (1.4.1 Plus) | [2.4](#24-smart-scrobble-contador-de-reproducciones) | Contador de reproducciones basado en la escucha |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate v1.3.1 dual-target .ipepatch files in dist/ (read-only on baselines/, build/, extracted/).
+"""Generate v1.3.2 dual-target .ipepatch files in dist/ (read-only on baselines/, build/, extracted/).
 
 Patch = op stream rebuilding the final osos:
   ["c", src_off, len]   copy from the USER'S input osos (no Apple bytes stored)
@@ -31,7 +31,7 @@ STOCK = ROOT / "extracted" / "stock_osos.bin"
 ALBUM = ROOT / "extracted" / "clean_album_osos.bin"
 FINAL = ROOT / "build" / "mini2g_141_enhanced_osos.bin"
 MANIFEST = ROOT / "build" / "build_manifest.json"
-OUT = ROOT / "dist" / f"pixo141plus-v{PATCH_VERSION}-mini2g.ipepatch"
+OUT = ROOT / "dist" / f"pixo-plus-v{PATCH_VERSION}-mini2g.ipepatch"
 
 H_STOCK = "346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d"
 H_ALBUM = "2370c1305b6bef59882edf228508d7e5a6effd79dd09bbe4657732d13f36b726"
@@ -43,7 +43,7 @@ TAIL_START, TAIL_END = 0x33EC3C, 0x386B38
 STOCK_1G = ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin"
 FINAL_1G = ROOT / "build" / "mini1g" / "mini1g_141_enhanced_osos.bin"
 MANIFEST_1G = ROOT / "build" / "mini1g" / "build_manifest.json"
-OUT_1G = ROOT / "dist" / f"pixo141plus-v{PATCH_VERSION}-mini1g.ipepatch"
+OUT_1G = ROOT / "dist" / f"pixo-plus-v{PATCH_VERSION}-mini1g.ipepatch"
 
 H_STOCK_1G = "2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df"
 H_ALBUM_1G = "937005e3af309c3cd38640bdb1e4a95ca1066507d74e0839065db48f985b31cd"
@@ -222,7 +222,7 @@ def generate_target(cfg: dict, *, audit_only: bool, stocks_to_audit: list[tuple[
     ops, blob, hunks, album_pos = build(stock, album, final, tail_start=tail_start)
     man = json.loads(cfg["manifest"].read_text())
     meta = {
-        "name": "Pixo OS 1.4.1 Plus",
+        "name": "Pixo Plus",
         "version": PATCH_VERSION,
         "target": cfg["target"],
         "model": cfg["model"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixo OS 1.4.1 Plus — one-click patcher for YOUR OWN iPod mini 1G or 2G firmware.
+"""Pixo Plus — one-click patcher for YOUR OWN iPod mini 1G or 2G firmware.
 
 Double-click the packaged executable (file dialogs), drag a firmware file onto it,
 or run:  pixo_patcher [INPUT [OUTPUT]] [--patch FILE.ipepatch]
@@ -32,8 +32,14 @@ def find_patches(explicit: str | None) -> list[Path]:
         return [Path(explicit)]
     dirs = (HERE, HERE.parent / "dist", Path(__file__).resolve().parent.parent / "dist", Path.cwd(), Path.cwd() / "dist")
     found: list[Path] = []
-    for name in PATCH_NAMES:
+    for tid, name in ap.PATCH_FILENAMES.items():
         cand = next((base / name for base in dirs if (base / name).is_file()), None)
+        if cand is None:
+            for base in dirs:
+                legacy = sorted(base.glob(f"pixo141plus-*-{tid}.ipepatch"))
+                if legacy:
+                    cand = legacy[-1]
+                    break
         if cand is None:
             raise ValueError(f"Cannot find {name}; pass --patch FILE")
         found.append(cand)
@@ -41,7 +47,7 @@ def find_patches(explicit: str | None) -> list[Path]:
 
 
 def default_output(src: Path) -> Path:
-    stem = src.stem + "_pixo141plus"
+    stem = src.stem + "_pixo-plus"
     out = src.with_name(stem + src.suffix)
     n = 2
     while out.exists():
@@ -85,7 +91,7 @@ def gui() -> int:
     root = tk.Tk()
     root.withdraw()
     messagebox.showinfo(
-        "Pixo OS 1.4.1 Plus v1.3.1",
+        f"Pixo Plus v{ap.PATCH_VERSION}",
         "Select YOUR OWN stock iPod mini 1G or 2G 1.4.1 firmware (dump, .ipsw, or osos).\n"
         "Generation (1st Gen Experimental vs 2nd Gen) is auto-detected.\n"
         "The original file is never modified.",

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Verify dist/*.ipepatch (v1.3.1 dual-target 1G & 2G). Works only in a temp dir that is always removed.
+"""Verify dist/*.ipepatch (v1.3.2 dual-target 1G & 2G). Works only in a temp dir that is always removed.
 
 Checks:
-  - v1.1.0, v1.2.0 & v1.3.0 patches removed; both v1.3.1 mini2g & mini1g patches valid
+  - v1.1.0, v1.2.0, v1.3.0 & v1.3.1 patches removed; both v1.3.2 mini2g & mini1g patches valid
   - Zero >=64B stock Apple ROM spans across BOTH 2G & 1G stock ROMs for both patches
   - Mini 2G: MacPod / album MacPod / WinPod (+high dpua + album) / compact / .ipsw / raw osos
   - Mini 1G: Apple 3.1.4.1 IPSW / HP 6.1.4.1 IPSW / compact Firmware-3.2.6.1 / synthetic 32M MacPod
@@ -40,6 +40,8 @@ LEGACY_PATCH_120_2G = ROOT / "dist" / "pixo141plus-v1.2.0-mini2g.ipepatch"
 LEGACY_PATCH_120_1G = ROOT / "dist" / "pixo141plus-v1.2.0-mini1g.ipepatch"
 LEGACY_PATCH_130_2G = ROOT / "dist" / "pixo141plus-v1.3.0-mini2g.ipepatch"
 LEGACY_PATCH_130_1G = ROOT / "dist" / "pixo141plus-v1.3.0-mini1g.ipepatch"
+LEGACY_PATCH_131_2G = ROOT / "dist" / "pixo141plus-v1.3.1-mini2g.ipepatch"
+LEGACY_PATCH_131_1G = ROOT / "dist" / "pixo141plus-v1.3.1-mini1g.ipepatch"
 
 H_MDFW_2G, H_OSOS_2G = mk.H_MDFW, mk.H_FINAL
 H_FW_1G, H_OSOS_1G = mk.H_FW_1G, mk.H_FINAL_1G
@@ -120,21 +122,24 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ipepatch_verify_", dir="/tmp"))
     try:
         check(
-            "superseded v1.1.0/v1.2.0/v1.3.0 patches removed",
+            "superseded v1.1.0/v1.2.0/v1.3.0/v1.3.1 patches removed",
             not LEGACY_PATCH.exists()
             and not LEGACY_PATCH_120_2G.exists()
             and not LEGACY_PATCH_120_1G.exists()
             and not LEGACY_PATCH_130_2G.exists()
-            and not LEGACY_PATCH_130_1G.exists(),
+            and not LEGACY_PATCH_130_1G.exists()
+            and not LEGACY_PATCH_131_2G.exists()
+            and not LEGACY_PATCH_131_1G.exists(),
         )
-        check("v1.3.1 mini2g & mini1g patches exist", PATCH_2G.is_file() and PATCH_1G.is_file())
+        check("v1.3.2 mini2g & mini1g patches exist", PATCH_2G.is_file() and PATCH_1G.is_file())
 
         meta2, blob2 = ap.read_patch(PATCH_2G)
         meta1, blob1 = ap.read_patch(PATCH_1G)
 
         check(
-            "mini2g patch metadata v1.3.1",
-            meta2.get("version") == "1.3.1"
+            "mini2g patch metadata v1.3.2",
+            meta2.get("version") == "1.3.2"
+            and meta2.get("name") == "Pixo Plus"
             and meta2.get("target") == "mini2g"
             and meta2.get("experimental") is False
             and meta2.get("tail") == [0x33EC3C, 0x386B38]
@@ -143,8 +148,9 @@ def main() -> int:
             and meta2.get("dst_osos_sha256") == H_OSOS_2G,
         )
         check(
-            "mini1g patch metadata v1.3.1",
-            meta1.get("version") == "1.3.1"
+            "mini1g patch metadata v1.3.2",
+            meta1.get("version") == "1.3.2"
+            and meta1.get("name") == "Pixo Plus"
             and meta1.get("target") == "mini1g"
             and meta1.get("experimental") is True
             and meta1.get("tail") == [0x33ECE4, 0x386BB0]
@@ -281,10 +287,10 @@ def main() -> int:
 
         # ---- 3. Cross-generation mismatch & negative rejections ----
         mismatch_cases = [
-            ("2G patch rejects 1G raw osos", meta2, blob2, stock_osos_1g, "1st Gen", "pixo141plus-v1.3.1-mini1g.ipepatch"),
-            ("2G patch rejects 1G Firmware-3.2.6.1", meta2, blob2, fw_3261, "1st Gen", "pixo141plus-v1.3.1-mini1g.ipepatch"),
-            ("1G patch rejects 2G raw osos", meta1, blob1, stock_osos_2g, "2nd Gen", "pixo141plus-v1.3.1-mini2g.ipepatch"),
-            ("1G patch rejects 2G stock_mdfw.bin", meta1, blob1, stock_mdfw_2g, "2nd Gen", "pixo141plus-v1.3.1-mini2g.ipepatch"),
+            ("2G patch rejects 1G raw osos", meta2, blob2, stock_osos_1g, "1st Gen", "pixo-plus-v1.3.2-mini1g.ipepatch"),
+            ("2G patch rejects 1G Firmware-3.2.6.1", meta2, blob2, fw_3261, "1st Gen", "pixo-plus-v1.3.2-mini1g.ipepatch"),
+            ("1G patch rejects 2G raw osos", meta1, blob1, stock_osos_2g, "2nd Gen", "pixo-plus-v1.3.2-mini2g.ipepatch"),
+            ("1G patch rejects 2G stock_mdfw.bin", meta1, blob1, stock_mdfw_2g, "2nd Gen", "pixo-plus-v1.3.2-mini2g.ipepatch"),
         ]
         for nm, m, b, data, exp_gen, exp_fn in mismatch_cases:
             try:
@@ -300,13 +306,13 @@ def main() -> int:
             check("2G patch rejects 1G iPod_3.1.4.1.ipsw", False)
         except ValueError as exc:
             check("2G patch rejects 1G iPod_3.1.4.1.ipsw",
-                  "1st Gen" in str(exc) and "pixo141plus-v1.3.1-mini1g.ipepatch" in str(exc) and not (tmp / "bad_cross.ipsw").exists())
+                  "1st Gen" in str(exc) and "pixo-plus-v1.3.2-mini1g.ipepatch" in str(exc) and not (tmp / "bad_cross.ipsw").exists())
         try:
             ap.patch_file(meta1, blob1, tmp / "in_2g.ipsw", tmp / "bad_cross2.ipsw")
             check("1G patch rejects 2G .ipsw", False)
         except ValueError as exc:
             check("1G patch rejects 2G .ipsw",
-                  "2nd Gen" in str(exc) and "pixo141plus-v1.3.1-mini2g.ipepatch" in str(exc) and not (tmp / "bad_cross2.ipsw").exists())
+                  "2nd Gen" in str(exc) and "pixo-plus-v1.3.2-mini2g.ipepatch" in str(exc) and not (tmp / "bad_cross2.ipsw").exists())
 
         bad2 = bytearray(stock_osos_2g); bad2[1000] ^= 1
         bad1 = bytearray(stock_osos_1g); bad1[1000] ^= 1
@@ -336,7 +342,19 @@ def main() -> int:
         r_cross = subprocess.run([sys.executable, str(HERE / "apply_patch.py"), str(PATCH_2G),
                                   str(ipsw_3141), str(tmp / "cli_bad.ipsw")], capture_output=True, text=True)
         check("CLI cross-gen mismatch fails closed with hint",
-              r_cross.returncode != 0 and "1st Gen" in r_cross.stderr and "pixo141plus-v1.3.1-mini1g.ipepatch" in r_cross.stderr)
+              r_cross.returncode != 0 and "1st Gen" in r_cross.stderr and "pixo-plus-v1.3.2-mini1g.ipepatch" in r_cross.stderr)
+
+        # Legacy pixo141plus-* filename compatibility check (read via fallback & explicit path)
+        leg_dir = tmp / "legacy_dist"
+        leg_dir.mkdir()
+        leg_2g = leg_dir / "pixo141plus-v1.3.1-mini2g.ipepatch"
+        shutil.copy2(PATCH_2G, leg_2g)
+        leg_patches = ap.find_default_patches([leg_dir])
+        leg_out = tmp / "legacy_out.bin"
+        leg_kind = ap.patch_file(leg_patches["mini2g"][0], leg_patches["mini2g"][1],
+                                 ROOT / "baselines" / "stock_mdfw.bin", leg_out)
+        check("legacy pixo141plus-* filename accepted via fallback",
+              leg_kind == "macpod_32m" and sha(leg_out.read_bytes()) == H_MDFW_2G)
 
         auto_2g = tmp / "auto_2g.bin"
         auto_1g = tmp / "auto_1g.ipsw"

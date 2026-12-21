@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixo OS 1.4.1 Plus — guided "Flash my iPod" tool for iPod mini 1st Gen & 2nd Gen.
+"""Pixo Plus — guided "Flash my iPod" tool for iPod mini 1st Gen & 2nd Gen.
 
 Wraps Rockbox's `ipodpatcher` (not bundled: download it from rockbox.org and put it next to this
 tool or on PATH) with the safety checks it lacks:
@@ -47,8 +47,14 @@ class Abort(Exception):
 def find_patches() -> dict[str, tuple[dict, bytes]]:
     dirs = (HERE, HERE.parent / "dist", Path(__file__).resolve().parent.parent / "dist", Path.cwd(), Path.cwd() / "dist")
     paths: list[Path] = []
-    for name in PATCH_NAMES:
+    for tid, name in ap.PATCH_FILENAMES.items():
         cand = next((base / name for base in dirs if (base / name).is_file()), None)
+        if cand is None:
+            for base in dirs:
+                legacy = sorted(base.glob(f"pixo141plus-*-{tid}.ipepatch"))
+                if legacy:
+                    cand = legacy[-1]
+                    break
         if cand is None:
             raise Abort(f"Cannot find {name} next to the tool.")
         paths.append(cand)
@@ -144,7 +150,7 @@ def flash(a: argparse.Namespace) -> int:
     except ValueError as exc:
         patched_model = already_patched(raw, patches)
         if patched_model:
-            raise Abort(f"This iPod already has Pixo OS 1.4.1 Plus ({patched_model}). Nothing to do.")
+            raise Abort(f"This iPod already has Pixo Plus ({patched_model}). Nothing to do.")
         raise Abort(f"Refusing to continue: {exc}\nNothing was written. Your backup is at {backup}.")
     tid = ap.patch_target_id(meta)
     model = meta.get("model", ap.TARGET_SPECS[tid]["label"])
@@ -157,7 +163,7 @@ def flash(a: argparse.Namespace) -> int:
         )
 
     print("3/5  Patching (hash-verified)…")
-    out = new_path(bdir, f"pixo141plus_{tid}_mdfw")
+    out = new_path(bdir, f"pixo-plus_{tid}_mdfw")
     out.write_bytes(patched)
     print(f"     Patched image: {out} (sha256 {ap.sha(patched)[:16]}…)")
 
@@ -175,7 +181,7 @@ def flash(a: argparse.Namespace) -> int:
         pass
     if ok:
         check.unlink(missing_ok=True)
-        print(f"\nSUCCESS: the iPod ({model}) holds Pixo OS 1.4.1 Plus. Eject it, then disconnect and let it reboot.")
+        print(f"\nSUCCESS: the iPod ({model}) holds Pixo Plus. Eject it, then disconnect and let it reboot.")
         print(f"Your original firmware backup is kept at: {backup}")
         return 0
     print("\nWARNING: read-back does NOT match. Do not disconnect yet. Retry the write, or restore your backup:")
@@ -203,7 +209,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--device", help="raw device for ipodpatcher (e.g. /dev/sdb or \\\\.\\PhysicalDrive1); auto-detect if omitted")
     p.add_argument("--ipodpatcher", help="path to the ipodpatcher binary")
-    p.add_argument("--backup-dir", default="~/pixo141plus-backups")
+    p.add_argument("--backup-dir", default="~/pixo-plus-backups")
     p.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     p.add_argument("--allow-non-root", action="store_true")
     p.add_argument("--restore", metavar="BACKUP.bin")
