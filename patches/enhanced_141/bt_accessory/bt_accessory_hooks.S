@@ -37,6 +37,9 @@ bt_acc_do_sleep_hook:
 #ifdef BT_ACC_WITH_UP_NEXT
     bl      up_next_on_sleep
 #endif
+#ifdef BT_ACC_WITH_LYRICS
+    bl      lyrics_on_sleep
+#endif
     pop     {r0-r3, r12, lr}
 #ifdef BT_ACC_WITH_SLEEP_EOT
     b       sleep_eot_do_sleep_hook
@@ -161,6 +164,8 @@ bt_acc_prefs_load_hook:
     b       iem_audio_prefs_load_hook
 #elif defined(BT_ACC_WITH_HW_TONE)
     b       hw_tone_prefs_load_hook
+#elif defined(BT_ACC_NEXT_PREFS_ARTIST_CHRONO)
+    b       artist_chrono_prefs_load_hook
 #else
     mov     r0, #1
     pop     {r4, r5, r6, pc}
@@ -183,6 +188,8 @@ bt_acc_prefs_reset_hook:
     b       iem_audio_prefs_reset_hook
 #elif defined(BT_ACC_WITH_HW_TONE)
     b       hw_tone_prefs_reset_hook
+#elif defined(BT_ACC_NEXT_PREFS_ARTIST_CHRONO)
+    b       artist_chrono_prefs_reset_hook
 #else
     pop     {r3, r4, r5, pc}
 #endif

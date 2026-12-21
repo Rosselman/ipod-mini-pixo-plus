@@ -34,10 +34,12 @@ typedef int i32;
 #define FW_OBJ_LOOKUP      CALL(FW_A_000623FC, void *(*)(u32))
 #define FW_GET_VIEW_MGR    CALL(FW_A_0006966C, u8 *(*)(void))
 #define FW_TIMER_INIT      CALL(FW_A_00087184, void (*)(void *, void *, u32))
-#define FW_POP_SCREEN      CALL(FW_A_000A4E44, void (*)(u8 *, int, u32))
+#define FW_SEND_CMD        CALL(FW_A_0008C664, int (*)(u32, void *))
 #define FW_TIMER_SET_MS    CALL(FW_A_000C6DB4, void (*)(void *, u32))
 #define FW_TIMER_START     CALL(FW_A_000CBA30, void (*)(void *))
 #define FW_TIMER_STOP      CALL(FW_A_000CC7F4, void (*)(void *))
+
+#define CMD_ATOM_1712      0x1AC2u /* Atom 1712 (1712 * 4 + 2): native MENU pop */
 
 #define TAG_TIME  0x74696D65u /* 'time' */
 #define TAG_WHEEL 0x5765656Cu /* 'Weel' */
@@ -183,12 +185,12 @@ void np_ctx_on_timer(void) {
             FW_TIMER_START(g_np_ctx.timer);
             return;
         }
-        npc_reset();
         u8 *parent = (u8 *)WORD((u8 *)head, 0x04u);
+        npc_reset();
         if (!parent)
             return;
         ++g_np_ctx.dismissals;
-        FW_POP_SCREEN(app, 1, WORD(parent, 0x08u));
+        (void)FW_SEND_CMD(CMD_ATOM_1712, (void *)0);
         return;
     }
     npc_reset();

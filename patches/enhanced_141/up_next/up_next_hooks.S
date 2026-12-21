@@ -69,6 +69,9 @@ up_next_tick_hook:
 up_next_do_sleep_hook:
     push    {r0, r1, r2, r3, ip, lr}
     bl      up_next_on_sleep
+#ifdef UP_NEXT_WITH_LYRICS
+    bl      lyrics_on_sleep
+#endif
     pop     {r0, r1, r2, r3, ip, lr}
     push    {r4, lr}
     ldr     pc, =FW_A_000CA448

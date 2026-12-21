@@ -170,8 +170,12 @@ hw_tone_reset_outptrs_hook:
 hw_tone_prefs_load_hook:
     mov r0, r4
     bl hw_tone_sync_prefs
+#ifdef HW_TONE_NEXT_PREFS_ARTIST_CHRONO
+    b artist_chrono_prefs_load_hook
+#else
     mov r0, #1
     pop {r4, r5, r6, pc}
+#endif
 .size hw_tone_prefs_load_hook, .-hw_tone_prefs_load_hook
 
 /* Hook 5: Preferences::reset_defaults epilogue (0x088CCC, orig: pop {r3, r4, r5, pc}).
@@ -186,7 +190,11 @@ hw_tone_prefs_reset_hook:
     strb r12, [r4, #0xB36]
     mov r0, #0
     bl hw_tone_sync_prefs
+#ifdef HW_TONE_NEXT_PREFS_ARTIST_CHRONO
+    b artist_chrono_prefs_reset_hook
+#else
     pop {r3, r4, r5, pc}
+#endif
 .size hw_tone_prefs_reset_hook, .-hw_tone_prefs_reset_hook
 
 /* Hook 6: Settings::get_property default exit (0x070A30, orig: mov r0, #0).

@@ -17,10 +17,19 @@ lyrics_settings_get_hook:
     beq     .Llyr_sget_pref
     add     r12, r12, #2                /* 0x0000616B: ScriptVM lyrics_try_prepare probe */
     cmp     r2, r12
+    beq     .Llyr_sget_probe
+    add     r12, r12, #2                /* 0x0000616D: ScriptVM Atom 1855 lyrics_wake_keep */
+    cmp     r2, r12
     bne     .Llyr_sget_next
     push    {r0-r3, r12, lr}
     mov     r0, r5
+    bl      lyrics_wake_keep
+    b       .Llyr_sget_probe_ret
+.Llyr_sget_probe:
+    push    {r0-r3, r12, lr}
+    mov     r0, r5
     bl      lyrics_try_prepare
+.Llyr_sget_probe_ret:
     mov     r11, r0
     pop     {r0-r3, r12, lr}
     ldr     r12, =0x70724944             /* 'prID' */
@@ -185,4 +194,18 @@ lyrics_unmount_hook:
     ldr     pc, =FW_A_000CC98C
     .ltorg
     .size lyrics_unmount_hook, .-lyrics_unmount_hook
+#endif
+
+#if !defined(LYRICS_WITH_BT_ACCESSORY) && !defined(LYRICS_WITH_SLEEP_EOT) && !defined(LYRICS_WITH_UP_NEXT)
+/* Standalone Hook 6: App::do_sleep_expire (0x0CA444 2G / 0x0CA2AC 1G, orig: push {r4, lr}). */
+    .global lyrics_do_sleep_hook
+    .type lyrics_do_sleep_hook, %function
+lyrics_do_sleep_hook:
+    push    {r0-r3, r12, lr}
+    bl      lyrics_on_sleep
+    pop     {r0-r3, r12, lr}
+    push    {r4, lr}
+    ldr     pc, =FW_A_000CA448
+    .ltorg
+    .size lyrics_do_sleep_hook, .-lyrics_do_sleep_hook
 #endif

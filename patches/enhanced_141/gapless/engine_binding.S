@@ -29,6 +29,8 @@ gapless_file_append:
     ldr     ip, [sp, #396]
     ldr     r3, =FW_STAGE_AFTER_BL
     cmp     ip, r3
+    ldrne   r3, =gapless_stage_tail_ret
+    cmpne   ip, r3
     addeq   r3, r5, #0x2a8
     movne   r3, #0
     mov     ip, r3
@@ -52,6 +54,8 @@ gapless_cached_file_append:
     ldr     r0, [sp, #(396+12)]
     ldr     r1, =FW_STAGE_AFTER_BL
     cmp     r0, r1
+    ldrne   r1, =gapless_stage_tail_ret
+    cmpne   r0, r1
     bne     .Luntimed_cache
     ldr     r0, [sp, #(368+12)]
     ldr     r1, [r0, #0xc]
@@ -166,7 +170,19 @@ gapless_bind_selection:
     bne     .Lcopy_info
     ldrsb   ip, [r6, #24]
     cmp     ip, #0
-    blt     .Lcopy_info
+    bge     .Lbind_music
+    push    {r0-r3}
+    ldr     ip, =gapless_engine_timing
+    mov     r0, #0
+    mov     r1, #0
+    mov     r2, #0
+    mov     r3, #0
+    stmia   ip!, {r0-r3}
+    stmia   ip!, {r0-r3}
+    str     r0, [ip]
+    pop     {r0-r3}
+    b       .Lcopy_info
+.Lbind_music:
     push    {r0-r5, r12, lr}
     DIAG_INC DG_BIND
     DIAG_TIME DG_T_BIND

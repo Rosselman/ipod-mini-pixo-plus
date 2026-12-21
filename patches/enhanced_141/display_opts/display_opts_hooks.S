@@ -100,6 +100,8 @@ display_opts_prefs_load_hook:
     b       iem_audio_prefs_load_hook
 #elif defined(DISPLAY_OPTS_NEXT_PREFS_HW_TONE)
     b       hw_tone_prefs_load_hook
+#elif defined(DISPLAY_OPTS_NEXT_PREFS_ARTIST_CHRONO)
+    b       artist_chrono_prefs_load_hook
 #else
     mov     r0, #1
     pop     {r4, r5, r6, pc}
@@ -124,6 +126,8 @@ display_opts_prefs_reset_hook:
     b       iem_audio_prefs_reset_hook
 #elif defined(DISPLAY_OPTS_NEXT_PREFS_HW_TONE)
     b       hw_tone_prefs_reset_hook
+#elif defined(DISPLAY_OPTS_NEXT_PREFS_ARTIST_CHRONO)
+    b       artist_chrono_prefs_reset_hook
 #else
     pop     {r3, r4, r5, pc}
 #endif

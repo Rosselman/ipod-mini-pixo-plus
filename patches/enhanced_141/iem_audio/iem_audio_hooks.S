@@ -113,6 +113,8 @@ iem_audio_prefs_load_hook:
     pop {r0-r3, r12, lr}
 #ifdef IEM_NEXT_HW_TONE_PREFS
     b hw_tone_prefs_load_hook
+#elif defined(IEM_NEXT_PREFS_ARTIST_CHRONO)
+    b artist_chrono_prefs_load_hook
 #else
     mov r0, #1
     pop {r4, r5, r6, pc}
@@ -133,6 +135,8 @@ iem_audio_prefs_reset_hook:
     pop {r0-r3, r12, lr}
 #ifdef IEM_NEXT_HW_TONE_PREFS
     b hw_tone_prefs_reset_hook
+#elif defined(IEM_NEXT_PREFS_ARTIST_CHRONO)
+    b artist_chrono_prefs_reset_hook
 #else
     pop {r3, r4, r5, pc}
 #endif

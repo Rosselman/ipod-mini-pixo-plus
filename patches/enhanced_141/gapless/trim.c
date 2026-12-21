@@ -388,9 +388,36 @@ uint32_t gapless_trim_state_is(const uint8_t *engine, uint32_t state) {
   return 1;
 }
 
+uint32_t gapless_is_clock_stale_for_cookie(uint32_t req_ck) {
+  uint32_t sc = producer.started_cookie;
+  return (req_ck != 0u && sc != 0u && sc != req_ck) ? 1u : 0u;
+}
+
+void gapless_invalidate_prequeue(void) {
+  gapless_handoff_state[44u / 4u] = 0u;
+  gapless_handoff_state[48u / 4u] = 0u;
+  gapless_handoff_state[52u / 4u] = 0u;
+  gapless_handoff_state[56u / 4u] = 0u;
+  prewake_cookie = 0u;
+  gapless_restore_monitor_period();
+}
+
+void gapless_on_sync_stop(void) {
+  gapless_invalidate_prequeue();
+  gapless_handoff_state[60u / 4u] = 0u;
+  gapless_handoff_state[80u / 4u] = 0u;
+  gapless_handoff_state[84u / 4u] = 0u;
+  gapless_handoff_state[40u / 4u] = 0u;
+  producer.started_cookie = 0u;
+  gapless_engine_timing.cookie = 0u;
+}
+
 uint32_t gapless_trim_dispose(uint8_t *tply, const uint8_t *request) {
   uint32_t cookie = rd32(request, 0x2cc), playing = gapless_engine_timing.cookie;
-  if (!cookie || !playing || cookie == playing || rd32(tply, 0) != 0x74706c79u)
+  const uint8_t *last = (const uint8_t *)(uintptr_t)gapless_handoff_state[HANDOFF_LAST_REQUEST];
+  int superseded_by_live = (last != NULL && last != request && rd8(last, 0x2b6) == 1u);
+  if (!cookie || rd32(tply, 0) != 0x74706c79u ||
+      (!superseded_by_live && (!playing || cookie == playing)))
     return 0;
   tply[0x22a] = 1;
   *(volatile uint32_t *)(tply + 0x224) =

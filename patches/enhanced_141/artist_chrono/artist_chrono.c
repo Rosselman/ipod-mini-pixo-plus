@@ -1,8 +1,7 @@
-/* Chronological ("Year+" / "Year-") Artist Albums & "All"-Track Ordering (prefs[0xB3C])
- * for iPod Mini 2G (Pixo OS 1.4.1).
- *   prefs[0xB3C] == 0: Title (stock Pixo alphabetical order)
- *   prefs[0xB3C] == 1: Year+ (ascending release year, undated year == 0 at end)
- *   prefs[0xB3C] == 2: Year- (descending release year, undated year == 0 at end)
+/* Chronological ("Year+" / "Year-") Artist Albums (0x61F0, bits 0..1) &
+ * Global Album Sort (0x6200, bits 2..3) packed in prefs[0xB3C]
+ * for iPod Mini 2G / Mini 1G (Pixo OS 1.4.1).
+ *   each 2-bit nibble: 0=Title, 1=Year+ (asc), 2=Year- (desc), undated year==0 last
  * Zero .data, zero .rodata, zero .bss, zero compiler-synthesized memcpy/memset.
  */
 #include "../common/fw_addrs.h"
@@ -53,18 +52,25 @@ static u32 artist_chrono_mode(u8 *query) {
     u8 *prefs;
     u16 art_len;
     u32 raw;
+    u32 mode;
     if (!query)
         return 0u;
     prefs = (u8 *)WORD(query, 0x00u);
     if (!prefs)
         return 0u;
-    raw = prefs[0xB3Cu];
-    if (raw != 1u && raw != 2u)
-        return 0u;
     if (WORD(query, 0x40u) != 0u || BYTE(query, 0xAB5u) != 0u)
         return 0u;
+    raw = prefs[0xB3Cu];
     art_len = HALF(query, 0x270u);
-    return (art_len != 0u && art_len <= 255u) ? raw : 0u;
+    if (art_len >= 1u && art_len <= 255u) {
+        mode = raw & 0x03u;
+        return (mode <= 2u) ? mode : 0u;
+    }
+    if (art_len == 0u) {
+        mode = (raw >> 2) & 0x03u;
+        return (mode <= 2u) ? mode : 0u;
+    }
+    return 0u;
 }
 
 int artist_chrono_is_all_songs(u8 *query, u8 *src_pl, u32 sort_order) {
@@ -527,15 +533,24 @@ static void notify_settings_prop(u8 *settings, u32 prop) {
     CALL(vt + rel, void (*)(u8 *, u32, u32))(settings, 0x2A2A2A2Au, prop);
 }
 
-u32 artist_chrono_set(u8 *settings, u32 tag, const u16 *value) {
+u32 artist_chrono_set(u8 *settings, u32 tag, u32 prop_id, const u16 *value) {
     u8 *bridge;
     u8 *prefs;
     u32 raw;
+    u32 shift;
     u32 cur;
+    u32 other;
     u32 next;
+    u32 next_byte;
     u32 v;
 
     if (!settings || tag != 0x70724944u || !value)
+        return 0u;
+    if (prop_id == 0x61F0u)
+        shift = 0u;
+    else if (prop_id == 0x6200u)
+        shift = 2u;
+    else
         return 0u;
     bridge = (u8 *)WORD(settings, 0x58u);
     prefs = bridge ? (u8 *)WORD(bridge, 0x00u) : (u8 *)0;
@@ -543,7 +558,12 @@ u32 artist_chrono_set(u8 *settings, u32 tag, const u16 *value) {
         return 0u;
 
     raw = prefs[0xB3Cu];
-    cur = (raw <= 2u) ? raw : 0u;
+    cur = (raw >> shift) & 0x03u;
+    if (cur > 2u)
+        cur = 0u;
+    other = (raw >> (shift ^ 2u)) & 0x03u;
+    if (other > 2u)
+        other = 0u;
     v = *value;
     if (v == 0x283Fu) {
         next = (cur < 2u) ? (cur + 1u) : 0u;
@@ -557,13 +577,14 @@ u32 artist_chrono_set(u8 *settings, u32 tag, const u16 *value) {
         return 0u;
     }
 
-    if (raw != next) {
+    next_byte = (next << shift) | (other << (shift ^ 2u));
+    if (raw != next_byte) {
         u8 *owner;
         u8 *ui;
         u8 *query;
-        prefs[0xB3Cu] = (u8)next;
+        prefs[0xB3Cu] = (u8)next_byte;
         FW_PREFS_MARK_DIRTY(prefs);
-        notify_settings_prop(settings, 0x61F0u);
+        notify_settings_prop(settings, prop_id);
         owner = FW_GET_OWNER();
         ui = owner ? (u8 *)WORD(owner, 0x18u) : (u8 *)0;
         query = ui ? (u8 *)WORD(ui, 0x1Cu) : (u8 *)0;

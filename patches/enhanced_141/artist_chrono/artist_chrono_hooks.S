@@ -127,6 +127,7 @@ artist_chrono_copy_nth_hook:
 artist_chrono_settings_get_hook:
     ldr r12, =0x000061F0
     cmp r2, r12
+    cmpne r2, #0x6200
     bne .Lac_sget_next
     ldr r12, [r5, #0x58]
     mov r11, #0
@@ -136,6 +137,9 @@ artist_chrono_settings_get_hook:
     beq .Lac_sget_map
     ldr r3, =0x00000B3C
     ldrb r11, [r12, r3]
+    cmp r2, #0x6200
+    moveq r11, r11, lsr #2
+    and r11, r11, #3
 .Lac_sget_map:
     cmp r11, #1
     ldreq r11, =0x000061F2
@@ -180,10 +184,12 @@ artist_chrono_settings_get_hook:
 artist_chrono_settings_set_hook:
     ldr r12, =0x000061F0
     cmp r6, r12
+    cmpne r6, #0x6200
     bne .Lac_sset_next
     push {r0-r3, r12, lr}
     mov r0, r4
-    mov r2, r5
+    mov r2, r6
+    mov r3, r5
     bl artist_chrono_set
     mov r8, r0
     pop {r0-r3, r12, lr}
@@ -207,6 +213,44 @@ artist_chrono_settings_set_hook:
 #endif
 .size artist_chrono_settings_set_hook, .-artist_chrono_settings_set_hook
 .ltorg
+
+/* Preferences::load sole epilogue (0x0AF228 2G / 0x0AEF14 1G, orig: pop {r4, r5, r6, pc}).
+ * Live: r4 = prefs wrapper base. Independently sanitizes bits 0..1 (Artist Albums)
+ * and bits 2..3 (Album Sort) in prefs[0xB3C] so v1.3.x values {0,1,2} preserve Artist
+ * Albums and default global Albums to 0 (Title).
+ */
+.global artist_chrono_prefs_load_hook
+.type artist_chrono_prefs_load_hook, %function
+artist_chrono_prefs_load_hook:
+    cmp r4, #0
+    beq .Lac_pload_done
+    ldrb r0, [r4, #0xB3C]
+    and r1, r0, #3
+    cmp r1, #3
+    movcs r1, #0
+    mov r2, r0, lsr #2
+    and r2, r2, #3
+    cmp r2, #3
+    movcs r2, #0
+    orr r1, r1, r2, lsl #2
+    cmp r1, r0
+    strneb r1, [r4, #0xB3C]
+.Lac_pload_done:
+    mov r0, #1
+    pop {r4, r5, r6, pc}
+.size artist_chrono_prefs_load_hook, .-artist_chrono_prefs_load_hook
+
+/* Preferences::reset_defaults epilogue (0x088CCC 2G / 0x088998 1G, orig: pop {r3, r4, r5, pc}).
+ * Live: r4 = prefs + 8 -> [r4, #0xB34] == prefs[0xB3C].
+ */
+.global artist_chrono_prefs_reset_hook
+.type artist_chrono_prefs_reset_hook, %function
+artist_chrono_prefs_reset_hook:
+    cmp r4, #0
+    movne r12, #0
+    strneb r12, [r4, #0xB34]
+    pop {r3, r4, r5, pc}
+.size artist_chrono_prefs_reset_hook, .-artist_chrono_prefs_reset_hook
 
 #ifdef ARTIST_CHRONO_WITH_LETTERS_SCROLL
 /* Hook 7: List::on_wheel fast-scroll dispatch (0x0824F0, orig: cmp r5, #0).

@@ -25,9 +25,9 @@ from verify_mini1g_m1b import _check_mul_rd_eq_rm, _decode_arm_branch_target, _w
 
 
 FROZEN_MINI2G_V120_SHA256 = {
-    "build/enhanced_141.elf": "e8bf4bab1b3bc2ff4d37c2f050d7e75cc1f01b560c01fef82d1d746dc0902873",
-    "build/mini2g_141_enhanced_osos.bin": "157bc3afad86214e8f6fbeb2386e9f620ab201814f50d075a21b35bb943dcf3b",
-    "build/mini2g_141_enhanced_mdfw.bin": "d9c882702e4334525c50246baa74c53d5dd641c05fa1b23a03d658b5e13aac25",
+    "build/enhanced_141.elf": "78cee35ed0124cdf2f6e8520f2d5ebbcc935e42c73e95afc34d217aa1d2c3282",
+    "build/mini2g_141_enhanced_osos.bin": "a1d71e13759198058a7301272e2282aaaf0b659c07b2e5eb6df69d57ce2ddc39",
+    "build/mini2g_141_enhanced_mdfw.bin": "63e5e06dae0dfb0cc551c585ee164f39745bddd6ff7445ebf174d29deabaacc3",
 }
 
 FORBIDDEN_MINI2G_IRAM_WORDS = {
@@ -318,7 +318,7 @@ def suite_m2_1_static_iram_heap_permutations(
 
     # 2. 8-feature Mini 1G M2 ELF/OSOS/IRAM/Heap audit
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
-        m2_elf, m2_osos, m2_manifest, 21312, "M2-8feat"
+        m2_elf, m2_osos, m2_manifest, 21320, "M2-8feat"
     )
     meta = _load_elf_symbol_meta(m2_elf)
     hook_addr, hook_sz = meta["hw_tone_reset_outptrs_hook"]
@@ -486,7 +486,7 @@ def suite_m2_1_static_iram_heap_permutations(
 
     details.append(
         f"PASS [Suite M2-1]: mini2g v1.2.0 SHA-256 100% frozen; Mini 1G M2 (.data=0, .text={m2_manifest['sections']['text']}B, "
-        f".rodata={m2_manifest['sections']['rodata']}B, .bss=21312B, 0x40017E8C+0x0013B4C4 IRAM < 0x40018000, "
+        f".rodata={m2_manifest['sections']['rodata']}B, .bss=21320B, 0x40017E8C+0x0013B4C4 IRAM < 0x40018000, "
         f"heap_floor=0x{heap_start:08X} free={heap_size:,}B); standalone permutations {', '.join(perm_summaries)} verified."
     )
     return True, details

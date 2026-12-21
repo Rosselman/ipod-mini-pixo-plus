@@ -55,6 +55,15 @@ jack_resume_stop_hook:
     mov r1, #0
     strb r1, [r0]
     pop {r0, r1}
+#ifdef JACK_RESUME_WITH_GAPLESS
+    push {r0-r3, r12, lr}
+    mrs r1, cpsr
+    push {r1}
+    bl gapless_on_sync_stop
+    pop {r1}
+    msr cpsr_f, r1
+    pop {r0-r3, r12, lr}
+#endif
     push {r3, r4, r5, lr}
     ldr pc, =FW_A_000A4110
 .size jack_resume_stop_hook, .-jack_resume_stop_hook

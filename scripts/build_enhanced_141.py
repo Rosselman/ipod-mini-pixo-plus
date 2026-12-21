@@ -1457,6 +1457,39 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
             )
             updated_funcs.append((atom, argc, local, max(stack, 3), guard_1708_lyr + code))
             patched_atoms.add(1708)
+        elif atom == 1855:
+            if (
+                len(code) != 138
+                or code[3:6] != bytes.fromhex("070085")
+                or code[47:50] != bytes.fromhex("06002f")
+                or code[71:74] != bytes.fromhex("060017")
+                or code[74:82] != bytes.fromhex("3b06ab393a000002")
+            ):
+                raise ValueError(f"Unexpected TCmd atom 1855 bytecode: {code.hex()}")
+            keep_then = (
+                b"\x6c\x08\xac\x43\x6d\x08\xac\x02"
+                + tcmd_method(0x195, b"\x43", owner=0x8EC)
+                + b"\x43\x05"
+            )
+            guard_1855_lyr = (
+                tcmd_method(0x13F, tcmd_int(0x616D), tcmd_int(0x2780), owner=0x8C6, keep=True)
+                + tcmd_int(0x27A1)
+                + b"\x12"
+                + tcmd_op(0x07, 3 + len(keep_then))
+                + keep_then
+            )
+            delta = len(guard_1855_lyr)
+            patched_1855 = bytearray(code)
+            for joff in (3, 47, 71):
+                old_rel = (patched_1855[joff + 1] << 8) | patched_1855[joff + 2]
+                new_rel = old_rel + delta
+                patched_1855[joff + 1] = (new_rel >> 8) & 0xFF
+                patched_1855[joff + 2] = new_rel & 0xFF
+            new_1855 = bytes(patched_1855[:74]) + guard_1855_lyr + bytes(patched_1855[74:])
+            if len(new_1855) % 2:
+                new_1855 += b"\x00"
+            updated_funcs.append((atom, argc, local, max(stack, 4), new_1855))
+            patched_atoms.add(1855)
         elif atom == 1868:
             if code != old_1868:
                 raise ValueError(f"Unexpected TCmd atom 1868 bytecode: {code.hex()}")
@@ -1483,8 +1516,10 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
             patched_atoms.add(1900)
         else:
             updated_funcs.append((atom, argc, local, stack, code))
-    if patched_atoms != {1708, 1868, 1893, 1894, 1900}:
+    if patched_atoms != {1708, 1855, 1868, 1893, 1894, 1900}:
         raise ValueError(f"Missing expected TCmd 0x2380 atoms for lyrics: {sorted(patched_atoms)}")
+    updated_funcs = _prepend_atom_1776_guard(updated_funcs, lyr_screen, ())
+    patched_atoms.add(1776)
 
     finish = b"\x43\x05"
     open_push = tcmd_method(0x74, tcmd_sym(lyr_screen), owner=0x8A9)
@@ -4689,8 +4724,8 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_artist_chrono_resources(composer: PixoResourceComposer) -> dict:
-    """Insert Str 0x61F0..0x61F2, 0x61FC ('Artist Albums'/'Title'/'Year+'/'Year-') into Settings Menu 0x278D before Backlight Timer."""
-    for k in (0x61F0, 0x61F1, 0x61F2, 0x61FC):
+    """Insert Str 0x61F0..0x61F2, 0x61FC, 0x6200 ('Artist Albums' & 'Album Sort') into Settings Menu 0x278D before Backlight Timer."""
+    for k in (0x61F0, 0x61F1, 0x61F2, 0x61FC, 0x6200):
         for tag in composer.headers:
             if composer.has_key(tag, k):
                 raise ValueError(f"artist_chrono key {tag} 0x{k:04X} already allocated")
@@ -4721,8 +4756,11 @@ def mutate_artist_chrono_resources(composer: PixoResourceComposer) -> dict:
     ac_row = bytearray(template)
     for off, val in ((16, 0), (20, 0x61F0), (24, 0x61F0), (32, 0x61F0)):
         struct.pack_into("<I", ac_row, off, val)
+    al_row = bytearray(template)
+    for off, val in ((16, 0), (20, 0x6200), (24, 0x6200), (32, 0x6200)):
+        struct.pack_into("<I", al_row, off, val)
     insert_at = bl_idxs[0]
-    new_rows = rows[:insert_at] + [bytes(ac_row)] + rows[insert_at:]
+    new_rows = rows[:insert_at] + [bytes(ac_row), bytes(al_row)] + rows[insert_at:]
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_rows)) + b"".join(new_rows))
 
     entries = (
@@ -4730,6 +4768,7 @@ def mutate_artist_chrono_resources(composer: PixoResourceComposer) -> dict:
         (0x61F1, b"Title\x00"),
         (0x61F2, b"Year+\x00"),
         (0x61FC, b"Year-\x00"),
+        (0x6200, b"Album Sort\x00"),
     )
     for key, blob in entries:
         composer.put("Str ", key, blob, require_new=True)
@@ -6063,7 +6102,7 @@ def mutate_settings_submenus_resources(composer: PixoResourceComposer) -> dict:
     """Reorganize Settings Menu 0x278D into Sound (0x6173), Display (0x6174), and Playback (0x6175) submenus."""
     specs = (
         (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x27BE, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
-        (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x61BF)),
+        (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
         (0x6175, 0x6112, 0x6115, b"Playback\x00", (0xFFDE, 0x617E, 0x6178, 0x6179)),
     )
     reserved_ids = (0x6173, 0x6174, 0x6175, 0x6110, 0x6111, 0x6112, 0x6113, 0x6114, 0x6115)
@@ -6330,7 +6369,11 @@ def build_album_view_feature() -> FeatureSpec:
     )
 
 
-def build_gapless_feature(with_letters: bool = False, with_sleep_eot: bool = False) -> FeatureSpec:
+def build_gapless_feature(
+    with_letters: bool = False,
+    with_sleep_eot: bool = False,
+    with_jack_resume: bool = False,
+) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 gapless PCM/DAC + ALAC continuity."""
     gdir = PATCHES_DIR / "gapless"
     idir = gdir / "inline"
@@ -6438,7 +6481,14 @@ def build_gapless_feature(with_letters: bool = False, with_sleep_eot: bool = Fal
         sorted(
             {h.symbol for h in branch_hooks}
             | {j.symbol for j in overlay_jumps}
-            | {"gapless_store_request_timing", "gapless_advance_is_stale"}
+            | {
+                "gapless_store_request_timing",
+                "gapless_advance_is_stale",
+                "gapless_stage_tail_ret",
+                "gapless_is_clock_stale_for_cookie",
+                "gapless_invalidate_prequeue",
+                "gapless_on_sync_stop",
+            }
         )
     )
     if with_sleep_eot:
@@ -6450,6 +6500,11 @@ def build_gapless_feature(with_letters: bool = False, with_sleep_eot: bool = Fal
             s for s in keep_syms
             if s not in ("gapless_early_advance_guard", "gapless_eof_advance_guard")
         )
+    if not with_jack_resume:
+        branch_hooks = branch_hooks + (
+            BranchHook(0x0A410C, 0xE92D4038, "gapless_sync_stop_hook", "b"),
+        )
+        keep_syms = tuple(sorted(set(keep_syms) | {"gapless_sync_stop_hook"}))
 
     return FeatureSpec(
         name="gapless",
@@ -6470,7 +6525,8 @@ def build_gapless_feature(with_letters: bool = False, with_sleep_eot: bool = Fal
         ),
         include_dirs=(gdir,),
         defines=("GAPLESS_STOCK_STRIDE", "GAPLESS_TRIM")
-        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ()),
+        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ())
+        + (("GAPLESS_WITH_JACK_RESUME",) if with_jack_resume else ()),
         keep_symbols=keep_syms,
         branch_hooks=branch_hooks,
         overlay_jumps=overlay_jumps,
@@ -6570,6 +6626,7 @@ def build_hold_menu_feature(
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
+        ("ARTIST_CHRONO", with_artist_chrono),
     ):
         if enabled:
             defines.append(f"HM_NEXT_PREFS_{cname}")
@@ -7400,6 +7457,7 @@ def build_sleep_eot_feature(
     with_gapless: bool = False,
     with_bt_accessory: bool = False,
     with_up_next: bool = False,
+    with_lyrics: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 End-of-Track Sleep Timer."""
     sdir = PATCHES_DIR / "sleep_eot"
@@ -7429,6 +7487,8 @@ def build_sleep_eot_feature(
         defines.append("SLEEP_EOT_WITH_GAPLESS")
     if with_up_next and not with_bt_accessory:
         defines.append("SLEEP_EOT_WITH_UP_NEXT")
+    if with_lyrics and not with_bt_accessory:
+        defines.append("SLEEP_EOT_WITH_LYRICS")
     return FeatureSpec(
         name="sleep_eot",
         c_sources=(sdir / "sleep_eot.c",),
@@ -7466,10 +7526,13 @@ def build_jack_resume_feature(
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
+    with_gapless: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 3-state Headphone Jack Mode & auto-resume."""
     jdir = PATCHES_DIR / "jack_resume"
     defines: list[str] = []
+    if with_gapless:
+        defines.append("JACK_RESUME_WITH_GAPLESS")
     if with_header_battery:
         defines.append("JACK_RESUME_NEXT_HEADER_BATTERY")
     elif with_skip_guard:
@@ -7588,6 +7651,8 @@ def build_hw_tone_feature(
         defines.append("HW_TONE_WITH_IEM_AUDIO")
     if with_bt_accessory:
         defines.append("HW_TONE_WITH_BT_ACC")
+    if with_artist_chrono:
+        defines.append("HW_TONE_NEXT_PREFS_ARTIST_CHRONO")
     if with_jack_resume:
         defines.append("HW_TONE_NEXT_JACK_RESUME")
     elif with_header_battery:
@@ -7714,6 +7779,11 @@ def build_artist_chrono_feature(
             BranchHook(0x070A30, 0xE3A00000, "artist_chrono_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "artist_chrono_settings_set_hook", "b"),
         ])
+    if not with_hw_tone and not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_screen_lock and not with_hold_menu:
+        branch_hooks.extend([
+            BranchHook(0x0AF228, 0xE8BD8070, "artist_chrono_prefs_load_hook", "b"),
+            BranchHook(0x088CCC, 0xE8BD8038, "artist_chrono_prefs_reset_hook", "b"),
+        ])
     keep_syms = [
         "artist_chrono_album_index_hook",
         "artist_chrono_songs_index_hook",
@@ -7721,6 +7791,8 @@ def build_artist_chrono_feature(
         "artist_chrono_copy_nth_hook",
         "artist_chrono_settings_get_hook",
         "artist_chrono_settings_set_hook",
+        "artist_chrono_prefs_load_hook",
+        "artist_chrono_prefs_reset_hook",
         "artist_chrono_sort_album_index",
         "artist_chrono_sort_songs_index",
         "artist_chrono_copy_matching",
@@ -7822,6 +7894,8 @@ def build_up_next_feature(
         defines.append("UP_NEXT_WITH_BT_ACCESSORY")
     if with_sleep_eot:
         defines.append("UP_NEXT_WITH_SLEEP_EOT")
+    if with_lyrics and not with_bt_accessory and not with_sleep_eot:
+        defines.append("UP_NEXT_WITH_LYRICS")
 
     keep_syms = [
         "up_next_get_prop_hook",
@@ -7953,6 +8027,8 @@ def build_iem_audio_feature(
     if with_hw_tone:
         defines.append("IEM_WITH_HW_TONE")
         defines.append("IEM_NEXT_HW_TONE_PREFS")
+    elif with_artist_chrono:
+        defines.append("IEM_NEXT_PREFS_ARTIST_CHRONO")
     for cname, enabled in (
         ("ARTIST_CHRONO", with_artist_chrono),
         ("HW_TONE", with_hw_tone),
@@ -8056,6 +8132,10 @@ def build_bt_accessory_feature(
         defines.append("BT_ACC_WITH_SCREEN_LOCK")
     if with_np_actions:
         defines.append("BT_ACC_WITH_NP_ACTIONS")
+    if with_lyrics:
+        defines.append("BT_ACC_WITH_LYRICS")
+    if not with_iem_audio and not with_hw_tone and with_artist_chrono:
+        defines.append("BT_ACC_NEXT_PREFS_ARTIST_CHRONO")
     for cname, enabled in (
         ("IEM_AUDIO", with_iem_audio),
         ("ARTIST_CHRONO", with_artist_chrono),
@@ -8158,6 +8238,7 @@ def build_display_opts_feature(
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
+        ("ARTIST_CHRONO", with_artist_chrono),
     ):
         if enabled:
             defines.append(f"DISPLAY_OPTS_NEXT_PREFS_{cname}")
@@ -8381,6 +8462,7 @@ def build_screen_lock_feature(
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
+        ("ARTIST_CHRONO", with_artist_chrono),
     ):
         if enabled:
             defines.append(f"SL_NEXT_PREFS_{cname}")
@@ -8490,6 +8572,7 @@ def build_lyrics_feature(
     with_stopwatch: bool = False,
     with_pomodoro: bool = False,
     with_up_next: bool = False,
+    with_sleep_eot: bool = False,
     with_display_opts: bool = False,
     with_bt_accessory: bool = False,
     with_iem_audio: bool = False,
@@ -8519,6 +8602,13 @@ def build_lyrics_feature(
         defines.append("LYRICS_WITH_STOPWATCH")
     if with_np_actions:
         defines.append("LYRICS_WITH_NP_ACTIONS")
+    if with_bt_accessory:
+        defines.append("LYRICS_WITH_BT_ACCESSORY")
+    if with_sleep_eot:
+        defines.append("LYRICS_WITH_SLEEP_EOT")
+    if with_up_next:
+        defines.append("LYRICS_WITH_UP_NEXT")
+    has_do_sleep_owner = with_bt_accessory or with_sleep_eot or with_up_next
 
     for cname, enabled in (
         ("HOLD_MENU", with_hold_menu),
@@ -8582,6 +8672,8 @@ def build_lyrics_feature(
             "lyrics_settings_set",
             "lyrics_paint",
             "lyrics_on_progress_tick",
+            "lyrics_on_sleep",
+            "lyrics_wake_keep",
             "lyrics_on_disk_mode",
             "lyrics_ensure_loaded",
             "lyrics_load_fd",
@@ -8594,6 +8686,7 @@ def build_lyrics_feature(
                 if (not with_browse_backstack and not with_screen_lock and not with_search)
                 else ()
             ),
+            *(("lyrics_do_sleep_hook",) if not has_do_sleep_owner else ()),
         ),
         branch_hooks=(
             *((
@@ -8605,6 +8698,11 @@ def build_lyrics_feature(
             *(
                 (BranchHook(0x0CC988, 0xE92D40F8, "lyrics_unmount_hook", "b"),)
                 if (not with_browse_backstack and not with_screen_lock and not with_search)
+                else ()
+            ),
+            *(
+                (BranchHook(0x0CA444, 0xE92D4010, "lyrics_do_sleep_hook", "b"),)
+                if not has_do_sleep_owner
                 else ()
             ),
         ),
@@ -9884,6 +9982,7 @@ def main() -> int:
             return build_gapless_feature(
                 with_letters=("letters_scroll" in feature_set),
                 with_sleep_eot=("sleep_eot" in feature_set),
+                with_jack_resume=("jack_resume" in feature_set),
             )
         if name == "artists_comp":
             return build_artists_comp_feature(with_media_filter=("media_filter" in feature_set))
@@ -10023,6 +10122,7 @@ def main() -> int:
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
+                with_gapless=("gapless" in feature_set),
             )
         if name == "hw_tone":
             return build_hw_tone_feature(
@@ -10179,6 +10279,7 @@ def main() -> int:
                 with_stopwatch=("stopwatch" in feature_set),
                 with_pomodoro=("pomodoro" in feature_set),
                 with_up_next=("up_next" in feature_set),
+                with_sleep_eot=("sleep_eot" in feature_set),
                 with_display_opts=has_display_opts,
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
@@ -10253,6 +10354,7 @@ def main() -> int:
                 with_gapless=("gapless" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_up_next=("up_next" in feature_set),
+                with_lyrics=("lyrics" in feature_set),
             )
         return FEATURE_REGISTRY[name]()
 

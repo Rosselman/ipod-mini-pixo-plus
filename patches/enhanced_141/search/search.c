@@ -159,7 +159,6 @@ _Static_assert(sizeof(SearchState) == 976u, "SearchState must be 976 bytes");
 
 /* {tick_ms, step_px, hold_50ms} indexed by prefs[0xB22] bits 1..3 (0..3; 4=Off) */
 static const u32 k_style_espy10b[4] = {0x252Fu, 10u, 0u, 1u};
-static const u32 k_style_espy10[4]  = {0x252Fu, 10u, 0u, 0u};
 static const u8  k_marq_cfg[4][3] = {
     { 140u, 8u, 19u }, /* 0: Normal (950 ms hold) */
     { 140u, 4u, 20u }, /* 1: Slow  (1000 ms hold) */
@@ -1557,7 +1556,7 @@ static void search_load_hit_label(u32 hit_pos) {
 static void search_draw_badge(void *ctx, i32 top, u8 hit_type, int inverted) {
     static const u8 k_badge_glyphs[3][7] = {
         {0x0Eu, 0x11u, 0x11u, 0x1Fu, 0x11u, 0x11u, 0x11u}, /* 'A' (18 px) */
-        {0x18u, 0x18u, 0x18u, 0x18u, 0x18u, 0x18u, 0x1Fu}, /* 'L' (17 px) */
+        {0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x1Fu}, /* 'L' (1-px stem matching 'A', 'S') */
         {0x0Eu, 0x11u, 0x10u, 0x0Eu, 0x01u, 0x11u, 0x0Eu}, /* 'S' (15 px) */
     };
     u32 black = SRCH_COL_BLACK;
@@ -1612,7 +1611,7 @@ static void search_paint_dock(void *view, void *ctx) {
             u8 htype = g_search.hits[k].type;
             search_draw_badge(ctx, rtop + 2, htype, 0);
             search_load_hit_label(k);
-            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(view, k_style_espy10, ctx, &align);
+            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(view, k_style_espy10b, ctx, &align);
             i32 max_w = (htype != SRCH_HIT_SONG) ? 109 : 117;
             search_draw_str(ctx, 17, rtop + 11, max_w, (u32)align, g_search.row_utf8, 0);
             if (htype != SRCH_HIT_SONG) {

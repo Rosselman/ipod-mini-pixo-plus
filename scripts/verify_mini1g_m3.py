@@ -39,6 +39,7 @@ from verify_build_141 import (  # noqa: E402
     PixoFont,
     _load_elf_symbols,
     resolve_pixo_138x91_geometry,
+    verify_global_album_sort_rom_strict,
     verify_lyrics_rom_strict,
     verify_phase37b_hotpath_rom_strict,
     verify_portuguese_locale_rom_strict,
@@ -227,11 +228,11 @@ def suite_m3_0_static_audit(
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 140024
-        assert int(manifest["sections"]["rodata"]) == 8672
-        assert int(manifest["sections"]["resource_tail"]) == 144556
+        assert int(manifest["sections"]["text"]) == 141372
+        assert int(manifest["sections"]["rodata"]) == 8656
+        assert int(manifest["sections"]["resource_tail"]) == 144808
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 39316
+        assert int(manifest["remaining_tail_bytes"]) == 37732
         assert heap_start == 0x10538790, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
@@ -436,7 +437,7 @@ def suite_m3_1_pixo_i18n_and_parity(
     loc_s = _pixo_locale_directory_1g(stock_1g)
 
     if full_40:
-        exp_counts = {"BMap": 97, "LDTm": 1, "Menu": 41, "Str ": 612, "TCmd": 1, "Type": 116, "View": 371}
+        exp_counts = {"BMap": 97, "LDTm": 1, "Menu": 41, "Str ": 613, "TCmd": 1, "Type": 116, "View": 371}
         got_counts = {k: len(v) for k, v in main_e.items()}
         assert got_counts == exp_counts, f"MAIN counts {got_counts} != {exp_counts}"
         m278d_off, m278d_sz = main_e["Menu"][0x278D]
@@ -448,8 +449,8 @@ def suite_m3_1_pixo_i18n_and_parity(
         m6173_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6173][0] : main_e["Menu"][0x6173][0] + main_e["Menu"][0x6173][1]])
         m6174_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6174][0] : main_e["Menu"][0x6174][0] + main_e["Menu"][0x6174][1]])
         m6175_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6175][0] : main_e["Menu"][0x6175][0] + main_e["Menu"][0x6175][1]])
-        assert len(m6173_r) == 7 and len(m6174_r) == 8 and len(m6175_r) == 2
-        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 26
+        assert len(m6173_r) == 7 and len(m6174_r) == 9 and len(m6175_r) == 2
+        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 27
         assert not any(_word(r, 24) == 0x610B for r in m278d_rows), "Hold Menu 0x610B must not reside in Menu 0x278D"
         m278f_o0, m278f_s0 = main_e["Menu"][0x278F]
         m278f_r0 = b141.pixo_records(enhanced_osos[m278f_o0 : m278f_o0 + m278f_s0])
@@ -659,6 +660,7 @@ def suite_m3_1_pixo_i18n_and_parity(
             assert extra_keys == set(expected_tr), f"Locale {code} custom keys mismatch"
             exp_loc_cnt = (
                 496
+                + (1 if "artist_chrono" in feat_set else 0)
                 + (3 if "hold_menu" in feat_set else 0)
                 + (12 if "stopwatch" in feat_set else 0)
                 + (9 if "screen_lock" in feat_set else 0)
@@ -975,7 +977,7 @@ def suite_m3_2_scriptvm(
     # 2. Static DFS over all rewritten/added TCmd atoms using Mini 1G 0x319A18 table
     targets = sorted(
         {aid for aid in (1731, 1867, 1871, 1917, 1930, 1931, 1946, 1972) if aid in funcs}
-        | {aid for aid in (1708, 1755, 1776, 1825, 1826, 1830, 1831, 1868, 1893, 1894, 1900, 1909, 1982) if aid in funcs and funcs[aid] != s_funcs.get(aid)}
+        | {aid for aid in (1708, 1755, 1776, 1825, 1826, 1830, 1831, 1855, 1868, 1893, 1894, 1900, 1909, 1982) if aid in funcs and funcs[aid] != s_funcs.get(aid)}
         | {aid for aid in explicit_ids if aid >= 2287 and aid in funcs}
     )
     rel_noop = b141.tcmd_method(0x68, b141.tcmd_int(3), b141.tcmd_int(0x6F), b141.tcmd_sym(1740), owner=0x8A9)
@@ -3517,6 +3519,15 @@ def run_verification(
         details.extend(det)
     else:
         details.append("SKIP [v1.3.1 GP-STALE/NPC-TO]: Partial feature slice omits gapless/np_actions.")
+
+    if "artist_chrono" in feat_set:
+        ok, det = verify_global_album_sort_rom_strict(
+            enhanced_osos, elf_path, list(manifest["features"]), target_name="mini1g", manifest=manifest
+        )
+        all_ok = all_ok and ok
+        details.extend(det)
+    else:
+        details.append("SKIP [AL-YEAR-1..5]: Partial feature slice omits artist_chrono.")
 
     if {"np_actions", "stopwatch", "screen_lock", "lyrics", "search", "pomodoro", "up_next", "hw_tone", "iem_audio", "gapless"} <= feat_set:
         ok, det = verify_phase37b_hotpath_rom_strict(
