@@ -29,8 +29,6 @@ gapless_file_append:
     ldr     ip, [sp, #396]
     ldr     r3, =FW_STAGE_AFTER_BL
     cmp     ip, r3
-    ldrne   r3, =gapless_stage_tail_ret
-    cmpne   ip, r3
     addeq   r3, r5, #0x2a8
     movne   r3, #0
     mov     ip, r3
@@ -54,8 +52,6 @@ gapless_cached_file_append:
     ldr     r0, [sp, #(396+12)]
     ldr     r1, =FW_STAGE_AFTER_BL
     cmp     r0, r1
-    ldrne   r1, =gapless_stage_tail_ret
-    cmpne   r0, r1
     bne     .Luntimed_cache
     ldr     r0, [sp, #(368+12)]
     ldr     r1, [r0, #0xc]
@@ -80,7 +76,13 @@ gapless_cached_file_append:
     /* Fix B1: if trch is unpopulated (fresh flush=1 miss during handoff) and
      * [r4+4] FAT32 path is intact, release temporary [sp] ':0x...' string and
      * fall back to stock 'FILE' dispatch -> gapless_file_append.
+     * Manual track starts set req->cookie bit 31 (0x80000000, < 0).
+     * Keep native 'MFIL' TrackCache so TrackCacheReadTask and raw 'FILE'
+     * never contend on the CF-to-SD PIO bus after 2-slot I2S unmute.
      */
+    ldr     r2, [r5, #0x2b8]
+    cmp     r2, #0
+    ble     .Ltrch_ready
     ldrb    r2, [r1, #0x148]        /* trch->complete */
     cmp     r2, #0
     bne     .Ltrch_ready
@@ -98,6 +100,8 @@ gapless_cached_file_append:
     ldr     ip, =FW_STR_RELEASE
     mov     lr, pc
     bx      ip
+    ldr     r2, =0x46494c45         /* sync [req + 0x24] so 0x0A3284 holds PM client 5 */
+    str     r2, [r5, #0x10]
     ldr     pc, =FW_DISPATCH_FILE_FALLBACK
 .Ltrch_ready:
     add     ip, r5, #0x2a8
@@ -170,19 +174,7 @@ gapless_bind_selection:
     bne     .Lcopy_info
     ldrsb   ip, [r6, #24]
     cmp     ip, #0
-    bge     .Lbind_music
-    push    {r0-r3}
-    ldr     ip, =gapless_engine_timing
-    mov     r0, #0
-    mov     r1, #0
-    mov     r2, #0
-    mov     r3, #0
-    stmia   ip!, {r0-r3}
-    stmia   ip!, {r0-r3}
-    str     r0, [ip]
-    pop     {r0-r3}
-    b       .Lcopy_info
-.Lbind_music:
+    blt     .Lcopy_info
     push    {r0-r5, r12, lr}
     DIAG_INC DG_BIND
     DIAG_TIME DG_T_BIND

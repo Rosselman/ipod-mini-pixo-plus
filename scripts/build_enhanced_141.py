@@ -6372,7 +6372,6 @@ def build_album_view_feature() -> FeatureSpec:
 def build_gapless_feature(
     with_letters: bool = False,
     with_sleep_eot: bool = False,
-    with_jack_resume: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 gapless PCM/DAC + ALAC continuity."""
     gdir = PATCHES_DIR / "gapless"
@@ -6484,10 +6483,6 @@ def build_gapless_feature(
             | {
                 "gapless_store_request_timing",
                 "gapless_advance_is_stale",
-                "gapless_stage_tail_ret",
-                "gapless_is_clock_stale_for_cookie",
-                "gapless_invalidate_prequeue",
-                "gapless_on_sync_stop",
             }
         )
     )
@@ -6500,11 +6495,6 @@ def build_gapless_feature(
             s for s in keep_syms
             if s not in ("gapless_early_advance_guard", "gapless_eof_advance_guard")
         )
-    if not with_jack_resume:
-        branch_hooks = branch_hooks + (
-            BranchHook(0x0A410C, 0xE92D4038, "gapless_sync_stop_hook", "b"),
-        )
-        keep_syms = tuple(sorted(set(keep_syms) | {"gapless_sync_stop_hook"}))
 
     return FeatureSpec(
         name="gapless",
@@ -6525,8 +6515,7 @@ def build_gapless_feature(
         ),
         include_dirs=(gdir,),
         defines=("GAPLESS_STOCK_STRIDE", "GAPLESS_TRIM")
-        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ())
-        + (("GAPLESS_WITH_JACK_RESUME",) if with_jack_resume else ()),
+        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ()),
         keep_symbols=keep_syms,
         branch_hooks=branch_hooks,
         overlay_jumps=overlay_jumps,
@@ -7526,13 +7515,10 @@ def build_jack_resume_feature(
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
-    with_gapless: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 3-state Headphone Jack Mode & auto-resume."""
     jdir = PATCHES_DIR / "jack_resume"
     defines: list[str] = []
-    if with_gapless:
-        defines.append("JACK_RESUME_WITH_GAPLESS")
     if with_header_battery:
         defines.append("JACK_RESUME_NEXT_HEADER_BATTERY")
     elif with_skip_guard:
@@ -9982,7 +9968,6 @@ def main() -> int:
             return build_gapless_feature(
                 with_letters=("letters_scroll" in feature_set),
                 with_sleep_eot=("sleep_eot" in feature_set),
-                with_jack_resume=("jack_resume" in feature_set),
             )
         if name == "artists_comp":
             return build_artists_comp_feature(with_media_filter=("media_filter" in feature_set))
@@ -10122,7 +10107,6 @@ def main() -> int:
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
-                with_gapless=("gapless" in feature_set),
             )
         if name == "hw_tone":
             return build_hw_tone_feature(

@@ -137,7 +137,7 @@ def main() -> int:
             meta2.get("version") == "1.3.1"
             and meta2.get("target") == "mini2g"
             and meta2.get("experimental") is False
-            and meta2.get("tail") == [0x33EC3C, 0x386C24]
+            and meta2.get("tail") == [0x33EC3C, 0x386B38]
             and meta2.get("dpua_shift_bytes") == 294912
             and meta2.get("dpua_dev_offset") == "0x38B400"
             and meta2.get("dst_osos_sha256") == H_OSOS_2G,
@@ -147,7 +147,7 @@ def main() -> int:
             meta1.get("version") == "1.3.1"
             and meta1.get("target") == "mini1g"
             and meta1.get("experimental") is True
-            and meta1.get("tail") == [0x33ECE4, 0x386C9C]
+            and meta1.get("tail") == [0x33ECE4, 0x386BB0]
             and meta1.get("dpua_shift_bytes") == 294912
             and meta1.get("dpua_dev_offset") == "0x38B400"
             and meta1.get("dst_osos_sha256") == H_OSOS_1G,
@@ -276,7 +276,7 @@ def main() -> int:
                   and sha(osos_of(wo1)) == H_OSOS_1G
                   and tags_w1 == [b"soso", b"dpua", b"kbso"]
                   and wo1[-512:-496] == b"WINPOD_END_GUARD"
-                  and dpua_w1["dev"] == (0x1000000 if high else 0x38B400)
+                  and dpua_w1["dev"] == (0x1000000 if high else 0x38B200)
                   and kbso_w1["dev"] >= 0x494600)
 
         # ---- 3. Cross-generation mismatch & negative rejections ----

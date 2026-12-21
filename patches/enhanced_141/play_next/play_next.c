@@ -18,7 +18,7 @@ typedef unsigned int u32;
 #define UN_OP_LEAVE         ((int)0xFB000002u)
 
 #ifdef PLAY_NEXT_WITH_GAPLESS
-extern void gapless_invalidate_prequeue(void);
+extern volatile u32 gapless_handoff_state[];
 #endif
 
 #ifdef PLAY_NEXT_WITH_MEDIA_FILTER
@@ -89,8 +89,12 @@ static void invalidate_next_prefetch_cond(u8 *app, int clear_gapless) {
     if (app)
         WORD(app, 0xB54) = 0u;
 #ifdef PLAY_NEXT_WITH_GAPLESS
-    if (clear_gapless)
-        gapless_invalidate_prequeue();
+    /* Clear PROSPECT (+44) first before clearing NEXT_ITEM (+48) and NEXT_ID (+52). */
+    if (clear_gapless) {
+        gapless_handoff_state[44 / 4] = 0u;
+        gapless_handoff_state[48 / 4] = 0u;
+        gapless_handoff_state[52 / 4] = 0u;
+    }
 #else
     (void)clear_gapless;
 #endif
@@ -100,7 +104,10 @@ static void invalidate_next_prefetch(u8 *app) {
     if (app)
         WORD(app, 0xB54) = 0u;
 #ifdef PLAY_NEXT_WITH_GAPLESS
-    gapless_invalidate_prequeue();
+    /* Clear PROSPECT (+44) first before clearing NEXT_ITEM (+48) and NEXT_ID (+52). */
+    gapless_handoff_state[44 / 4] = 0u;
+    gapless_handoff_state[48 / 4] = 0u;
+    gapless_handoff_state[52 / 4] = 0u;
 #endif
 }
 #endif

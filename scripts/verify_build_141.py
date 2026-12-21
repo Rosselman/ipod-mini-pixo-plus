@@ -7491,13 +7491,12 @@ def audit_elf_and_hooks(
             ghs_hex = f"{ghs_addr:08x}"
             ghs_p44_hex = f"{ghs_addr + 44:08x}"
             pn_lower = pn_all_dis.lower()
-            has_inv_pq = "gapless_invalidate_prequeue" in symbols and "<gapless_invalidate_prequeue>" in pn_all_dis
-            if not has_inv_pq and (not ghs_addr or (ghs_hex not in pn_lower and ghs_p44_hex not in pn_lower)):
+            if not ghs_addr or (ghs_hex not in pn_lower and ghs_p44_hex not in pn_lower):
                 pn_elf_ok = False
-                details.append("FAIL: play_next with gapless enabled missing gapless_invalidate_prequeue / gapless_handoff_state invalidation")
-        elif any(s in symbols or s in pn_all_dis for s in ("gapless_handoff_state", "gapless_invalidate_prequeue")):
+                details.append("FAIL: play_next with gapless enabled missing gapless_handoff_state invalidation")
+        elif "gapless_handoff_state" in symbols or "gapless_handoff_state" in pn_all_dis:
             pn_elf_ok = False
-            details.append("FAIL: play_next without gapless references gapless_handoff_state / gapless_invalidate_prequeue")
+            details.append("FAIL: play_next without gapless references gapless_handoff_state")
         if "media_filter" in features:
             if "<media_item_is_excluded>" not in pn_all_dis:
                 pn_elf_ok = False
@@ -7791,12 +7790,11 @@ def audit_elf_and_hooks(
             0x07AA6C: 0xE92D4010,
             0x0A2E00: 0xE92D40F8,
             0x0A2EC0: 0xE92D4FF0,
+            0x0A410C: 0xE92D4038,
             0x14FD94: 0xEBFEDAB1,
             0x14FDE0: 0xEBFD279F,
             0x07D0D4: 0xEBFF0672,
         }
-        if "gapless" not in features:
-            stock_jr[0x0A410C] = 0xE92D4038
         bad_stock_jr = [
             (hex(off), hex(word(enhanced_osos, off)), hex(exp))
             for off, exp in stock_jr.items()
@@ -12392,7 +12390,7 @@ def emulate_play_next_behavior(
         if "gapless" in feat_set:
             assert emu.read32(ghs + 40) == 0xAAAA1111
             assert (emu.read32(ghs + 44), emu.read32(ghs + 48), emu.read32(ghs + 52)) == (0, 0, 0)
-            assert emu.read32(ghs + 56) == 0
+            assert emu.read32(ghs + 56) == 0xBBBB2222
 
         # Hard queue cap at 16384 rejects insertion cleanly
         emu.write16(q_rt + 0x2E, 16384)
@@ -15573,7 +15571,7 @@ def emulate_jack_resume_behavior(
             word(enhanced_osos, 0x07AA6C) != 0xE92D4010
             or word(enhanced_osos, 0x0A2E00) != 0xE92D40F8
             or word(enhanced_osos, 0x0A2EC0) != 0xE92D4FF0
-            or ("gapless" not in feat_set and word(enhanced_osos, 0x0A410C) != 0xE92D4038)
+            or word(enhanced_osos, 0x0A410C) != 0xE92D4038
             or word(enhanced_osos, 0x14FD94) != 0xEBFEDAB1
             or word(enhanced_osos, 0x14FDE0) != 0xEBFD279F
             or word(enhanced_osos, 0x07D0D4) != 0xEBFF0672
@@ -22647,11 +22645,6 @@ def emulate_smart_scrobble_behavior(
         e.write32(audio + 0x2768, 1)
         e.write32(db + 0x04, 0x74646174)  # 'tdat'
         e.write32(listener_ctx + 0x08, prefs)
-        e.write8(req + 0x2B6, 1)
-        if "gapless" in feat_set and "gapless_handoff_state" in symbols:
-            e.write_bytes(symbols["gapless_handoff_state"], b"\x00" * 88)
-        if "gapless" in feat_set and "gapless_engine_timing" in symbols:
-            e.write_bytes(symbols["gapless_engine_timing"], b"\x00" * 36)
         for off in range(0, 24, 4):
             e.write32(g_ss + off, 0)
         if g_se_armed is not None:
@@ -31130,7 +31123,7 @@ def verify_lyrics_rom_strict(
             "send_cmd": 0x08C330, "next_dispatch": 0x097864, "ui_ev_fallback": 0x07C620,
             "wheel_delta_fn": 0x08A288, "ev_wheel_delta_fn": 0x08D8C4,
             "prefs_dirty": 0x098F7C,
-            "ui_ev_slot": 0x0253B0, "ui_ev_base": 0x02538C,
+            "ui_ev_slot": 0x025350, "ui_ev_base": 0x02532C,
             "bmp_paint_slot": 0x020E44, "bmp_vt": 0x020DE0,
             "script_boot": 0x087D3C, "script_mgr_global": 0x10419F20, "script_vm_global": 0x1041B0E8,
             "script_g_first": 0x1041B0BC, "script_g_arr": 0x1041B0CC, "script_get_prop": 0x08F928, "script_set_prop": 0x08FA18, "script_raw_set_prop": 0x12594C,
@@ -31157,9 +31150,15 @@ def verify_lyrics_rom_strict(
 
     def _zero_lyr(emu: ARMv4TEmu) -> None:
         emu.write_bytes(g_lyr, b"\x00" * LYR_SIZE)
-        for sym_n, sym_sz in (("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152), ("gapless_handoff_state", 4), ("g_active_modal_mask", 4)):
+        for sym_n, sym_sz in (("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152), ("gapless_handoff_state", 88), ("g_active_modal_mask", 4)):
             if sym_n in syms:
                 emu.write_bytes(syms[sym_n], b"\x00" * sym_sz)
+        if "gapless_handoff_state" in syms:
+            ghs_z = syms["gapless_handoff_state"]
+            emu.write32(ghs_z + 0, 7)             # GENERATION (>= 1 for entire uptime)
+            emu.write32(ghs_z + 40, 0x11001000)   # LAST_REQUEST
+            emu.write32(ghs_z + 44, 0x11002000)   # PROSPECT
+            emu.write32(ghs_z + 48, 0x11003000)   # NEXT_ITEM
 
     def _read_cstr_buf(emu: ARMv4TEmu, addr: int, cap: int = 5120) -> bytes:
         out = bytearray()
@@ -31799,11 +31798,11 @@ def verify_lyrics_rom_strict(
         _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
         assert emu.read32(g_lyr + 0x28) == trk_a, "Pre-staged item_b clobbered active req_a!"
         if "gapless_handoff_state" in syms:
-            emu.write32(syms["gapless_handoff_state"], 1)
+            emu.write32(syms["gapless_handoff_state"] + 32, 1)  # PHASE = 1 (held)
             st["active_req"] = req_b
             _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
             assert emu.read32(g_lyr + 0x28) == trk_a, "Clobbered during gapless handoff!"
-            emu.write32(syms["gapless_handoff_state"], 0)
+            emu.write32(syms["gapless_handoff_state"] + 32, 0)  # PHASE = 0 (idle)
         st["active_req"] = req_b
         _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
         assert emu.read32(g_lyr + 0x28) == trk_b
@@ -32736,6 +32735,80 @@ def verify_lyrics_rom_strict(
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: LY-ROM-16 ({target_name}): {exc}")
+
+    # 17. LY-ROM-17: Timed .lrc cue scrolling through real 0x2500 vtable slot (0x0257D0 / 0x025350)
+    #     with realistic live GENERATION=7, scrolling continuously during PHASE=1 (0 VFS calls), and
+    #     deferring new-track VFS open during PHASE=1 until PHASE=0.
+    try:
+        _zero_lyr(emu); st["files"].clear(); st["open_cnt"] = 0; st["inv"] = 0
+        ui_ev_fn = (A["ui_ev_base"] + emu._s32(emu.read32(A["ui_ev_slot"]))) & 0xFFFFFFFF
+        exp_ui_head = syms["search_ui_event"] if "search_ui_event" in syms else syms["lyrics_ui_event"]
+        assert ui_ev_fn == exp_ui_head, f"0x{A['ui_ev_slot']:06X} -> 0x{ui_ev_fn:06X} != 0x{exp_ui_head:06X}"
+        if "gapless_handoff_state" in syms:
+            assert emu.read32(syms["gapless_handoff_state"] + 0) == 7
+        lrc_3cue = (
+            _box(b"ftyp", b"M4A \x00\x00\x00\x00")
+            + _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(
+                b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"[00:00.00]Cue Zero\n[00:02.00]Cue Two\n[00:05.00]Cue Five\n")
+            )))))
+        )
+        trk_17a = _make_trk(emu, st, "/ly17a.m4a")
+        trk_17b = _make_trk(emu, st, "/ly17b.m4a")
+        item_17a = emu.alloc(0x40); emu.write32(item_17a + 0x20, trk_17a)
+        item_17b = emu.alloc(0x40); emu.write32(item_17b + 0x20, trk_17b)
+        req_17a = emu.alloc(0x140); emu.write32(req_17a + 0x08, emu.read32(trk_17a + 0x14))
+        req_17b = emu.alloc(0x140); emu.write32(req_17b + 0x08, emu.read32(trk_17b + 0x14))
+        st["files"]["/ly17a.m4a"] = {"bytes": lrc_3cue, "size": len(lrc_3cue), "traps": ()}
+        st["files"]["/ly17b.m4a"] = {"bytes": lrc_track_b, "size": len(lrc_track_b), "traps": ()}
+        emu.write32(env["audio"] + 0x2768, 1)
+        emu.write32(env["audio"] + 0x2A8, item_17a)
+        emu.write32(env["audio"] + 0x29D0, 0)
+        st["active_req"] = req_17a; st["tply"] = emu.alloc(0x40); st["hdd_spin"] = 1
+        st["elapsed_ms"] = 500; st["offset_ms"] = 0
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_try_enter, 0)
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_screen, 0)
+        assert emu.read8(g_lyr + 0x3D) == 1 and emu.read16(g_lyr + 0x30) == 0
+        assert (emu.read8(syms["g_active_modal_mask"]) & 0x08) == 0x08
+        tev17 = emu.alloc(0x20); emu.write32(tev17 + 4, 0x74696D65); emu.write32(tev17 + 8, g_lyr)
+
+        def _pump_17(ms: int) -> None:
+            st["elapsed_ms"] = ms
+            assert _call(emu, ui_ev_fn, env["owner"], tev17) == 1
+
+        inv0 = int(st["inv"])
+        _pump_17(500)
+        assert emu.read16(g_lyr + 0x30) == 0
+        _pump_17(2500)
+        inv1 = int(st["inv"])
+        assert emu.read16(g_lyr + 0x30) == 1 and inv1 > inv0, f"cue@2500={emu.read16(g_lyr + 0x30)} inv={inv0}->{inv1}"
+        _pump_17(5500)
+        inv2 = int(st["inv"])
+        assert emu.read16(g_lyr + 0x30) == 2 and inv2 > inv1, f"cue@5500={emu.read16(g_lyr + 0x30)} inv={inv1}->{inv2}"
+
+        if "gapless_handoff_state" in syms:
+            ghs17 = syms["gapless_handoff_state"]
+            emu.write32(ghs17 + 32, 1)  # PHASE = 1 (EOF hold)
+            opens_p1 = int(st["open_cnt"])
+            _pump_17(2200)
+            assert emu.read16(g_lyr + 0x30) == 1 and int(st["open_cnt"]) == opens_p1
+            _pump_17(5200)
+            assert emu.read16(g_lyr + 0x30) == 2 and int(st["open_cnt"]) == opens_p1
+            # Track switch during PHASE=1 defers VFS open until PHASE=0
+            emu.write32(env["audio"] + 0x2A8, item_17b)
+            st["active_req"] = req_17b
+            _pump_17(5400)
+            assert emu.read32(g_lyr + 0x28) == trk_17a and int(st["open_cnt"]) == opens_p1
+            emu.write32(ghs17 + 32, 0)  # PHASE = 0
+            _pump_17(100)
+            assert emu.read32(g_lyr + 0x28) == trk_17b and int(st["open_cnt"]) == opens_p1 + 1
+
+        details.append(
+            f"PASS: LY-ROM-17 ({target_name}) timed .lrc scrolled 0->1->2 via real 0x{A['ui_ev_slot']:06X} "
+            f"(0x{ui_ev_fn:06X}) with GENERATION=7, kept scrolling in-RAM during PHASE=1 (0 VFS calls), "
+            f"and deferred Track B VFS open until PHASE=0."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: LY-ROM-17 ({target_name}): {exc}")
 
     return ok, details
 
@@ -35075,7 +35148,7 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 141420 if target_name == "mini2g" else 141372
+                exp_txt = 141184 if target_name == "mini2g" else 141136
                 assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 8656 and int(sec_m["bss"]) == 33764
 
         assert 0 < max_excursion < 2560
@@ -35870,7 +35943,6 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
     Executes the real patched hook sites (0x08549C / 0x0854DC / 0x07C954 / 0x0A9658 on Mini 2G and
     their Mini 1G counterparts) under StrictARMv4TEmu with only the stock leaf callees stubbed.
     """
-    del manifest
     feat_set = set(features)
     details: list[str] = []
     ok = True
@@ -35878,34 +35950,62 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
     if target_name == "mini2g":
         A = {
             "early": 0x08549C, "eof": 0x0854DC, "advance": 0x0A2220, "early_wake": 0x085498,
-            "stage_hook": 0x0A20F8, "stage_tail": 0x0D4CB8,
-            "sync_stop": 0x0A410C, "sync_stop_cont": 0x0A4110,
-            "bind_sel": 0x10B074, "trim_start": 0x10D39C, "engine_file_info": 0x144AB694,
-            "tply_dispose": 0x0D5504, "tply_release": 0x09642C, "tply_timer_fn": 0x11A278, "tply_timer_base": 0x103C9948,
-            "media_ui_ptr": 0x1041E7B4, "media_ui_vt": 0x026318,
+            "cached_hook": 0x0D4C54, "cached_ready": 0x0D4C58, "file_fallback": 0x0D4C68,
+            "stage_after": 0x0A20FC, "str_release": 0x0F4ABC, "file_append_callee": 0x0FDBAC,
+            "eof_drain": 0x10DD90, "output_stop": 0x14E8B8, "idle_cleanup": 0x10DCE0,
+            "sel_helper": 0x146048, "set_state": 0x14575C, "eng_wake": 0x13B5C4,
+            "wire_bytes": 0x144B1948,
             "ui_ev": 0x07C954, "ui_ev_cont": 0x07C958, "bl_filter": 0x0A9658, "bl_cont": 0x0A965C,
             "svc_get": 0x0623FC, "timer_init": 0x087184, "timer_set": 0x0C6DB4,
             "timer_start": 0x0CBA30, "timer_stop": 0x0CC7F4, "view_mgr": 0x06966C,
             "dyn_cast": 0x05B224, "pop": 0x0A4E44, "pop_one": 0x0A5100, "send_cmd": 0x08C664,
-            "hist_undo": 0x0B8C14, "title_restore": 0x0B8DF0, "hist_free_no_undo": 0x04F93C,
+            "hist_undo": 0x0B8C14, "title_restore": 0x0B8DF0, "save_title_restore": 0x0BCE10, "hist_free_no_undo": 0x04F93C,
             "iter_ctor": 0x0EBEC8, "iter_next": 0x099138, "iter_dtor": 0x0F7C68,
-            "app_global": 0x10419D18, "memcpy": 0x0000EC,
+            "app_global": 0x10419D18, "ui_global": 0x1041E7B4, "now_us": 0x08385C,
+            "data_desc": 0x020738,
+            "svc_reg_init": 0x01CC90, "font_init": 0x01CF24, "rsrc_mount": 0x04A618, "rsrc_mgr_init": 0x04A64C,
+            "ctors": (0x01CC9C, 0x01CD90, 0x01CDEC, 0x01DAF4, 0x01DB08, 0x01DB14),
+            "Surf_base_init": 0x0E1F5C, "Surf_ext_init": 0x0885AC, "screen_surf_ptr": 0x103CDC68,
+            "pixo_alloc": 0x0D2154, "pixo_free": 0x0D1CF8, "malloc": 0x0D254C, "free": 0x0D253C,
+            "js_malloc": 0x091170, "js_free": 0x0910FC, "js_realloc": 0x09120C,
+            "tls_get": 0x09A534, "os_syscall": 0x029674, "lcd_begin": 0x038680, "lcd_end": 0x05E380,
+            "rtos_mtx": (0x09161C, 0x091644, 0x0916BC, 0x09179C, 0x091AFC, 0x09A21C, 0x09A224, 0x02E158, 0x03C40C, 0x09A85C),
+            "view_cls_init": 0x0B3D9C, "dvmgr_ctor": 0x0EAAE8, "vmgr_init": 0x049288,
+            "app_ctor": 0x0E5120, "app_push": 0x0AB1F8, "settings_ctor": 0x0E7780,
+            "script_mgr_global": 0x10419EF0, "script_boot": 0x088070,
+            "script_vm_global": 0x1041B0B8, "script_g_first": 0x1041B08C, "script_g_arr": 0x1041B09C,
+            "script_wrap_cpp": 0x097DC8, "new_jsobj": 0x1258C0, "def_methods": 0x09088C,
+            "ui_ev_slot": 0x0257D0, "ui_ev_base": 0x0257AC, "sel_e8_off": 0x1C7EC4,
         }
     elif target_name == "mini1g":
         A = {
             "early": 0x085168, "eof": 0x0851A8, "advance": 0x0A1EEC, "early_wake": 0x085164,
-            "stage_hook": 0x0A1DC4, "stage_tail": 0x0D4B20,
-            "sync_stop": 0x0A3DD8, "sync_stop_cont": 0x0A3DDC,
-            "bind_sel": 0x10AF04, "trim_start": 0x10D22C, "engine_file_info": 0x144AB6CC,
-            "tply_dispose": 0x0D536C, "tply_release": 0x0960F8, "tply_timer_fn": 0x11A108, "tply_timer_base": 0x103C9978,
-            "media_ui_ptr": 0x1041E7E4, "media_ui_vt": 0x025E98,
+            "cached_hook": 0x0D4ABC, "cached_ready": 0x0D4AC0, "file_fallback": 0x0D4AD0,
+            "stage_after": 0x0A1DC8, "str_release": 0x0F495C, "file_append_callee": 0x0FDA4C,
+            "eof_drain": 0x10DC20, "output_stop": 0x14EB88, "idle_cleanup": 0x10DB70,
+            "sel_helper": 0x146318, "set_state": 0x1456D8, "eng_wake": 0x13B580,
+            "wire_bytes": 0x144B1980,
             "ui_ev": 0x07C620, "ui_ev_cont": 0x07C624, "bl_filter": 0x0A9324, "bl_cont": 0x0A9328,
             "svc_get": 0x0620B0, "timer_init": 0x086E50, "timer_set": 0x0C6C1C,
             "timer_start": 0x0CB898, "timer_stop": 0x0CC65C, "view_mgr": 0x069320,
             "dyn_cast": 0x05AED8, "pop": 0x0A4B10, "pop_one": 0x0A4DCC, "send_cmd": 0x08C330,
-            "hist_undo": 0x0B8900, "title_restore": 0x0B8ADC, "hist_free_no_undo": 0x04F5F0,
+            "hist_undo": 0x0B8900, "title_restore": 0x0B8ADC, "save_title_restore": 0x0BCB10, "hist_free_no_undo": 0x04F5F0,
             "iter_ctor": 0x0EBD68, "iter_next": 0x098E04, "iter_dtor": 0x0F7B08,
-            "app_global": 0x10419D48, "memcpy": 0x0000EC,
+            "app_global": 0x10419D48, "ui_global": 0x1041E7E4, "now_us": 0x083528,
+            "data_desc": 0x0202B8,
+            "svc_reg_init": 0x01C810, "font_init": 0x01CAA4, "rsrc_mount": 0x04A1C0, "rsrc_mgr_init": 0x04A1F4,
+            "ctors": (0x01C81C, 0x01C910, 0x01C96C, 0x01D674, 0x01D688, 0x01D694),
+            "Surf_base_init": 0x0E1DFC, "Surf_ext_init": 0x088278, "screen_surf_ptr": 0x103CDC98,
+            "pixo_alloc": 0x0D1FBC, "pixo_free": 0x0D1B60, "malloc": 0x0D23B4, "free": 0x0D23A4,
+            "js_malloc": 0x090E3C, "js_free": 0x090DC8, "js_realloc": 0x090ED8,
+            "tls_get": 0x09A200, "os_syscall": 0x0291F4, "lcd_begin": 0x038208, "lcd_end": 0x05E034,
+            "rtos_mtx": (0x0912E8, 0x091310, 0x091388, 0x091468, 0x0917C8, 0x099EE8, 0x099EF0, 0x02DCE0, 0x03BFB4, 0x09A528),
+            "view_cls_init": 0x0B3A88, "dvmgr_ctor": 0x0EA988, "vmgr_init": 0x048E30,
+            "app_ctor": 0x0E4FC0, "app_push": 0x0AAEE4, "settings_ctor": 0x0E7620,
+            "script_mgr_global": 0x10419F20, "script_boot": 0x087D3C,
+            "script_vm_global": 0x1041B0E8, "script_g_first": 0x1041B0BC, "script_g_arr": 0x1041B0CC,
+            "script_wrap_cpp": 0x097A94, "new_jsobj": 0x125750, "def_methods": 0x090558,
+            "ui_ev_slot": 0x025350, "ui_ev_base": 0x02532C, "sel_e8_off": 0x1C81F4,
         }
     else:
         return False, [f"FAIL: v1.3.1 GP-STALE/NPC-TO unknown target {target_name!r}"]
@@ -35954,8 +36054,6 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
             player = e.alloc(0x3000)
             req_a, req_b, req_x, req_y = (e.alloc(0x300) for _ in range(4))
             ck_a, ck_b, ck_x = 0x00000011, 0x00000012, 0x80000013
-            for rq in (req_a, req_b, req_x, req_y):
-                e.write8(rq + 0x2B6, 1)
             e.write32(req_a + 0x2CC, ck_a)
             e.write32(req_b + 0x2CC, ck_b)
             e.write32(req_x + 0x2CC, ck_x)
@@ -36024,140 +36122,119 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
             assert site(A["early"], req_x) == (1, 0), "GP-STALE-4 near-end"
             assert site(A["eof"], req_x) == (1, 0), "GP-STALE-4 eof"
             e.write32(req_a + 0x2CC, ck_x)
-            e.write32(ghs + 40, req_a)
-            assert site(A["early"], req_a) == (1, 0), "GP-STALE-4 live reused address near-end"
-            assert site(A["eof"], req_a) == (1, 0), "GP-STALE-4 live reused address eof"
+            e.write32(ghs + 40, req_y)
+            assert site(A["early"], req_a) == (1, 0), "GP-STALE-4 address reuse near-end"
+            assert site(A["eof"], req_a) == (1, 0), "GP-STALE-4 address reuse eof"
             if with_se:
                 assert site(A["eof"], req_a, armed=1) == (0, 1)
-            e.write32(ghs + 40, req_y)
-            assert site(A["early"], req_a) == (0, 0), "GP-STALE-4 superseded reused address near-end"
-            assert site(A["eof"], req_a) == (0, 0), "GP-STALE-4 superseded reused address eof"
-            # Helper contract: clobbers r0-r3, r12 only.
+            # Helper contract: clobbers r0-r3 only.
             e.write32(req_a + 0x2CC, ck_a)
             e.write32(ghs + 40, req_b)
             e.reset_regs()
-            e.regs[4], e.regs[1] = req_a, 1
+            e.regs[4] = req_a
             for r in range(5, 13):
                 e.regs[r] = 0x1000 + r
             e.run(stale_fn)
-            assert e.regs[0] == 1 and all(e.regs[r] == 0x1000 + r for r in range(5, 12))
+            assert e.regs[0] == 1 and all(e.regs[r] == 0x1000 + r for r in range(5, 13))
             details.append(
                 f"PASS: v1.3.1 GP-STALE-1..4 [{target_name}] (0x{A['early']:06X} -> {exp_early}, "
                 f"0x{A['eof']:06X} -> {exp_eof}): real dispatch records HANDOFF_SRC/CK; stale A near-end/EOF "
-                f"-> 0 advances{' & 0 EOT sleeps when armed' if with_se else ''}; B & manual X (incl. live vs superseded "
-                f"address reuse) verified{'; armed B fires EOT sleep' if with_se else ''}; cold boot unaffected."
+                f"-> 0 advances{' & 0 EOT sleeps when armed' if with_se else ''}; B & manual X (incl. "
+                f"address reuse) advance normally{'; armed B fires EOT sleep' if with_se else ''}; "
+                f"cold boot unaffected."
             )
 
-            # ---------------- GP-SKIP-1..5 ----------------
-            et = syms["gapless_engine_timing"]
-            trim_start_fn = syms["gapless_trim_start"]
-            trim_disp_fn = syms["gapless_trim_dispose"]
-            inv_pq_fn = syms["gapless_invalidate_prequeue"]
-            stage_fn = syms["gapless_stage_successor"]
-            eng_sk = e.alloc(0x3000)
-            q_sk = e.alloc(0x100)
-            e.write8(q_sk + 0x94, 2); e.write8(q_sk + 0x95, 16); e.write8(q_sk + 0x69, 0)
-            e.write32(eng_sk + 0x2E80, q_sk)
-            e.write32(eng_sk + 0x1940, 1)
-            e.write8(eng_sk + 0x2E54, 11)  # ALAC
-            ui_sk = 0x14600000
-            e.write32(ui_sk + 0x00, A["media_ui_vt"])
-            e.write32(ui_sk + 0x18A8 + 0x1C, 0x72756E20)  # 'run '
-            e.write32(ui_sk + 0x18A8 + 0x04, 40)
-            e.write32(A["media_ui_ptr"], ui_sk)
-            e.write32(0x60000000, 0x55)  # Queue 5 CPU
+            # ---------------- GP-MANUAL-1..3 ----------------
+            src_rec = e.alloc(0x140)
+            trch_m = e.alloc(0x160)
+            trk_m = e.alloc(0x40)
+            plr_m = e.alloc(0x2B00)
+            req_m = e.alloc(0x300)
+            e.write8(src_rec + 4, ord("F"))
+            e.write32(src_rec + 0x110, trch_m)
+            e.write32(trch_m + 4, 0x74726368)  # 'trch'
+            e.write32(trch_m + 0x18, 0x777)
+            e.write8(trch_m + 0x148, 0)        # complete == 0
+            e.write32(trch_m + 0x20, 0)        # span0 == 0
+            e.write32(trk_m + 0x0C, 0x46494C45)  # database 'FILE'
+            e.write32(trk_m + 0x14, 0x777)
+            e.write32(plr_m + 0x29D0, trch_m)
 
-            # GP-SKIP-1: UI-before-decoder retired req_a (BYTE+0x2B6 == 0) -> 0 advances even if LAST_REQUEST == req_a
-            e.write8(req_a + 0x2B6, 0)
-            e.write32(ghs + 40, req_a)
-            assert site(A["early"], req_a) == (0, 0), "GP-SKIP-1 retired req_a early"
-            assert site(A["eof"], req_a) == (0, 0), "GP-SKIP-1 retired req_a eof"
-            e.write32(ghs + 40, req_b)
-            assert site(A["early"], req_a) == (0, 0), "GP-SKIP-1 superseded req_a early"
-            assert site(A["eof"], req_a) == (0, 0), "GP-SKIP-1 superseded req_a eof"
-            e.write8(req_a + 0x2B6, 1)
+            rel_cnt = [0]
+            app_r3: list[int] = []
+            e.stubs[A["str_release"]] = lambda em: (rel_cnt.__setitem__(0, rel_cnt[0] + 1), setattr(em, "regs", [0] + em.regs[1:]))[1]
+            e.stubs[A["file_append_callee"]] = lambda em: (app_r3.append(em.regs[3]), setattr(em, "regs", [0] + em.regs[1:]))[1]
 
-            # GP-SKIP-2: Active req_b with stale shared clock (started_cookie == ck_a != ck_b) suppresses early (r1=1)
-            e.write32(et + 32, ck_a)
-            e.reset_regs(); e.regs[0], e.regs[1] = eng_sk, 0; e.run(trim_start_fn)
-            e.write8(req_b + 0x2B6, 1); e.write32(req_b + 0x2CC, ck_b); e.write32(ghs + 40, req_b)
-            assert site(A["early"], req_b) == (0, 0), "GP-SKIP-2 stale clock must suppress early advance"
-            # Once trim_start runs for ck_b, early advance succeeds
-            e.write32(et + 32, ck_b)
-            e.reset_regs(); e.regs[0], e.regs[1] = eng_sk, 0; e.run(trim_start_fn)
-            assert site(A["early"], req_b) == (1, 0), "GP-SKIP-2 matched clock must allow early advance"
-            # Adversarial legacy <64B non-music node (ldrsb [node+24] == -1) clears engine_timing.cookie -> started_cookie == 0
-            e.write32(et + 32, ck_a)
-            e.reset_regs(); e.regs[0], e.regs[1] = eng_sk, 0; e.run(trim_start_fn)
-            old_node = e.alloc(0x20)
-            e.write8(old_node + 24, 0xFF)
-            e.stubs[A["memcpy"]] = lambda em: None
-            e.reset_regs(); e.regs[6], e.regs[7] = old_node, A["engine_file_info"]
-            e.run(syms["gapless_bind_selection"])
-            assert e.read32(et + 32) == 0, "GP-SKIP-2 legacy node did not zero engine_timing.cookie"
-            e.reset_regs(); e.regs[0], e.regs[1] = eng_sk, 0; e.run(trim_start_fn)
-            assert site(A["early"], req_b) == (1, 0), "GP-SKIP-2 cleared started_cookie must never stall non-ALAC track"
+            def _run_cached_append(cookie: int) -> int:
+                rel_cnt[0] = 0
+                app_r3.clear()
+                e.write32(req_m + 0x24, 0x4D46494C)  # 'MFIL'
+                e.write32(req_m + 0x2CC, cookie)
+                sp_m = 0x17F00000 - 0x200
+                e.write32(sp_m + 368, trk_m)
+                e.write32(sp_m + 376, plr_m)
+                e.write32(sp_m + 396, A["stage_after"])
+                e.reset_regs(sp=sp_m)
+                e.regs[3], e.regs[4], e.regs[5] = 1, src_rec, req_m + 0x14
+                return e.run(A["cached_hook"], stop_addrs={A["cached_ready"], A["file_fallback"]})
 
-            # GP-SKIP-3: stage_successor does NOT clobber LAST_REQUEST on FW_STAGE_TAIL=-50; updates & restores 500ms on 0
-            stage_rc = {"val": 0xFFFFFFCE}
-            e.stubs[A["stage_tail"]] = lambda em: setattr(em, "regs", [int(stage_rc["val"])] + em.regs[1:])
-            e.write32(ghs + 40, req_a)
-            e.write32(ui_sk + 0x18AC, 40)
-            e.reset_regs()
-            e.regs[4], e.regs[9], e.regs[13] = req_b, e.alloc(0x20), 0x17F00000 - 0x300
-            e.run(stage_fn)
-            assert e.regs[0] == 0xFFFFFFCE and e.read32(ghs + 40) == req_a and e.read32(ui_sk + 0x18AC) == 40, "GP-SKIP-3 clobbered LAST_REQUEST on -50"
-            stage_rc["val"] = 0
-            e.reset_regs()
-            e.regs[4], e.regs[9], e.regs[13] = req_b, e.alloc(0x20), 0x17F00000 - 0x300
-            e.run(stage_fn)
-            assert e.regs[0] == 0 and e.read32(ghs + 40) == req_b and e.read32(ui_sk + 0x18AC) == 500, "GP-SKIP-3 failed to commit LAST_REQUEST / restore 500ms"
+            # GP-MANUAL-1: manual start (cookie bit 31 set, 0x80000002) keeps native 'MFIL'
+            assert _run_cached_append(0x80000002) == A["cached_ready"]
+            assert app_r3 == [1] and rel_cnt[0] == 0 and e.read32(req_m + 0x24) == 0x4D46494C, (
+                f"GP-MANUAL-1: app_r3={app_r3} rel={rel_cnt[0]} tag={e.read32(req_m + 0x24):#x}"
+            )
+            # GP-MANUAL-2: natural advance (cookie 0x00000002) falls back to 'FILE' AND syncs [req + 0x24]
+            assert _run_cached_append(0x00000002) == A["file_fallback"]
+            assert not app_r3 and rel_cnt[0] == 1 and e.read32(req_m + 0x24) == 0x46494C45, (
+                f"GP-MANUAL-2: app_r3={app_r3} rel={rel_cnt[0]} tag={e.read32(req_m + 0x24):#x}"
+            )
 
-            # GP-SKIP-4: Unplayable Track B EOF (r1=0) advances even with stale started_cookie; quiet dispose protects live B
-            e.write32(et + 32, ck_a)
-            e.reset_regs(); e.regs[0], e.regs[1] = eng_sk, 0; e.run(trim_start_fn)
-            e.write32(ghs + 40, req_b); e.write8(req_b + 0x2B6, 1); e.write32(req_b + 0x2CC, ck_b)
-            assert site(A["eof"], req_b) == (1, 0), "GP-SKIP-4 unplayable EOF must advance cleanly"
-            tply_sk = e.alloc(0x280)
-            e.write32(tply_sk + 0, 0x74706C79)
-            e.write32(A["tply_timer_base"] + 4, 0)
-            rel_calls: list[tuple[int, int]] = []
-            disp_calls: list[int] = []
-            e.stubs[A["tply_timer_fn"]] = lambda em: setattr(em, "regs", [1234] + em.regs[1:])
-            e.stubs[A["tply_release"]] = lambda em: rel_calls.append((em.regs[0], em.regs[1]))
-            e.stubs[A["tply_dispose"]] = lambda em: disp_calls.append(em.regs[0])
-            e.reset_regs(); e.regs[0], e.regs[1] = tply_sk, req_a
-            e.run(trim_disp_fn)
-            assert e.regs[0] == 1 and rel_calls == [(tply_sk, 600)] and not disp_calls, "GP-SKIP-4 quiet dispose failed"
+            # GP-MANUAL-3: gapless_cleanup_source -> .Ldrain -> gapless_trim_drain skips FW_EOF_DRAIN
+            # when [engine + 0x2994] == 2 or [engine + 0x20] == 3 (clearing deferred_stop), and calls once otherwise.
+            eng_m = e.alloc(0x3000)
+            q_m = e.alloc(0x80)
+            # sdram() in trim.c requires 0x00/0x04/0x10/0x14xxxxxx window (e.alloc() returns 0x18xxxxxx).
+            ring_m = 0x14600000
+            tbl_m = 0x14600100
+            e.write32(tbl_m + 8, 5)           # queued status == 5
+            e.write32(ring_m + 0x1C, 1)       # 1 slot
+            e.write32(ring_m + 0x30, tbl_m)
+            e.write32(A["wire_bytes"], 4096 * 4)
+            e.write32(eng_m + 0x1940, 1)      # ENGINE_RUNNING
+            e.write32(eng_m + 0x2E80, q_m)    # ENGINE_QUEUE
+            drain_calls: list[int] = []
+            stop_calls: list[int] = []
+            e.stubs[A["sel_helper"]] = lambda em: None
+            e.stubs[A["set_state"]] = lambda em: None
+            e.stubs[A["eng_wake"]] = lambda em: None
+            e.stubs[A["eof_drain"]] = lambda em: drain_calls.append(em.regs[0])
+            e.stubs[A["output_stop"]] = lambda em: stop_calls.append(em.regs[0])
 
-            # GP-SKIP-5: invalidate_prequeue() & sync_stop (0x0A410C/0x0A3DD8) clear state, restore 500ms, preserve regs/CPSR
-            for off_q in (44, 48, 52, 56, 60, 80, 84):
-                e.write32(ghs + off_q, 0x1111 + off_q)
-            e.write32(ghs + 40, req_b)
-            e.write32(ui_sk + 0x18AC, 40)
-            e.reset_regs(); e.run(inv_pq_fn)
-            assert all(e.read32(ghs + o) == 0 for o in (44, 48, 52, 56)) and e.read32(ui_sk + 0x18AC) == 500
-            for off_q in (44, 48, 52, 56, 60, 80, 84):
-                e.write32(ghs + off_q, 0x2222 + off_q)
-            e.write32(ghs + 40, req_b); e.write32(et + 32, ck_b)
-            e.write32(ui_sk + 0x18AC, 40)
-            e.reset_regs()
-            e.N, e.Z, e.C, e.V = 1, 0, 1, 0
-            sents = [0xCC000000 | r for r in range(13)]
-            for r, v in enumerate(sents):
-                e.regs[r] = v
-            e.regs[14] = 0xDD00000E
-            assert e.run(A["sync_stop"], stop_addrs={A["sync_stop_cont"]}) == A["sync_stop_cont"]
-            assert e.cpsr_flags == (1, 0, 1, 0)
-            assert all(e.regs[r] == sents[r] for r in range(13)) and e.regs[14] == 0xDD00000E
-            assert all(e.read32(ghs + o) == 0 for o in (40, 44, 48, 52, 56, 60, 80, 84))
-            assert e.read32(et + 32) == 0 and e.read32(ui_sk + 0x18AC) == 500
-            e.write32(ghs + 40, req_b); e.write8(req_b + 0x2B6, 1)
-            assert site(A["early"], req_b) == (1, 0)
+            for label, st_2994, cmd_20, exp_drain, exp_stop in (
+                ("stopped_2994", 2, 0, 0, 0),
+                ("stop_cmd_20", 1, 3, 0, 0),
+                ("natural_eof", 1, 0, 1, 1),
+            ):
+                e.write32(ghs + 20, ring_m)   # RING
+                e.write32(ghs + 32, 1)        # PHASE = 1 (held)
+                e.write32(ghs + 36, eng_m)    # ENGINE
+                e.reset_regs(); e.regs[0], e.regs[1] = eng_m, 0
+                e.run(syms["gapless_trim_soft_select"])
+                assert e.regs[0] == 1, f"GP-MANUAL-3 soft_select failed for {label}"
+                e.write8(eng_m + 0x2994, st_2994)
+                e.write32(eng_m + 0x20, cmd_20)
+                drain_calls.clear(); stop_calls.clear()
+                e.reset_regs()
+                assert e.run(syms["gapless_cleanup_source"], stop_addrs={A["idle_cleanup"]}) == A["idle_cleanup"]
+                assert e.read32(ghs + 32) == 0
+                assert len(drain_calls) == exp_drain and len(stop_calls) == exp_stop, (
+                    f"GP-MANUAL-3 {label}: drain={drain_calls} stop={stop_calls}"
+                )
 
             details.append(
-                f"PASS: Phase 38B GP-SKIP-1..5 [{target_name}] (retired req_a, stale shared clock + legacy <64B cookie clear, "
-                f"stage_tail -50 non-clobber/0->500ms, unplayable EOF + quiet dispose, invalidate_prequeue & zero-clobber sync_stop)."
+                f"PASS: Phase 38C-B GP-MANUAL-1..3 [{target_name}] (manual cookie 0x80000002 retains 'MFIL' & r3==1; "
+                f"natural 0x00000002 falls back to 'FILE' & syncs [req+0x24]; cleanup->drain skips FW_EOF_DRAIN & clears "
+                f"deferred_stop on 0x2994==2 / cmd==3 while draining once on natural PHASE==1)."
             )
         except Exception as exc:  # noqa: BLE001
             ok = False
@@ -36188,7 +36265,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         e.write32(head + 0x04, parent)
         e.write32(parent + 0x08, 0x1F02)  # parent (Now Playing) HistNode atom
         e.write32(vm + 0x24, focus)
-        e.write16(focus + 0x1C, 0x6101)
+        e.write16(focus + 0x1C, 0x6102)
         log = {"start": 0, "stop": 0, "set": [], "pop": [], "cmd": [], "init": 0, "svc": 0, "vm": 0, "dc": 0}
 
         def _init(em):
@@ -36279,7 +36356,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         assert log["start"] == starts and not log["cmd"]
 
         # NPC-TO-4a: navigated to a different screen instance with the same list id -> disarm & BIT_NP_CTX=0.
-        e.write16(focus + 0x1C, 0x6108)
+        e.write16(focus + 0x1C, 0x6109)
         enter_ctx()
         assert st()[0] == 2 and e.read8(mm) == 0x10
         e.write32(app + 0x104, parent)
@@ -36287,7 +36364,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
         assert st() == (0, 0) and e.read8(mm) == 0x00 and not log["cmd"]
         e.write32(app + 0x104, head)
 
-        # NPC-TO-4: 4-sheet (0x6101/0x6108/0x6161/0x6164) real HistNode::undo -> TitleRestore parity vs manual MENU (0x1AC2)
+        # NPC-TO-4: 4-sheet (0x6102/0x6109/0x6162/0x6165) real HistNode::undo -> TitleRestore parity vs manual MENU (0x1AC2)
         def _run_sheet_pop(sheet_vid: int, use_timeout: bool) -> tuple[bool, int, int, tuple[int, int, int], int]:
             e4 = StrictARMv4TEmu(enhanced_osos)
             for off_z in range(0, 60, 4):
@@ -36403,7 +36480,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
             assert e4.read32(app4 + 0x104) == node_main and hist_depth[0] == 1 and view_state[0] == 0x260E
             return snap
 
-        for sh_vid in (0x6101, 0x6108, 0x6161, 0x6164):
+        for sh_vid in (0x6102, 0x6109, 0x6162, 0x6165):
             s_man = _run_sheet_pop(sh_vid, False)
             s_tmo = _run_sheet_pop(sh_vid, True)
             assert s_man == s_tmo == (True, 2, 0x2634, (0x0080, 0x0000, 0x25F0), 0x00), (
@@ -36435,6 +36512,423 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
             f"0x{A['bl_filter']:06X} -> {exp_in}): 6 s idle (20x300 ms) pops once & clears BIT_NP_CTX; wheel/key resets "
             f"countdown; manual exit / navigate-away clears BIT_NP_CTX; idle wheel/keys do 0 probes (0 svc_get/ViewMgr/dyncast)."
         )
+
+        # ---------------- NPC-TO-6 (Un-stubbed ScriptVM + ViewMgr + App + TitleRestore + 0x2500 + browse_backstack) ----------------
+        if {"np_actions", "otg_actions", "media_actions", "browse_backstack"} <= feat_set:
+            tgt6 = build_enhanced_141.TARGETS[target_name]
+            osos6 = bytearray(enhanced_osos)
+            if target_name == "mini2g":
+                pixo6 = {k: v[2] for k, v in pixo_directory(bytes(osos6)).items()}
+            else:
+                db6 = tgt6.pixo_root + word(osos6, tgt6.pixo_root + 4)
+                pixo6 = {}
+                for gi6 in range(word(osos6, tgt6.pixo_root + 8)):
+                    hdr6 = tgt6.pixo_root + 12 + 16 * gi6
+                    gn6 = bytes(osos6[hdr6 : hdr6 + 4][::-1]).decode("latin1")
+                    cnt6 = word(osos6, hdr6 + 4)
+                    tbl6 = tgt6.pixo_root + word(osos6, hdr6 + 12)
+                    pixo6[gn6] = {
+                        k: (db6 + ro, sz)
+                        for k, ro, sz in struct.iter_unpack("<III", osos6[tbl6 : tbl6 + 12 * cnt6])
+                    }
+            v250d_o6, v250d_s6 = pixo6["View"][0x250D]
+            keep_ids6 = {0x250F, 0x25E4, 0x260E, 0x2626, 0x6100, 0x6107, 0x6160, 0x6163}
+            v250d_recs6 = [r for r in pixo_records(bytes(osos6[v250d_o6 : v250d_o6 + v250d_s6])) if word(r, 12) in keep_ids6]
+            assert {word(r, 12) for r in v250d_recs6} == keep_ids6, f"NPC-TO-6 View 0x250D missing sheets on {target_name}"
+            trim6 = struct.pack("<I", len(v250d_recs6)) + b"".join(v250d_recs6)
+            osos6[v250d_o6 : v250d_o6 + len(trim6)] = trim6
+
+            class _Npc6StrictEmu(StrictARMv4TEmu):
+                def _check_read(self, addr: int) -> None:
+                    a = addr & 0xFFFFFFFF
+                    if (0x60000000 <= a < 0x60020000) or (0x70000000 <= a < 0x70010000) or (0xC0000000 <= a < 0xCF010000):
+                        return
+                    super()._check_read(a)
+
+                def _check_write(self, addr: int) -> None:
+                    a = addr & 0xFFFFFFFF
+                    if (0x60000000 <= a < 0x60020000) or (0x70000000 <= a < 0x70010000) or (0xC0000000 <= a < 0xCF010000):
+                        return
+                    super()._check_write(a)
+
+            e6 = _Npc6StrictEmu(bytes(osos6))
+            for k6 in range(11):
+                src6, dst6, dlen6, zlen6, _ = struct.unpack_from("<5I", osos6, A["data_desc"] + 20 * k6)
+                dsrc6 = src6 & 0xFFFFFF
+                if dlen6 > 0:
+                    e6.write_bytes(dst6, bytes(osos6[dsrc6 : dsrc6 + dlen6]))
+                if zlen6 > 0:
+                    for pg6 in range((dst6 + dlen6) & ~0xFFF, (dst6 + dlen6 + zlen6 + 0xFFF) & ~0xFFF, 0x1000):
+                        e6._get_page_for_write(pg6)
+            for addr6 in syms.values():
+                if 0x10500000 <= addr6 < 0x14600000:
+                    for pg6 in range(addr6 & ~0xFFF, (addr6 + 0x9000 + 0xFFF) & ~0xFFF, 0x1000):
+                        e6._get_page_for_write(pg6)
+            e6.write_bytes(tgt6.bss_base, b"\x00" * 33764)
+
+            heap6 = {"ptr": 0x18100000}
+            alloc_sz6: dict[int, int] = {}
+            js_sz6: dict[int, int] = {}
+
+            def _zalloc6(em: ARMv4TEmu, n: int) -> tuple[int, int]:
+                req = max(1, n)
+                al = max(16, (req + 15) & ~15)
+                addr = heap6["ptr"]
+                heap6["ptr"] += al
+                for pg6 in range(addr & ~0xFFF, (addr + al + 0xFFF) & ~0xFFF, 0x1000):
+                    em._get_page_for_write(pg6)
+                em.write_bytes(addr, b"\x00" * al)
+                return addr, req
+
+            def _pixo_alloc6(em: ARMv4TEmu) -> None:
+                req, old = em.regs[0], em.regs[3]
+                addr, _ = _zalloc6(em, req)
+                if old and old in alloc_sz6:
+                    nc = min(alloc_sz6[old], req)
+                    if nc > 0:
+                        em.write_bytes(addr, bytes(em.read8(old + i) for i in range(nc)))
+                alloc_sz6[addr] = req
+                em.regs[0] = addr
+
+            def _js_alloc6(em: ARMv4TEmu, n: int) -> int:
+                addr, req = _zalloc6(em, n)
+                js_sz6[addr] = req
+                return addr
+
+            def _js_realloc6(em: ARMv4TEmu) -> None:
+                ptr, nsz = em.regs[0], em.regs[1]
+                addr = _js_alloc6(em, nsz)
+                if ptr in js_sz6:
+                    cn = min(js_sz6[ptr], max(1, nsz))
+                    em.write_bytes(addr, bytes(em.read8(ptr + i) for i in range(cn)))
+                em.regs[0] = addr
+
+            tls_blk6 = e6.alloc(0x100)
+            tls_ctx6 = e6.alloc(0x80)
+            e6.write32(tls_blk6 + 12, tls_ctx6)
+            ui_ev_fn6 = (A["ui_ev_base"] + e6._s32(e6.read32(A["ui_ev_slot"]))) & 0xFFFFFFFF
+            now_us6 = [1_000_000]
+            e6.stubs[A["pixo_alloc"]] = _pixo_alloc6
+            e6.stubs[A["pixo_free"]] = lambda em: None
+            e6.stubs[A["malloc"]] = lambda em: setattr(em, "regs", [_zalloc6(em, em.regs[0])[0]] + em.regs[1:])
+            e6.stubs[A["free"]] = lambda em: None
+            e6.stubs[A["js_malloc"]] = lambda em: setattr(em, "regs", [_js_alloc6(em, em.regs[0])] + em.regs[1:])
+            e6.stubs[A["js_free"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+            e6.stubs[A["js_realloc"]] = _js_realloc6
+            e6.stubs[A["tls_get"]] = lambda em: setattr(em, "regs", [tls_blk6] + em.regs[1:])
+            for raddr6 in A["rtos_mtx"]:
+                e6.stubs[raddr6] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+            e6.stubs[A["os_syscall"]] = lambda em: (
+                em.write32(em.regs[0] + 4, 0) if (em.regs[0] and em.read32(em.regs[0]) == 13) else None,
+                setattr(em, "regs", [0] + em.regs[1:]),
+            )[1]
+            e6.stubs[A["lcd_begin"]] = lambda em: None
+            e6.stubs[A["lcd_end"]] = lambda em: None
+            e6.stubs[A["now_us"]] = lambda em: setattr(em, "regs", [now_us6[0] & 0xFFFFFFFF] + em.regs[1:])
+            e6.stubs[A["timer_init"]] = lambda em: em.write32(em.regs[1] + 32, em.regs[0])
+            e6.stubs[A["timer_set"]] = lambda em: None
+            e6.stubs[A["timer_start"]] = lambda em: None
+            e6.stubs[A["timer_stop"]] = lambda em: None
+
+            def _call6(pc: int, r0: int = 0, r1: int = 0, r2: int = 0, r3: int = 0, max_steps: int = 20_000_000, sp: int = 0x17F00000) -> int:
+                sr = list(e6.regs)
+                sf = (e6.N, e6.Z, e6.C, e6.V)
+                e6.reset_regs(sp=sp)
+                e6.regs[0], e6.regs[1], e6.regs[2], e6.regs[3] = r0, r1, r2, r3
+                e6.run(pc, max_steps=max_steps)
+                ret = e6.regs[0]
+                e6.regs = sr
+                e6.N, e6.Z, e6.C, e6.V = sf
+                return ret
+
+            _call6(A["svc_reg_init"])
+            _call6(A["font_init"])
+            for c6 in A["ctors"]:
+                _call6(c6)
+            _call6(A["rsrc_mount"])
+            rprov6 = _call6(A["rsrc_mgr_init"])
+
+            fb_ptr6 = e6.alloc(36 * 110, fill=0)
+            surf6 = e6.alloc(0xC0)
+            rect0_6 = e6.alloc(16)
+            for i6, v6 in enumerate((0, 0, 110, 138)):
+                e6.write32(rect0_6 + 4 * i6, v6)
+            _call6(A["Surf_base_init"], surf6)
+            e6.reset_regs(sp=0x17F00000 - 12)
+            e6.regs[0], e6.regs[1], e6.regs[2], e6.regs[3] = surf6, rect0_6, fb_ptr6, 36
+            e6.write32(e6.regs[13], 2)
+            e6.write32(e6.regs[13] + 4, 0)
+            e6.write32(e6.regs[13] + 8, 0)
+            e6.run(A["Surf_ext_init"])
+            e6.write32(A["screen_surf_ptr"], surf6)
+
+            s_obj6 = _call6(A["settings_ctor"], 0, 0)
+            query6 = e6.alloc(0xB00)
+            prefs6 = e6.alloc(0xC00)
+            audio6 = e6.alloc(0x2A00)
+            ui6 = e6.alloc(0x2000)
+            e6.write32(query6, prefs6)
+            e6.write32(prefs6 + 4, audio6)
+            e6.write32(s_obj6 + 0x58, query6)
+
+            app_buf6, _ = _zalloc6(e6, 0x300)
+            app6 = _call6(A["app_ctor"], app_buf6, 0, 1)
+            e6.write32(A["app_global"], app6)
+            e6.write32(A["ui_global"], ui6)
+            e6.write32(app6 + 0x18, ui6)
+            e6.write32(app6 + 0x124, prefs6)
+            e6.write32(ui6 + 0x1C, query6)
+            e6.write32(ui6 + 0x20, audio6)
+
+            _call6(A["view_cls_init"])
+            vmgr6 = _call6(A["dvmgr_ctor"], 0, 0)
+            e6.write32(ui6 + 0x19B4, vmgr6)
+            _call6(A["vmgr_init"], vmgr6)
+            win6 = e6.read32(vmgr6 + 0x18)
+
+            def _vt6(obj: int, off: int, *args: int) -> int:
+                vt = e6.read32(obj)
+                return _call6((vt + e6._s32(e6.read32(vt + off))) & 0xFFFFFFFF, obj, *args)
+
+            _vt6(win6, 0x84)
+            _vt6(win6, 0x90, 1)
+            for cid6 in (0x2502, 0x2503, 0x250D):
+                cv6 = _vt6(win6, 0xC8, 0x2A2A2A2A, cid6)
+                assert cv6 != 0, f"NPC-TO-6 missing child 0x{cid6:04X}"
+                _vt6(cv6, 0x90, 1)
+            slide_view6 = _vt6(win6, 0xC8, 0x2A2A2A2A, 0x250D)
+            e6.write32(vmgr6 + 0x20, e6.read32(vmgr6 + 0x28))
+
+            owner6 = vmgr6
+
+            def _svc_hook6(em: ARMv4TEmu) -> None:
+                if em.regs[0] == 0x3300:
+                    em.regs[0] = e6.read32(A["app_global"] + 0x10)
+                    return
+                e6.stubs.pop(A["svc_get"])
+                sr = list(em.regs)
+                sf = (em.N, em.Z, em.C, em.V)
+                em.reset_regs(sp=sr[13] - 0x40)
+                em.regs[0] = sr[0]
+                em.run(A["svc_get"])
+                ret = em.regs[0]
+                em.regs = sr
+                em.N, em.Z, em.C, em.V = sf
+                em.regs[0] = ret
+                e6.stubs[A["svc_get"]] = _svc_hook6
+
+            e6.stubs[A["svc_get"]] = _svc_hook6
+
+            e6.write32(A["script_mgr_global"], rprov6)
+            assert _call6(A["script_boot"]) == 1
+            vm_root6 = e6.read32(A["script_vm_global"] + 0x84)
+            obj_proto6 = e6.read32(vm_root6 + 0x24) & ~0xC0000001
+            obj_cls6 = e6.read32(obj_proto6 + 8) if obj_proto6 else e6.read32(vm_root6 + 8)
+            g_first6 = e6.read32(A["script_g_first"])
+            g_arr6 = e6.read32(A["script_g_arr"])
+            # Distinct GC root buffers required by script_wrap_cpp (0x0DFBF0).
+            out_app_js6, out_vm_js6, out_s_js6 = e6.alloc(8), e6.alloc(8), e6.alloc(8)
+            assert _call6(A["script_wrap_cpp"], app6, 2, out_app_js6) == 1
+            e6.write32(g_arr6 + (0x8A9 - g_first6) * 4, e6.read32(out_app_js6))
+            assert _call6(A["script_wrap_cpp"], vmgr6, 3, out_vm_js6) == 1
+            e6.write32(g_arr6 + (0x8AA - g_first6) * 4, e6.read32(out_vm_js6))
+            assert _call6(A["script_wrap_cpp"], s_obj6, 4, out_s_js6) == 1
+            e6.write32(g_arr6 + (0x8C6 - g_first6) * 4, e6.read32(out_s_js6))
+            e6.write32(g_arr6 + (0x8AB - g_first6) * 4, 0xC0000000)
+            e6.write32(g_arr6 + (0x8AC - g_first6) * 4, 0xC0000002)
+            e6.write32(g_arr6 + (0x8B2 - g_first6) * 4, (1 << 1) | 1)
+
+            stub_pc6 = [0x17E10000]
+
+            def _js_native6(fn):
+                addr = stub_pc6[0]
+                stub_pc6[0] += 4
+
+                def _w(em: ARMv4TEmu) -> None:
+                    argc, argv, rval = em.regs[1], em.regs[2], em.regs[3]
+                    args = [em.read32(argv + 4 * i) for i in range(min(argc, 4))] if argv > 0x100000 else []
+                    res = fn(em, args)
+                    em.write32(
+                        rval,
+                        (0xC0000002 if res else 0xC0000000) if isinstance(res, bool) else (((int(res) << 1) | 1) & 0xFFFFFFFF),
+                    )
+                    em.regs[0] = 1
+
+                e6.stubs[addr] = _w
+                return addr
+
+            def _bind6(sym_id: int, methods: list[tuple[int, int, int]]) -> None:
+                obj = _call6(A["new_jsobj"], obj_cls6, 0, vm_root6)
+                e6.write32(g_arr6 + (sym_id - g_first6) * 4, obj)
+                tbl = e6.alloc(12 * (len(methods) + 1))
+                for idx, (msym, fna, na) in enumerate(methods):
+                    e6.write16(tbl + 12 * idx, msym)
+                    e6.write32(tbl + 12 * idx + 4, fna)
+                    e6.write8(tbl + 12 * idx + 8, na)
+                assert _call6(A["def_methods"], obj, tbl) != 0
+
+            def _sel_e8_6(em: ARMv4TEmu, args: list[int]) -> int:
+                arg0 = (args[0] >> 1) if (args and (args[0] & 1)) else 0
+                if arg0 & 0x40000000:
+                    arg0 -= 0x80000000
+                return _call6(sel_e8_fn, ui6, arg0 & 0xFFFFFFFF, sp=em.regs[13] - 0x80)
+
+            _bind6(0x8B8, [(m, _js_native6(lambda em, a: True), na) for m, na in ((0xCB, 1), (0xD8, 1), (0xD9, 0), (0xDA, 0), (0xDC, 0))])
+            _bind6(0x8B9, [
+                (0xE1, _js_native6(lambda em, a: True), 0),
+                (0xE8, _js_native6(_sel_e8_6), 1),
+                (0xEC, _js_native6(lambda em, a: True), 2),
+                (0xF9, _js_native6(lambda em, a: True), 1),
+                (0xFC, _js_native6(lambda em, a: True), 0),
+                (0xFE, _js_native6(lambda em, a: True), 0),
+                (0x102, _js_native6(lambda em, a: True), 0),
+                (0x104, _js_native6(lambda em, a: True), 0),
+                (0x105, _js_native6(lambda em, a: True), 0),
+                (0x109, _js_native6(lambda em, a: True), 0),
+                (0x10A, _js_native6(lambda em, a: True), 0),
+                (0x10B, _js_native6(lambda em, a: False), 0),
+                (0x10D, _js_native6(lambda em, a: False), 0),
+                (0x111, _js_native6(lambda em, a: True), 0),
+                (0x112, _js_native6(lambda em, a: True), 0),
+                (0x113, _js_native6(lambda em, a: False), 0),
+                (0x116, _js_native6(lambda em, a: False), 0),
+                (0x118, _js_native6(lambda em, a: False), 1),
+                (0x136, _js_native6(lambda em, a: False), 0),
+                (0x137, _js_native6(lambda em, a: False), 0),
+                (0x13A, _js_native6(lambda em, a: True), 0),
+            ])
+
+            _call6(A["send_cmd"], 1701 * 4 + 2, 0)
+            assert e6.read32(app6 + 0x28 + 4) == 14, "NPC-TO-6 failed to register 14 hardware keys"
+            _call6(A["app_push"], app6, 1734 * 4 + 2, 0)
+
+            def _hist_stack6() -> list[int]:
+                out_s: list[int] = []
+                nd = e6.read32(app6 + 0x104)
+                while nd:
+                    out_s.append((e6.read32(nd + 8) - 2) // 4)
+                    nd = e6.read32(nd + 4)
+                return out_s
+
+            def _cur_title6() -> int:
+                mdl = e6.read32(A["app_global"] + 0x14)
+                vt = e6.read32(mdl)
+                return _call6((vt + e6._s32(e6.read32(vt + 0x64))) & 0xFFFFFFFF, mdl, 0x261F) & 0xFFFF
+
+            if manifest is not None:
+                np_mut6 = next(m for m in manifest["applied"]["resources"]["mutations"] if m["feature"] == "np_actions")
+                np_open6 = int(np_mut6["tcmd_atoms"][0])
+            else:
+                np_open6 = 2293
+            np_scr6 = np_open6 + 1
+
+            trk6 = e6.alloc(0x100)
+            item6 = e6.alloc(0x40)
+            q_norm6 = e6.alloc(0x40)
+            q_otg6 = e6.alloc(0x40)
+            otg_list6 = e6.alloc(0x40)
+            e6.write32(q_norm6 + 4, 0x706C7374)  # 'plst'
+            e6.write32(q_otg6 + 4, 0x706C7374)
+            e6.write32(q_norm6 + 0x0C, 0x1234)
+            e6.write32(q_otg6 + 0x0C, 0x1234)
+            e6.write32(q_otg6 + 0x24, otg_list6)
+            e6.write32(query6 + 0x48, q_otg6)
+            e6.write32(item6 + 0x10, 1)
+            e6.write32(item6 + 0x20, trk6)
+            e6.write8(item6 + 0x1D, 0)
+            e6.write32(audio6 + 0x2A8, item6)
+
+            g_bs6 = syms["g_browse_snap"]
+            tev6 = e6.alloc(0x20)
+            e6.write32(tev6 + 4, 0x74696D65)
+            e6.write32(tev6 + 8, g)
+            kev_up6 = e6.alloc(0x20)
+            e6.write32(kev_up6 + 4, 0x6B557020)
+            e6.write16(kev_up6 + 8, 0x6F)
+
+            for m_label, trk_flags, use_otg, exp_scr_vid, exp_list_vid in (
+                ("NP", 0x00, False, 0x6100, 0x6102),
+                ("OTG", 0x00, True, 0x6107, 0x6109),
+                ("Podcast", 0x01, False, 0x6160, 0x6162),
+                ("Audiobook", 0x08, False, 0x6163, 0x6165),
+            ):
+                active_pl6 = q_otg6 if use_otg else q_norm6
+                e6.write8(trk6 + 0xA6, trk_flags)
+                e6.write32(query6 + 0x44, active_pl6)
+                e6.write32(audio6 + 0x2A4, active_pl6)
+                e6.write32(item6 + 0x00, active_pl6)
+
+                while len(_hist_stack6()) > 1:
+                    _call6(A["send_cmd"], 0x1AC2, 0)
+                assert _hist_stack6() == [1734]
+                assert _call6(A["send_cmd"], 1926 * 4 + 2, 0) == 1
+                _vt6(app6, 0xB8, 0x261F, 0x25F3, 0x80)
+                assert _hist_stack6() == [1927, 1734] and _cur_title6() == 0x25F3, (
+                    f"{m_label} 1926 stack={_hist_stack6()} title=0x{_cur_title6():04X}"
+                )
+                node_1927 = e6.read32(app6 + 0x104)
+                assert _call6(A["send_cmd"], 1864 * 4 + 2, 0) == 1
+                _vt6(app6, 0xB8, 0x261F, 0x25F0, 0x80)
+                assert _hist_stack6() == [1867, 1927, 1734] and _cur_title6() == 0x25F0, (
+                    f"{m_label} 1864 stack={_hist_stack6()} title=0x{_cur_title6():04X}"
+                )
+
+                # Seed browse_backstack active snapshot anchored at Songs (1927)
+                e6.write32(g_bs6 + 0x00, 1)
+                e6.write32(g_bs6 + 0x04, node_1927)
+                e6.write32(g_bs6 + 0x08, 2)
+                e6.write32(g_bs6 + 0x0C, 1927)
+                e6.write32(g_bs6 + 0x10, 0)
+
+                assert _call6(A["send_cmd"], np_open6 * 4 + 2, 0) == 1
+                top_node6 = e6.read32(app6 + 0x104)
+                cur_v6 = e6.read16(e6.read32(vmgr6 + 0x20) + 0x1C)
+                foc_v6 = e6.read16(e6.read32(vmgr6 + 0x24) + 0x1C)
+                slide_open6 = e6.read32(slide_view6 + 0x8C)
+                assert _hist_stack6() == [np_scr6, 1867, 1927, 1734], f"{m_label} open stack={_hist_stack6()}"
+                assert (cur_v6, foc_v6) == (exp_scr_vid, exp_list_vid), f"{m_label}: {(hex(cur_v6), hex(foc_v6))}"
+                assert slide_open6 == 1
+                assert (e6.read32(g + 44), e6.read32(g + 52), e6.read8(mm)) == (2, top_node6, 0x10)
+                dism0 = e6.read32(g + 56)
+
+                # +100ms Select release ('kUp ' 0x6F) through real BacklightFilter hook
+                now_us6[0] += 100_000
+                e6.reset_regs(sp=0x17F00000)
+                e6.regs[0], e6.regs[1], e6.regs[2] = owner6, app6, kev_up6
+                assert e6.run(A["bl_filter"], stop_addrs={A["bl_cont"]}) == A["bl_cont"]
+                assert (e6.read32(g + 44), e6.read32(g + 48)) == (2, 0)
+
+                # 19 x 300ms 'time' events through real 0x0257D0 / 0x025350 vtable slot
+                for _ in range(19):
+                    now_us6[0] += 300_000
+                    assert _call6(ui_ev_fn6, owner6, tev6) == 1
+                assert (e6.read32(g + 44), e6.read32(g + 48), e6.read8(mm)) == (2, 19, 0x10)
+                assert _hist_stack6() == [np_scr6, 1867, 1927, 1734]
+
+                # 20th tick (6.0 s): native dir==0 MENU slide-back, TitleRestore 0x25F0, bs_active==1
+                now_us6[0] += 300_000
+                assert _call6(ui_ev_fn6, owner6, tev6) == 1
+                assert _hist_stack6() == [1867, 1927, 1734], f"{m_label} post-timeout stack={_hist_stack6()}"
+                assert e6.read16(e6.read32(vmgr6 + 0x20) + 0x1C) == 0x2626
+                assert e6.read32(slide_view6 + 0x8C) == 0
+                assert _cur_title6() == 0x25F0
+                assert (e6.read32(g + 44), e6.read32(g + 48), e6.read32(g + 56), e6.read8(mm)) == (0, 0, dism0 + 1, 0x00)
+                assert e6.read32(g_bs6 + 0x00) == 1, f"{m_label} bs_active clobbered on context pop"
+
+                # Subsequent single MENU pops back to 0x260E ("Songs" 0x25F3) & clears bs_active natively
+                assert _call6(A["send_cmd"], 0x1AC2, 0) == 1
+                assert _hist_stack6() == [1927, 1734]
+                assert e6.read16(e6.read32(vmgr6 + 0x20) + 0x1C) == 0x260E
+                assert e6.read32(slide_view6 + 0x8C) == 0
+                assert _cur_title6() == 0x25F3
+                assert e6.read32(g_bs6 + 0x00) == 0, f"{m_label} bs_active not cleared on anchor pop"
+
+            details.append(
+                f"PASS: Phase 38C-B NPC-TO-6 [{target_name}] un-stubbed ScriptVM+ViewMgr+App+TitleRestore+"
+                f"0x{A['ui_ev_slot']:06X}+browse_backstack verified across all 4 sheets "
+                f"(0x6100->0x6102, 0x6107->0x6109, 0x6160->0x6162, 0x6163->0x6165): dir=0 native pop at 6.0s, "
+                f"TitleRestore 0x25F0, bs_active 1->0 on single MENU to 0x260E/0x25F3."
+            )
     except Exception as exc:  # noqa: BLE001
         ok = False
         details.append(f"FAIL: v1.3.1 NPC-TO [{target_name}]: {exc}")
@@ -36930,9 +37424,9 @@ def verify_phase37b_hotpath_rom_strict(
             e.reset_regs(); e.regs[0], e.regs[1] = exit_cmd, 0; e.run(syms["lyrics_dispatch"])
             assert e.read8(mm) == 0x00 and e.read8(syms["g_lyr"] + 0x3D) == 0
 
-        # 3e. BIT_NP_CTX (0x10): all 4 sheets (0x6101, 0x6108, 0x6161, 0x6164), 6s auto-pop, wake clear
+        # 3e. BIT_NP_CTX (0x10): all 4 sheets (0x6102, 0x6109, 0x6162, 0x6165), 6s auto-pop, wake clear
         tev_ctx = e.alloc(0x20); e.write32(tev_ctx + 4, 0x74696D65); e.write32(tev_ctx + 8, syms["g_np_ctx"])
-        for sheet in (0x6101, 0x6108, 0x6161, 0x6164):
+        for sheet in (0x6102, 0x6109, 0x6162, 0x6165):
             e.write16(env["focus"] + 0x1C, sheet)
             ct["cmds"].clear()
             ct["pop"].clear()
@@ -36942,7 +37436,7 @@ def verify_phase37b_hotpath_rom_strict(
                 e.reset_regs(); e.regs[0], e.regs[1] = env["owner"], tev_ctx
                 assert e.run(ui_ev_fn, stop_addrs={0xDEAD0000, A["ui_ev_cont"]}) == 0xDEAD0000
             assert e.read8(mm) == 0x00 and ct["cmds"] == [0x1AC2] and not ct["pop"]
-        e.write16(env["focus"] + 0x1C, 0x6101)
+        e.write16(env["focus"] + 0x1C, 0x6102)
         e.reset_regs(); e.regs[0], e.regs[1] = env["ui"], (-10) & 0xFFFFFFFF; e.run(sel_e8_fn)
         assert e.read8(mm) == 0x10
         e.reset_regs(); e.run(A["wake"], stop_addrs={A["wake_cont"]})

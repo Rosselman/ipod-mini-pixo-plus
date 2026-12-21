@@ -86,12 +86,11 @@ sleep_eot_monitor_hook:
 .type sleep_eot_early_advance_hook, %function
 sleep_eot_early_advance_hook:
 #if defined(SLEEP_EOT_WITH_GAPLESS)
-    /* Stale outgoing request already superseded by a gapless handoff or stale shared clock: no-op. */
-    push {r0-r3, r12, lr}
-    mov r1, #1
+    /* Stale outgoing request already superseded by a gapless handoff: no-op. */
+    push {r0, lr}
     bl gapless_advance_is_stale
     cmp r0, #0
-    pop {r0-r3, r12, lr}
+    pop {r0, lr}
     bxne lr
 #endif
     ldr r12, =g_sleep_eot_armed
@@ -106,12 +105,11 @@ sleep_eot_early_advance_hook:
 .type sleep_eot_eof_advance_hook, %function
 sleep_eot_eof_advance_hook:
 #if defined(SLEEP_EOT_WITH_GAPLESS)
-    /* Stale request: neither advance nor fire an armed End-of-Track sleep (r1=0: allow unplayable EOF). */
-    push {r0-r3, r12, lr}
-    mov r1, #0
+    /* Stale request: neither advance nor fire an armed End-of-Track sleep. */
+    push {r0, lr}
     bl gapless_advance_is_stale
     cmp r0, #0
-    pop {r0-r3, r12, lr}
+    pop {r0, lr}
     bxne lr
 #endif
     ldr r12, =g_sleep_eot_armed

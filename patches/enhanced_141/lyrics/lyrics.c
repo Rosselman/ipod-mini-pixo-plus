@@ -188,7 +188,14 @@ static u32 lyr_is_locked(void) {
 
 static u32 lyr_handoff_busy(void) {
 #ifdef LYRICS_WITH_GAPLESS
-    return gapless_handoff_state[0] != 0u ? 1u : 0u;
+    /* Active handoff state ONLY:
+     *   [8]  PHASE       (+32: nonzero during EOF hold / handoff FSM)
+     *   [14] WAKE_COOKIE (+56: pre-wake in flight)
+     *   [15] DISPATCHING (+60: synthetic handoff dispatch)
+     * NEVER read [0] (GENERATION), which is >= 1 for the entire uptime. */
+    return (gapless_handoff_state[8] |
+            gapless_handoff_state[14] |
+            gapless_handoff_state[15]) != 0u ? 1u : 0u;
 #else
     return 0u;
 #endif
@@ -1968,7 +1975,7 @@ int lyrics_ui_event(void *owner, void *event) {
             modal_mask_clear(BIT_LYRICS);
             return 1;
         }
-        if (lyr_is_locked() || lyr_handoff_busy()) {
+        if (lyr_is_locked()) {
             lyr_arm_timer_ms(owner, 200u);
             return 1;
         }
@@ -1979,6 +1986,10 @@ int lyrics_ui_event(void *owner, void *event) {
         int changed = 0;
 
         if ((u32)audible != g_lyr.track_ptr) {
+            if (lyr_handoff_busy()) {
+                lyr_arm_timer_ms(owner, 200u);
+                return 1;
+            }
             u32 m = lyrics_ensure_loaded(ui, audible, 1);
             if (m == LYR_NONE) {
                 lyr_stop_timer();

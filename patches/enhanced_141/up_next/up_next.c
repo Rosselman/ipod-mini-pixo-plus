@@ -77,7 +77,7 @@ typedef signed int i32;
 extern u8 *play_next_detach_otg_queue(u8 *query, u8 *audio, u8 *otg, u8 *cur_item, u8 **out_cur);
 
 #ifdef UP_NEXT_WITH_GAPLESS
-extern void gapless_invalidate_prequeue(void);
+extern volatile u32 gapless_handoff_state[];
 #endif
 
 typedef struct {
@@ -541,7 +541,10 @@ static void un_flush_gapless(u8 *app) {
     if (app)
         WORD(app, 0xB54u) = 0u;
 #ifdef UP_NEXT_WITH_GAPLESS
-    gapless_invalidate_prequeue();
+    /* Clear PROSPECT (+44) before NEXT_ITEM (+48) and NEXT_ID (+52). */
+    gapless_handoff_state[44u / 4u] = 0u;
+    gapless_handoff_state[48u / 4u] = 0u;
+    gapless_handoff_state[52u / 4u] = 0u;
 #endif
 }
 

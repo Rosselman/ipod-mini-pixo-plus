@@ -84,22 +84,10 @@ gapless_stage_successor:
     str r2, [r0]
     pop {r0}
 #endif
+    ldr r0, =gapless_handoff_state
+    str r4, [r0, #LAST_REQUEST]
     pop {r0-r3}
-    mov r6, lr
-    ldr r12, =gapless_fw_base+FW_STAGE_TAIL
-    mov lr, pc
-    bx r12
-.global gapless_stage_tail_ret
-gapless_stage_tail_ret:
-    cmp r0, #0
-    bxne r6
-    ldr r12, =gapless_handoff_state
-    str r4, [r12, #LAST_REQUEST]
-    push {r0, r1, r6, lr}
-    bl gapless_restore_monitor_period
-    pop {r0, r1, r6, lr}
-    bx r6
-.ltorg
+    ldr pc, =gapless_fw_base+FW_STAGE_TAIL
 .size gapless_stage_successor, . - gapless_stage_successor
 
 /* BL at 0x10D468. Classify clean natural EOF vs forced completion. */
@@ -942,36 +930,31 @@ gapless_monitor_request:
 .size gapless_monitor_request, . - gapless_monitor_request
 
 /* Stale-request guard for the stock advance sites 0x08549C / 0x0854DC.
- * In: r4 = monitored request, r1 = is_playing_advance (1 at 0x08549C, 0 at 0x0854DC).
- * Out: r0 = 1 iff r4 is retired ([r4+0x2b6]==0), superseded by a newer live
- * LAST_REQUEST (LAST_REQUEST != 0 && LAST_REQUEST != r4), or (when r1 != 0)
- * its non-zero 0x2cc cookie mismatches producer.started_cookie on the shared clock.
- * Clobbers r0-r3, r12 only.
+ * In: r4 = monitored request. Out: r0 = 1 iff r4 is the exact outgoing request
+ * (address + unique 0x2cc cookie) already superseded by a gapless dispatch, and a
+ * newer request is live (LAST_REQUEST != 0 && LAST_REQUEST != r4). Cold boot,
+ * the live successor and any freshly constructed request always return 0.
+ * Clobbers r0-r3 only.
  */
 .global gapless_advance_is_stale
 .type gapless_advance_is_stale,%function
 gapless_advance_is_stale:
-    mov r0, #0
-    ldrb r2, [r4, #0x2b6]
-    cmp r2, #0
-    moveq r0, #1
-    bxeq lr
     ldr r3, =gapless_handoff_state
-    ldr r2, [r3, #LAST_REQUEST]
-    cmp r2, #0
-    beq 1f
-    cmp r2, r4
-    movne r0, #1
+    mov r0, #0
+    ldr r1, [r3, #LAST_REQUEST]
+    cmp r1, #0
+    cmpne r1, r4
+    bxeq lr
+    ldr r1, [r3, #HANDOFF_SRC]
+    cmp r1, r4
     bxne lr
-1:  cmp r1, #0
-    moveq r0, #0
+    ldr r1, [r3, #HANDOFF_SRC_CK]
+    cmp r1, #0
     bxeq lr
-    ldr r0, [r4, #0x2cc]
-    cmp r0, #0
-    bxeq lr
-    push {r12, lr}
-    bl gapless_is_clock_stale_for_cookie
-    pop {r12, pc}
+    ldr r2, [r4, #0x2cc]
+    cmp r1, r2
+    moveq r0, #1
+    bx lr
 .ltorg
 .size gapless_advance_is_stale, . - gapless_advance_is_stale
 
@@ -980,11 +963,10 @@ gapless_advance_is_stale:
 .global gapless_early_advance_guard
 .type gapless_early_advance_guard,%function
 gapless_early_advance_guard:
-    push {r0-r3, r12, lr}
-    mov r1, #1
+    push {r0, lr}
     bl gapless_advance_is_stale
     cmp r0, #0
-    pop {r0-r3, r12, lr}
+    pop {r0, lr}
     bxne lr
     ldr pc, =FW_A_000A2220
 .ltorg
@@ -994,33 +976,14 @@ gapless_early_advance_guard:
 .global gapless_eof_advance_guard
 .type gapless_eof_advance_guard,%function
 gapless_eof_advance_guard:
-    push {r0-r3, r12, lr}
-    mov r1, #0
+    push {r0, lr}
     bl gapless_advance_is_stale
     cmp r0, #0
-    pop {r0-r3, r12, lr}
+    pop {r0, lr}
     bxne lr
     ldr pc, =FW_A_000A2220
 .ltorg
 .size gapless_eof_advance_guard, . - gapless_eof_advance_guard
-#endif
-
-#if !defined(GAPLESS_WITH_JACK_RESUME)
-/* Standalone Hook at AudioPlayer::stop (0x0A410C 2G / 0x0A3DD8 1G, orig: push {r3, r4, r5, lr}). */
-.global gapless_sync_stop_hook
-.type gapless_sync_stop_hook,%function
-gapless_sync_stop_hook:
-    push {r0-r3, r12, lr}
-    mrs r1, cpsr
-    push {r1}
-    bl gapless_on_sync_stop
-    pop {r1}
-    msr cpsr_f, r1
-    pop {r0-r3, r12, lr}
-    push {r3, r4, r5, lr}
-    ldr pc, =FW_A_000A4110
-.ltorg
-.size gapless_sync_stop_hook, . - gapless_sync_stop_hook
 #endif
 
 /* BLNE at 0x0A22BC. */

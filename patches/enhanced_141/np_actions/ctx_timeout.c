@@ -49,11 +49,13 @@ typedef int i32;
 #define TAG_KHLD  0x6B486C64u /* 'kHld' */
 #define TAG_KPH   0x6B502648u /* 'kP&H' */
 
-/* Menu-list View ids from _add_menu_screen_views(): NP, OTG NP, Podcast NP, Audiobook NP. */
-#define NPC_LIST_NP        0x6101u
-#define NPC_LIST_OTG       0x6108u
-#define NPC_LIST_PODCAST   0x6161u
-#define NPC_LIST_AUDIOBOOK 0x6164u
+/* Focused MenuView (0x1800/0x1700) IDs created by _add_menu_screen_views():
+ *   (0x6100, 0x6101, 0x6102), (0x6107, 0x6108, 0x6109),
+ *   (0x6160, 0x6161, 0x6162), (0x6163, 0x6164, 0x6165). */
+#define NPC_LIST_NP        0x6102u
+#define NPC_LIST_OTG       0x6109u
+#define NPC_LIST_PODCAST   0x6162u
+#define NPC_LIST_AUDIOBOOK 0x6165u
 
 #define NPC_TICK_MS        300u
 #define NPC_PROBE_TICKS    3u
