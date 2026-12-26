@@ -85,7 +85,9 @@ extern volatile u32 g_screen_locked;
 #endif
 #ifdef LYRICS_WITH_GAPLESS
 extern volatile u32 gapless_handoff_state[];
+extern volatile u32 gapless_engine_timing[] __attribute__((weak));
 #endif
+extern int gapless_is_skip_coalescing(void) __attribute__((weak));
 
 #ifdef LYRICS_NEXT_DISP_SCREEN_LOCK
 extern int screen_lock_dispatch(u32 command, void *event);
@@ -141,7 +143,8 @@ typedef struct {
     u8  pm_held;           /* +0x43 */
     const u8 *active_trch; /* +0x44: matching TrackCache* during LYR_FD_TRCH load */
     u32 fallback_sz;       /* +0x48: cached file size during LYR_FD_TRCH load */
-    s16 lazy_fd;             /* +0x4C: lazily opened VFS fd on trch miss */
+    u8  io_err;            /* +0x4C: transient VFS open/seek/read failure during parse */
+    u8  io_retries;        /* +0x4D: bounded retry counter (0..3) on 200 ms ticks */
     signed char wheel_accum; /* +0x4E: Click Wheel 3-event detent accumulator */
     u8  pad0;                /* +0x4F */
     union {
@@ -149,9 +152,10 @@ typedef struct {
         lyr_vlines_t vlines;             /* 1,536 B (Unsynced) */
     } u;                   /* +0x50: 1,792 B */
     char text_buf[LYR_TEXT_CAP]; /* +0x750: 5,120 B normalized 1..3B UTF-8 */
+    i32 lazy_fd;                 /* +0x1B50: full 32-bit ((gen << 8) | slot) VFS fd (-1 closed) */
 } LyricsState;
 
-_Static_assert(sizeof(LyricsState) == 6992u, "LyricsState must be 6992 bytes");
+_Static_assert(sizeof(LyricsState) == 6996u, "LyricsState must be 6996 bytes");
 
 typedef struct {
     int  drive;
@@ -428,13 +432,16 @@ static int lyr_vfs_open_ro(const LyrPxPath *px) {
     int fd = -1;
     if (!px || px->drive < 0 || px->path[0] == '\0')
         return -1;
-    if (CALL(FW_A_0008EA68, int (*)(const void *, u32, int, int *))(px, TAG_DATA_FORK, 1, &fd) != 0)
+    if (CALL(FW_A_0008EA68, int (*)(const void *, u32, int, int *))(px, TAG_DATA_FORK, 1, &fd) != 0 ||
+        fd == -1 || fd == LYR_FD_TRCH) {
+        g_lyr.io_err = 1u;
         return -1;
+    }
     return fd;
 }
 
 static void lyr_vfs_close(int fd) {
-    if (fd >= 0)
+    if (fd != -1 && fd != LYR_FD_TRCH)
         (void)CALL(FW_A_0008E9C8, int (*)(int))(fd);
 }
 
@@ -448,8 +455,8 @@ static int lyr_ensure_lazy_fd(void) {
         g_lyr.pm_held = 1u;
     }
     int fd = lyr_vfs_open_ro(&g_lyr_io.px);
-    if (fd >= 0) {
-        g_lyr.lazy_fd = (s16)fd;
+    if (fd != -1) {
+        g_lyr.lazy_fd = fd;
         g_lyr.lazy_open_state = 1u;
         return fd;
     }
@@ -468,7 +475,7 @@ static int lyr_vfs_get_size(int fd, u32 *out_sz) {
         }
         fd = lyr_ensure_lazy_fd();
     }
-    if (fd < 0)
+    if (fd == -1)
         return -1;
     if (CALL(FW_A_0008E9EC, int (*)(int, u32 *))(fd, sz64) == 0) {
         if (sz64[1] == 0u && sz64[0] > 0u && sz64[0] <= 0x7FFFFFFFu) {
@@ -485,6 +492,7 @@ static int lyr_vfs_get_size(int fd, u32 *out_sz) {
         *out_sz = sz64[0];
         return 0;
     }
+    g_lyr.io_err = 1u;
     return -1;
 }
 
@@ -501,9 +509,14 @@ static int lyr_vfs_read_at(int fd, u32 pos, void *dst, u32 len, u32 *budget) {
         }
         fd = lyr_ensure_lazy_fd();
     }
-    if (fd < 0 || lyrics_seek64_safe(fd, pos, 0u) != 0)
+    if (fd == -1)
         return -1;
-    if (CALL(FW_A_0008EAD4, int (*)(int, void *, u32, int, u32 *))(fd, dst, len, 0, &act) != 0 || act != len)
+    if (lyrics_seek64_safe(fd, pos, 0u) != 0 ||
+        CALL(FW_A_0008EAD4, int (*)(int, void *, u32, int, u32 *))(fd, dst, len, 0, &act) != 0) {
+        g_lyr.io_err = 1u;
+        return -1;
+    }
+    if (act != len)
         return -1;
     *budget -= len;
     return 0;
@@ -1538,7 +1551,7 @@ u32 lyrics_load_fd(int fd) {
     u32 budget = LYR_MAX_IO_BYTES;
     u8 hdr[10];
 
-    if (fd != LYR_FD_TRCH && fd < 0)
+    if (fd == -1)
         return LYR_NONE;
     if (lyr_vfs_get_size(fd, &file_sz) != 0 || file_sz < 10u)
         return LYR_NONE;
@@ -1551,6 +1564,17 @@ u32 lyrics_load_fd(int fd) {
 
 /* ---- Audible Track Resolution, Position & Zero-Spin-Up Queue-5 Prefetch ---- */
 
+static u32 lyr_transition_unsettled(u8 *audio) {
+    if (gapless_is_skip_coalescing && gapless_is_skip_coalescing() != 0)
+        return 1u;
+    if (lyr_handoff_busy())
+        return 1u;
+    if (lyr_is_sdram_ptr(audio) && WORD(audio, 0x2768u) == 1u &&
+        CALL(FW_A_00061E20, u8 *(*)(u8 *))(audio) == (u8 *)0)
+        return 1u;
+    return 0u;
+}
+
 u8 *lyrics_get_audible_track(u8 *audio) {
     if (!lyr_is_sdram_ptr(audio))
         return (u8 *)0;
@@ -1562,6 +1586,23 @@ u8 *lyrics_get_audible_track(u8 *audio) {
         if (lyr_is_valid_track(cand))
             cur_trk = cand;
     }
+
+#ifdef LYRICS_WITH_GAPLESS
+    /* UI-before-Decoder pre-stage (t - 2.2 s): req_1 sits on RETIRED_HEAD ([17])
+     * with [req_1 + 0x2B6] == 0 while DecoderTask still plays req_1's cookie
+     * (gapless_engine_timing[8]). Keep audible pinned to Track 1 until splice.
+     */
+    {
+        u8 *ret_req = (u8 *)gapless_handoff_state[17];
+        u32 live_ck = gapless_engine_timing ? gapless_engine_timing[8] : 0u;
+        if (lyr_is_sdram_ptr(ret_req) && live_ck != 0u && WORD(ret_req, 0x2CCu) == live_ck) {
+            u32 ret_tid = WORD(ret_req, 0x08u);
+            u8 *prev_trk = (u8 *)g_lyr.track_ptr;
+            if (ret_tid != 0u && lyr_is_valid_track(prev_trk) && WORD(prev_trk, 0x14u) == ret_tid)
+                return prev_trk;
+        }
+    }
+#endif
 
     if (WORD(audio, 0x2768u) == 1u) {
         u8 *req = CALL(FW_A_00061E20, u8 *(*)(u8 *))(audio);
@@ -1631,8 +1672,15 @@ static void lyr_clear_payload(void) {
 }
 
 u32 lyrics_ensure_loaded(u8 *ui, u8 *trk, int allow_spinup) {
+    if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd != -1)
+        lyr_vfs_close(g_lyr.lazy_fd);
+    g_lyr.lazy_fd = -1;
+    g_lyr.lazy_open_state = 0u;
+
     if (!lyr_is_valid_track(trk)) {
         g_lyr.track_ptr = 0u;
+        g_lyr.io_err = 0u;
+        g_lyr.io_retries = 0u;
         lyr_clear_payload();
         return LYR_NONE;
     }
@@ -1641,7 +1689,7 @@ u32 lyrics_ensure_loaded(u8 *ui, u8 *trk, int allow_spinup) {
 
     u8 *audio = lyr_get_audio(ui);
     u8 *trch = lyr_get_matching_trch(audio, trk);
-    if (!allow_spinup && (lyr_handoff_busy() ||
+    if (!allow_spinup && (lyr_transition_unsettled(audio) ||
         (trch == (u8 *)0 && CALL(FW_A_0006B470, int (*)(void))() == 0)))
         return (u32)g_lyr.mode;
 
@@ -1679,7 +1727,7 @@ u32 lyrics_ensure_loaded(u8 *ui, u8 *trk, int allow_spinup) {
     }
 
     lyr_clear_payload();
-    g_lyr.track_ptr = (u32)trk;
+    g_lyr.io_err = 0u;
 
     if (trch != (u8 *)0) {
         u32 trch_sz = WORD(trch, 0x1Cu);
@@ -1689,7 +1737,7 @@ u32 lyrics_ensure_loaded(u8 *ui, u8 *trk, int allow_spinup) {
         g_lyr.lazy_open_state = path_ok ? 0u : 2u;
         g_lyr.pm_held = 0u;
         g_lyr.mode = (u8)lyrics_load_fd(LYR_FD_TRCH);
-        if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd >= 0)
+        if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd != -1)
             lyr_vfs_close(g_lyr.lazy_fd);
         if (g_lyr.pm_held)
             CALL(FW_A_0004BB8C, int (*)(u32, u32))(3u, 0u);
@@ -1698,19 +1746,23 @@ u32 lyrics_ensure_loaded(u8 *ui, u8 *trk, int allow_spinup) {
         g_lyr.lazy_fd = -1;
         g_lyr.lazy_open_state = 0u;
         g_lyr.pm_held = 0u;
-        return (u32)g_lyr.mode;
+    } else if (path_ok) {
+        CALL(FW_A_0004BC5C, int (*)(u32, u32))(3u, 0u);
+        int fd = lyr_vfs_open_ro(&g_lyr_io.px);
+        if (fd != -1) {
+            g_lyr.mode = (u8)lyrics_load_fd(fd);
+            lyr_vfs_close(fd);
+        }
+        CALL(FW_A_0004BB8C, int (*)(u32, u32))(3u, 0u);
     }
 
-    if (!path_ok)
-        return LYR_NONE;
-
-    CALL(FW_A_0004BC5C, int (*)(u32, u32))(3u, 0u);
-    int fd = lyr_vfs_open_ro(&g_lyr_io.px);
-    if (fd >= 0) {
-        g_lyr.mode = (u8)lyrics_load_fd(fd);
-        lyr_vfs_close(fd);
+    if (g_lyr.mode == LYR_NONE && g_lyr.io_err != 0u && g_lyr.io_retries < 3u) {
+        g_lyr.io_retries++;
+        g_lyr.track_ptr = 0u;
+    } else {
+        g_lyr.io_retries = 0u;
+        g_lyr.track_ptr = (u32)trk;
     }
-    CALL(FW_A_0004BB8C, int (*)(u32, u32))(3u, 0u);
     return (u32)g_lyr.mode;
 }
 
@@ -1731,20 +1783,24 @@ void lyrics_on_progress_tick(u8 *ui) {
         ui = lyr_get_ui();
     if (!ui || !lyr_is_enabled(ui))
         return;
+    if (lyr_is_locked())
+        return;
 
     u8 *audio = lyr_get_audio(ui);
     u8 *audible = lyrics_get_audible_track(audio);
-    if ((u32)audible == g_lyr.track_ptr)
-        return;
-
-    if (lyr_is_locked() || lyr_handoff_busy())
-        return;
-
-    u32 m = lyrics_ensure_loaded(ui, audible, 1);
-    if (m == LYR_NONE) {
+    if (!audible) {
+        g_lyr.track_ptr = 0u;
+        lyr_clear_payload();
         CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
         return;
     }
+    if (lyr_transition_unsettled(audio))
+        return;
+    if ((u32)audible == g_lyr.track_ptr)
+        return;
+
+    g_lyr.io_retries = 0u;
+    (void)lyrics_ensure_loaded(ui, audible, 1);
     lyr_sync_after_load(audio);
     lyr_invalidate(lyr_renderer());
 }
@@ -1902,10 +1958,12 @@ u32 lyrics_wake_keep(u8 *settings) {
 
 void lyrics_on_disk_mode(void) {
     lyr_stop_timer();
-    if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd >= 0)
-        lyr_vfs_close((int)g_lyr.lazy_fd);
+    if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd != -1)
+        lyr_vfs_close(g_lyr.lazy_fd);
     g_lyr.lazy_fd = -1;
     g_lyr.lazy_open_state = 0u;
+    g_lyr.io_err = 0u;
+    g_lyr.io_retries = 0u;
     g_lyr.active_trch = (const u8 *)0;
     g_lyr.visible = 0u;
     g_lyr.track_ptr = 0u;
@@ -1990,27 +2048,24 @@ int lyrics_ui_event(void *owner, void *event) {
         u8 *audible = lyrics_get_audible_track(audio);
         int changed = 0;
 
-        if ((u32)audible != g_lyr.track_ptr) {
-            if (lyr_handoff_busy()) {
-                lyr_arm_timer_ms(owner, 200u);
-                return 1;
-            }
-            u32 m = lyrics_ensure_loaded(ui, audible, 1);
-            if (m == LYR_NONE) {
-                lyr_stop_timer();
-                g_lyr.visible = 0u;
-                modal_mask_clear(BIT_LYRICS);
-                CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
-                return 1;
-            }
-            lyr_sync_after_load(audio);
-            changed = 1;
-        } else if (g_lyr.mode == LYR_NONE) {
+        if (!audible) {
+            g_lyr.track_ptr = 0u;
+            lyr_clear_payload();
             lyr_stop_timer();
             g_lyr.visible = 0u;
             modal_mask_clear(BIT_LYRICS);
             CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
             return 1;
+        }
+
+        if ((u32)audible != g_lyr.track_ptr) {
+            if (lyr_transition_unsettled(audio)) {
+                lyr_arm_timer_ms(owner, 200u);
+                return 1;
+            }
+            (void)lyrics_ensure_loaded(ui, audible, 1);
+            lyr_sync_after_load(audio);
+            changed = 1;
         }
 
         if (g_lyr.mode == LYR_SYNCED) {
@@ -2370,6 +2425,13 @@ void lyrics_paint(void *view) {
             u32 thumb_h = lyrics_udiv(84u * 6u, (u32)g_lyr.vline_count);
             lyr_draw_scrollbar(ctx, (u32)g_lyr.top_vline, max_top, thumb_h, grey, black);
         }
+    } else {
+        const char *no_lyr = CALL(FW_A_0006F6A0, const char *(*)(u32, u32))(0x53747220u, 0x61EFu);
+        if (!no_lyr || !no_lyr[0])
+            no_lyr = "No lyrics";
+        CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(view, style_espy10, ctx, &align);
+        CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &dgrey);
+        lyr_draw_centered_slice(ctx, no_lyr, lyr_cstr_len(no_lyr), 49, 130, (u32)align);
     }
 
     CALL(FW_A_000F98A4, void (*)(void *, u32))(ctx, 0u);

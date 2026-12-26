@@ -700,7 +700,7 @@ def audit_resources(
         + (2 if ("browse_actions" in features and "browse_backstack" in features) else 0)
         + (3 if "header_battery" in features else 0)
         + (4 if ("header_battery" in features and "about_battery" in features) else 0)
-        + (5 if "hw_tone" in features else 0)
+        + (6 if "hw_tone" in features else 0)
         + (9 if "up_next" in features else 0)
         + (2 if "iem_audio" in features else 0)
         + (2 if "playlist_actions" in features else 0)
@@ -736,7 +736,7 @@ def audit_resources(
         + (1 if "media_restart" in features else 0)
         + (3 if "jack_resume" in features else 0)
         + (7 if "np_spoken_meta" in features else 0)
-        + (11 if "hw_tone" in features else 0)
+        + (14 if "hw_tone" in features else 0)
         + (5 if "artist_chrono" in features else 0)
         + (1 if ("i18n" in features and "disc_headings" in features) else 0)
         + (2 if ("i18n" in features and "pomodoro" in features) else 0)
@@ -748,7 +748,7 @@ def audit_resources(
         + (12 if "stopwatch" in features else 0)
         + (9 if "screen_lock" in features else 0)
         + (3 if "hold_menu" in features else 0)
-        + (1 if "lyrics" in features else 0)
+        + (2 if "lyrics" in features else 0)
         + (6 if "search" in features else 0)
         + (3 if "settings_submenus" in features else 0)
     )
@@ -1101,7 +1101,6 @@ def audit_resources(
         else:
             exp_278d_rows = (
                 17
-                + (1 if "hw_tone" in features else 0)
                 + (2 if "artist_chrono" in features else 0)
                 + (1 if "alarm_light" in features else 0)
                 + (1 if "album_view" in features else 0)
@@ -1431,7 +1430,6 @@ def audit_resources(
             exp_278d = (
                 15
                 + (2 if "volume_limit" in features else 0)
-                + (1 if "hw_tone" in features else 0)
                 + (2 if "artist_chrono" in features else 0)
                 + 1
                 + (1 if "album_view" in features else 0)
@@ -1938,10 +1936,11 @@ def audit_resources(
     np_meta_strs = set(range(0x61C8, 0x61CF)) if "np_spoken_meta" in features else set()
     mr_strs = {0x61D0} if "media_restart" in features else set()
     jr_strs = {0x61D4, 0x61D5, 0x61D6} if "jack_resume" in features else set()
-    ht_views = {0x61E0, 0x61E1}
+    ht_views = {0x61E0, 0x61E1, 0x61EB}
     ht_menus = {0x61E0}
-    ht_strs = set(range(0x61E1, 0x61EB))
-    ht_es_strs = set(range(0x61E1, 0x61E7))
+    ht_strs = set(range(0x61E1, 0x61EB)) | {0x61EC, 0x61ED, 0x61EE}
+    ht_es_strs = set(range(0x61E1, 0x61E7)) | {0x61EC, 0x61ED}
+    lyr_hi_strs = {0x61EF} if "lyrics" in features else set()
     ia_views = {0x6182, 0x6183} if "iem_audio" in features else set()
     ia_menus = {0x6182} if "iem_audio" in features else set()
     ia_strs = set(range(0x6182, 0x618C)) if "iem_audio" in features else set()
@@ -1971,7 +1970,6 @@ def audit_resources(
                 0x61CF,
                 *range(0x61D1, 0x61D4),
                 *range(0x61D7, 0x61E0),
-                *range(0x61EB, 0x61F0),
                 0x61FF,
             )
             if k in groups[tag][2]
@@ -2120,8 +2118,17 @@ def audit_resources(
                 ("Menu", ht_menus if "hw_tone" in features else set()),
                 ("Str ", ht_strs if "hw_tone" in features else set()),
             )
-            for k in range(0x61E0, 0x61EB)
+            for k in range(0x61E0, 0x61EF)
             if k in groups[tag][2] and k not in allowed
+        ]
+        + [
+            (tag, "0x61ef")
+            for tag, allowed in (
+                ("View", set()),
+                ("Menu", set()),
+                ("Str ", lyr_hi_strs),
+            )
+            if 0x61EF in groups[tag][2] and 0x61EF not in allowed
         ]
         + [
             (tag, hex(k))
@@ -2167,6 +2174,7 @@ def audit_resources(
                     or ("bt_accessory" in features and k in bt_strs)
                     or ("album_view" in features and k in av_strs)
                     or ("menu_scroll" in features and k in ms_strs)
+                    or ("lyrics" in features and k in lyr_hi_strs)
                 )
             )
         ]
@@ -2194,7 +2202,7 @@ def audit_resources(
             m_rows = m278d_sg_rows
             exp_rows = (
                 15
-                + sum(2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'hw_tone', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics') if f in features)
+                + sum(2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics') if f in features)
                 + 1
                 + (1 if "header_battery" in features else 0)
                 + (1 if "jack_resume" in features else 0)
@@ -3286,7 +3294,7 @@ def audit_resources(
             m_rows = m278d_jr_rows
             exp_278d = (
                 15
-                + sum(2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'hw_tone', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'iem_audio', 'bt_accessory') if f in features)
+                + sum(2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'iem_audio', 'bt_accessory') if f in features)
                 + 1
             )
         sc_idxs = [i for i, r in enumerate(m_rows) if len(r) == 40 and word(r, 24) == 0x283E and word(r, 32) == 0x0000FF9F]
@@ -3437,16 +3445,19 @@ def audit_resources(
         ht_menu_name = "Menu 0x278D"
         m278d_rows = m278d_rows_orig
         exp_278d_ht = 15 + sum(
-            2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'hw_tone', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'jack_resume', 'iem_audio', 'bt_accessory') if f in features
+            2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'jack_resume', 'iem_audio', 'bt_accessory') if f in features
         )
         eq_idx_exp = 6 + sum(2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard') if f in features)
     if "hw_tone" in features:
         assert tone_base is not None
-        tone_open, tone_screen = tone_base, tone_base + 1
+        tone_open, tone_screen, eqp_open, eqp_screen = tone_base, tone_base + 1, tone_base + 2, tone_base + 3
         ht_ok = True
         if "settings_submenus" in features and any(word(r, 32) == 0x27BE for r in m278d_rows_orig):
             ht_ok = False
             details.append("FAIL: hw_tone EQ still present in Menu 0x278D under settings_submenus")
+        if any(word(r, 32) == 0x6202 for r in m278d_rows_orig) or any(word(r, 32) == 0x6202 for r in m278d_rows):
+            ht_ok = False
+            details.append(f"FAIL: separate 0x6202 EQ Presets row leaked in Menu 0x278D / {ht_menu_name}")
         if len(m278d_rows) != exp_278d_ht or eq_idx_exp >= len(m278d_rows):
             ht_ok = False
             details.append(f"FAIL: hw_tone {ht_menu_name} row count {len(m278d_rows)} != {exp_278d_ht}")
@@ -3462,27 +3473,39 @@ def audit_resources(
 
         s278d_off, s278d_sz = stock_groups["View"][2][0x278D]
         stock_v278d = clean_album_osos[s278d_off : s278d_off + s278d_sz]
+        s2790_ht_off, s2790_ht_sz = stock_groups["View"][2][0x2790]
+        stock_v2790_ht = clean_album_osos[s2790_ht_off : s2790_ht_off + s2790_ht_sz]
         v61e0_pair = weiv.get(0x61E0)
         v61e1_pair = weiv.get(0x61E1)
+        v61eb_pair = weiv.get(0x61EB)
         m61e0_pair = menus.get(0x61E0)
         if not v61e0_pair or enhanced_osos[v61e0_pair[0] : v61e0_pair[0] + v61e0_pair[1]] != stock_v278d:
             ht_ok = False
             details.append("FAIL: hw_tone View 0x61E0 missing or != stock View 0x278D")
-        if not v61e1_pair:
+        if not v61e1_pair or not v61eb_pair:
             ht_ok = False
-            details.append("FAIL: hw_tone View 0x61E1 missing")
+            details.append("FAIL: hw_tone View 0x61E1 or View 0x61EB missing")
         else:
             v61e1 = enhanced_osos[v61e1_pair[0] : v61e1_pair[0] + v61e1_pair[1]]
+            v61e1_recs = pixo_records(v61e1)
+            v61eb = enhanced_osos[v61eb_pair[0] : v61eb_pair[0] + v61eb_pair[1]]
             if (
-                len(v61e1) != 96
-                or word(v61e1, 0) != 1
-                or word(v61e1, 8) != 0x1800
-                or word(v61e1, 16) != 0x61E0
-                or word(v61e1, 20) != 0xFFFFFFFF
-                or struct.unpack_from("<3I", v61e1, 32) != (0, 0x80000002, 1)
+                len(v61e1) != len(stock_v2790_ht)
+                or len(v61e1_recs) != 2
+                or word(v61e1_recs[0], 4) != 0x1F00
+                or word(v61e1_recs[0], 0x5C) != 0x61EB
+                or word(v61e1_recs[1], 4) != 0x1180
+                or word(v61e1_recs[1], 12) != 0x61EB
+                or word(v61e1_recs[1], 20) != 0x61EB
+                or len(v61eb) != 96
+                or word(v61eb, 0) != 1
+                or word(v61eb, 8) != 0x1800
+                or word(v61eb, 16) != 0x61E0
+                or word(v61eb, 20) != 0xFFFFFFFF
+                or struct.unpack_from("<3I", v61eb, 32) != (0, 0x80000002, 0)
             ):
                 ht_ok = False
-                details.append("FAIL: hw_tone View 0x61E1 structure mismatch")
+                details.append("FAIL: hw_tone scrollable View 0x61E1 / View 0x61EB structure mismatch")
         if not m61e0_pair:
             ht_ok = False
             details.append("FAIL: hw_tone Menu 0x61E0 missing")
@@ -3490,14 +3513,16 @@ def audit_resources(
             m61e0_blob = enhanced_osos[m61e0_pair[0] : m61e0_pair[0] + m61e0_pair[1]]
             m61e0_rows = pixo_records(m61e0_blob)
             exp_m61e0 = [
-                (0x24, 0x26, 0x1B42, 2007 * 4 + 2, 0, key, key, 0x2780, key, 0)
-                for key in (0x61E1, 0x61E2, 0x61E3, 0x61E4)
-            ] + [
-                (0x24, 0x20, 0x1B42, 2007 * 4 + 2, 0, 0x61E5, 0x61E5, 0x2780, 0x61E5, 0)
+                (0x24, 0x26, 0x1B42, eqp_open * 4 + 2, 0, 0x61ED, 0x6202, 0x2780, 0x6202, 0),
+                *(
+                    (0x24, 0x26, 0x1B42, 2007 * 4 + 2, 0, key, key, 0x2780, key, 0)
+                    for key in (0x61E1, 0x61E2, 0x61E3, 0x61E4)
+                ),
+                (0x24, 0x20, 0x1B42, 2007 * 4 + 2, 0, 0x61E5, 0x61E5, 0x2780, 0x61E5, 0),
             ]
-            if len(m61e0_blob) != 204 or len(m61e0_rows) != 5 or [struct.unpack("<10I", r) for r in m61e0_rows] != exp_m61e0:
+            if len(m61e0_blob) != 244 or len(m61e0_rows) != 6 or [struct.unpack("<10I", r) for r in m61e0_rows] != exp_m61e0:
                 ht_ok = False
-                details.append("FAIL: hw_tone Menu 0x61E0 5-row (204B) layout mismatch")
+                details.append("FAIL: hw_tone Menu 0x61E0 6-row (244B) layout mismatch")
 
         exp_open = (
             _tcmd_call(1751, _tcmd_int(0x80), _tcmd_int(0x27BE))
@@ -3506,12 +3531,33 @@ def audit_resources(
             + b"\x43\x05"
         )
         exp_screen = (
-            _tcmd_call(1744)
+            _tcmd_call(1751, _tcmd_int(0x80), _tcmd_int(0x27BE))
+            + _tcmd_call(1744)
             + _tcmd_method(0x88, _tcmd_int(0x261D), owner=0x8AA)
             + _tcmd_call(1718, _tcmd_int(0x61E1))
+            + _tcmd_method(0x89, _tcmd_int(0x261F), owner=0x8AA)
             + b"\x43\x05"
         )
-        for atom, raw_code in ((tone_open, exp_open), (tone_screen, exp_screen)):
+        exp_eqp_open = (
+            _tcmd_call(1751, _tcmd_int(0x80), _tcmd_int(0x6202))
+            + _tcmd_method(0x74, _tcmd_sym(eqp_screen), owner=0x8A9)
+            + _tcmd_call(1802)
+            + b"\x43\x05"
+        )
+        exp_eqp_screen = (
+            _tcmd_call(1751, _tcmd_int(0x80), _tcmd_int(0x6202))
+            + _tcmd_call(1744)
+            + _tcmd_method(0x88, _tcmd_int(0x261D), owner=0x8AA)
+            + _tcmd_call(1718, _tcmd_int(0x6203))
+            + _tcmd_method(0x89, _tcmd_int(0x261F), owner=0x8AA)
+            + b"\x43\x05"
+        )
+        for atom, raw_code in (
+            (tone_open, exp_open),
+            (tone_screen, exp_screen),
+            (eqp_open, exp_eqp_open),
+            (eqp_screen, exp_eqp_screen),
+        ):
             padded = raw_code + bytes(len(raw_code) % 2)
             got = funcs.get(atom)
             if got is None or got[:3] != (1, 0, 4) or got[3] != padded:
@@ -3529,6 +3575,10 @@ def audit_resources(
             0x61E8: b"200 Hz\x00",
             0x61E9: b"8 kHz\x00",
             0x61EA: b"4 kHz\x00",
+            0x61EC: b"Custom\x00",
+            0x61ED: b"Preset\x00",
+            0x61EE: b"10 kHz\x00",
+            0x6202: b"Presets\x00",
         }
         for sid, exp_b in exp_ht_main.items():
             soff, ssz = strs.get(sid, (0, 0))
@@ -3538,39 +3588,38 @@ def audit_resources(
         f10_ht = PixoFont(clean_album_osos, *ESPY_10B_FONT)
         for combo_label, txt_a, txt_b in (
             ("Menu 0x278D[EQ] Flat", "EQ", "Off"),
-            ("Menu 0x278D[EQ] Active", "EQ", "B+7.5 T+7.5"),
+            ("Menu 0x278D[EQ] Custom", "EQ", "Custom"),
+            ("Menu 0x278D[EQ] Treble Booster", "EQ", "Treble Booster"),
+            ("Menu 0x61E0[Preset] Custom", "Preset", "Custom"),
+            ("Menu 0x61E0[Preset] Trimmed", "Preset", "Treble Boo."),
             ("Bass +9.0 dB", "Bass", "+9.0 dB"),
             ("Treble +9.0 dB", "Treble", "+9.0 dB"),
             ("Mode Adaptive", "Mode", "Adaptive"),
             ("Mode 200 Hz", "Mode", "200 Hz"),
             ("Treble Freq 8 kHz", "Treble Freq", "8 kHz"),
+            ("Treble Freq 10 kHz", "Treble Freq", "10 kHz"),
             ("Reset Flat", "Reset Flat (0 dB)", ""),
         ):
             wa, ma = f10_ht.measure(txt_a)
             wb, mb = f10_ht.measure(txt_b) if txt_b else (0, [])
-            if ma or mb or (wa + wb) > 114:
+            gap = 6 if txt_b else 0
+            if ma or mb or (wa + gap + wb) > 114:
                 ht_ok = False
                 details.append(
-                    f"FAIL: hw_tone MAIN {combo_label} width {wa}+{wb}={wa + wb} > 114 px (miss={ma + mb})"
+                    f"FAIL: hw_tone MAIN {combo_label} width {wa}+{gap}+{wb}={wa + gap + wb} > 114 px (miss={ma + mb})"
                 )
         leaked_ht_spare = [
-            (tag, hex(k))
-            for tag in groups
-            for k in range(0x61EB, 0x61F0)
-            if k in groups[tag][2]
-        ] + [
-            (f"locale:{code}", hex(k))
+            (f"locale:{code}", "0x61ee")
             for code, linfo in enh_locales_res.items()
-            for k in range(0x61EB, 0x61F0)
-            if k in linfo["entries"]
+            if 0x61EE in linfo["entries"]
         ]
         if leaked_ht_spare:
             ht_ok = False
-            details.append(f"FAIL: hw_tone leaked spare keys 0x61EB..0x61EF: {leaked_ht_spare}")
+            details.append(f"FAIL: hw_tone leaked neutral 0x61EE into locales: {leaked_ht_spare}")
         if ht_ok:
             details.append(
-                f"PASS: hw_tone verified ({ht_menu_name} stays {len(m278d_rows)} rows, EQ[{eq_idx_exp}]->TCmd {tone_open}..{tone_screen}, "
-                "View 0x61E0/0x61E1, 5-row Menu 0x61E0 (204B), MAIN Str 0x61E1..0x61EA <= 95px <= 114px, 0x61EB..0x61EF free)."
+                f"PASS: hw_tone verified ({ht_menu_name} stays {len(m278d_rows)} rows, EQ[{eq_idx_exp}]->TCmd {tone_open}..{eqp_screen}, "
+                "scrollable View 0x61E1/0x61EB/0x61E0 + 0x6203/0x6204/0x6202, 6-row Menu 0x61E0 (244B), MAIN Str 0x61E1..0x61EE/0x6202 <= 106px <= 114px)."
             )
         else:
             ok = False
@@ -3579,12 +3628,12 @@ def audit_resources(
         leaked_ht = [
             (tag, hex(k))
             for tag in groups
-            for k in range(0x61E0, 0x61F0)
+            for k in (*range(0x61E0, 0x61EF), *range(0x6202, 0x620F))
             if k in groups[tag][2]
         ] + [
             (f"locale:{code}", hex(k))
             for code, linfo in enh_locales_res.items()
-            for k in range(0x61E0, 0x61F0)
+            for k in (*range(0x61E0, 0x61EF), *range(0x6202, 0x620F))
             if k in linfo["entries"]
         ]
         if len(eq_row) != 40 or word(eq_row, 12) != 2023 * 4 + 2 or word(eq_row, 24) != 0x27BD or word(eq_row, 32) != 0x27BE or leaked_ht:
@@ -3998,7 +4047,7 @@ def audit_resources(
         ia_menu_name = "Menu 0x278D"
         m278d_ia_rows = m278d_ia_orig
         exp_278d_ia = 15 + sum(
-            2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'hw_tone', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'jack_resume', 'iem_audio', 'bt_accessory') if f in features
+            2 if f in ('volume_limit', 'artist_chrono') else 1 for f in ('volume_limit', 'artist_chrono', 'alarm_light', 'album_view', 'menu_scroll', 'lyrics', 'skip_guard', 'header_battery', 'jack_resume', 'iem_audio', 'bt_accessory') if f in features
         )
     if "iem_audio" in features:
         assert iem_base is not None
@@ -4008,7 +4057,7 @@ def audit_resources(
             ia_ok = False
             details.append("FAIL: iem_audio 0x6182 still present in Menu 0x278D under settings_submenus")
         eq_ia_idxs = [i for i, r in enumerate(m278d_ia_rows) if len(r) == 40 and word(r, 32) == 0x27BE]
-        ia_off = 2 if "hw_tone" in features else 1
+        ia_off = 1
         if len(m278d_ia_rows) != exp_278d_ia or len(eq_ia_idxs) != 1 or eq_ia_idxs[0] + ia_off >= len(m278d_ia_rows):
             ia_ok = False
             details.append(
@@ -4738,7 +4787,7 @@ def audit_resources(
         lyr_menu_name = "Menu 0x278D"
         lyr_m278d_rows = lyr_m278d_orig
         lyr_anchors = (0x61BF, 0x61BE, 0x6150, 0xFFAB)
-    lyr_keys = (0x6169, 0x616A, 0x616B, 0x616C, 0x616D, 0x616E, 0x616F)
+    lyr_keys = (0x6169, 0x616A, 0x616B, 0x616C, 0x616D, 0x616E, 0x616F, 0x61EF)
     if "lyrics" in features:
         lyr_ok = True
         if "settings_submenus" in features and any(word(r, 24) == 0x6169 for r in lyr_m278d_orig):
@@ -4792,9 +4841,13 @@ def audit_resources(
                 details.append("FAIL: View 0x616A BitmapView 0x616C (138x91, owner 0x2500) structure mismatch")
 
         soff_l, ssz_l = strs.get(0x6169, (0, 0))
+        soff_nl, ssz_nl = strs.get(0x61EF, (0, 0))
         if ssz_l == 0 or enhanced_osos[soff_l : soff_l + ssz_l] != b"Lyrics\x00":
             lyr_ok = False
             details.append("FAIL: lyrics MAIN Str 0x6169 != b'Lyrics\\x00'")
+        elif ssz_nl == 0 or enhanced_osos[soff_nl : soff_nl + ssz_nl] != b"No lyrics\x00":
+            lyr_ok = False
+            details.append("FAIL: lyrics MAIN Str 0x61EF != b'No lyrics\\x00'")
         else:
             f10_ly = PixoFont(clean_album_osos, *ESPY_10B_FONT)
             w_ly, miss_ly = f10_ly.measure("Lyrics")
@@ -5060,7 +5113,7 @@ def audit_resources(
         f10_sm = PixoFont(clean_album_osos, *ESPY_10B_FONT)
         total_sub_rows = 0
         sub_specs = (
-            (4, 0x6173, 0x6110, 0x6113, b"Sound\x00", sm_base + 0, sm_base + 1, (0x6120, 0x6201, 0x27BE, 0x6202, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
+            (4, 0x6173, 0x6110, 0x6113, b"Sound\x00", sm_base + 0, sm_base + 1, (0x6120, 0x6201, 0x27BE, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
             (5, 0x6174, 0x6111, 0x6114, b"Display\x00", sm_base + 2, sm_base + 3, (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
             (6, 0x6175, 0x6112, 0x6115, b"Playback\x00", sm_base + 4, sm_base + 5, (0xFFDE, 0x617E, 0x6178, 0x6179)),
         )
@@ -5146,7 +5199,6 @@ def audit_resources(
             15
             + sum(1 for f in ("volume_limit", "artist_chrono", "alarm_light", "album_view", "menu_scroll", "lyrics", "skip_guard", "header_battery", "jack_resume", "iem_audio", "bt_accessory") if f in features)
             + (1 if "volume_limit" in features else 0)
-            + (1 if "hw_tone" in features else 0)
             + (1 if "artist_chrono" in features else 0)
         )
         if (len(sm_m278d_rows) - 3) + total_sub_rows != exp_orig_total:
@@ -5421,7 +5473,7 @@ def audit_i18n_resources(
         # Language-neutral MAIN-only keys must stay absent from configured locales
         neutral_leaks = [
             hex(nid)
-            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB))
+            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB), 0x61EE)
             if nid in eloc["entries"]
         ]
         if neutral_leaks:
@@ -5479,10 +5531,11 @@ def audit_i18n_resources(
         w_100, miss_100 = f10.measure("100%")
 
         if "hw_tone" in feat_set:
-            b0 = chr(expected_tr[0x61E1].encode("utf-8")[0])
-            t0 = chr(expected_tr[0x61E2].encode("utf-8")[0])
             eq_w = f10.measure(eq_s)[0]
-            eq_val_max = max(f10.measure(v)[0] for v in (loff_s, f"{b0}+7.5 {t0}+7.5", f"{b0}+9.0 {t0}+9.0"))
+            eq_val_max = max(
+                f10.measure(_loc_str(psid))[0]
+                for psid in (0x27E4, 0x2851, 0x2841, 0x284A, 0x2844, 0x2847, 0x2842, 0x2856, 0x2854, 0x61EC)
+            )
             if eq_w + 6 + eq_val_max > 114:
                 ok = loc_ok = False
                 details.append(f"FAIL: Locale {code} EQ row width {eq_w}+6+{eq_val_max}={eq_w + 6 + eq_val_max} > 114 px")
@@ -6103,6 +6156,8 @@ def audit_i18n_resources(
             (0x61E4, "Frec. agudos"),
             (0x61E5, "Restablecer (0 dB)"),
             (0x61E6, "Adaptativo"),
+            (0x61EC, "Personaliz."),
+            (0x61ED, "Perfil"),
         )
         ht_i18n_ok = True
         for sid, exp_t in ht_es_exp:
@@ -6116,33 +6171,38 @@ def audit_i18n_resources(
                     ht_i18n_ok = False
                     ok = False
                     details.append(f"FAIL: hw_tone esES Str 0x{sid:04X} mismatch ({got!r})")
-        present_ht_neutral = [hex(s) for s in range(0x61E7, 0x61F0) if s in es_ent]
+        present_ht_neutral = [hex(s) for s in (*range(0x61E7, 0x61EC), 0x61EE) if s in es_ent]
         if present_ht_neutral:
             ht_i18n_ok = False
             ok = False
             details.append(f"FAIL: hw_tone esES contains MAIN-fallback or spare keys {present_ht_neutral}")
+        f10_val = PixoFont(clean_album_osos, *ESPY_10_FONT)
         for combo_name, ta, tb in (
             ("EQ+Desactivado", "EQ", "Desactivado"),
-            ("EQ+G+7.5 A+7.5", "EQ", "G+7.5 A+7.5"),
+            ("EQ+Personaliz.", "EQ", "Personaliz."),
+            ("EQ+Aumentar bajos", "EQ", "Aumentar bajos"),
+            ("Perfil+Personaliz.", "Perfil", "Personaliz."),
+            ("Perfil+Aumentar b.", "Perfil", "Aumentar b."),
             ("Graves+9.0 dB", "Graves", "+9.0 dB"),
             ("Agudos+9.0 dB", "Agudos", "+9.0 dB"),
             ("Modo+Adaptativo", "Modo", "Adaptativo"),
-            ("Frec. agudos+8 kHz", "Frec. agudos", "8 kHz"),
+            ("Frec. agudos+10 kHz", "Frec. agudos", "10 kHz"),
             ("Restablecer (0 dB)", "Restablecer (0 dB)", ""),
         ):
             wa, ma = f10.measure(ta)
-            wb, mb = f10.measure(tb) if tb else (0, [])
-            if ma or mb or (wa + wb) > 114:
+            wb, mb = f10_val.measure(tb) if tb else (0, [])
+            gap = 6 if tb else 0
+            if ma or mb or (wa + gap + wb) > 114:
                 ht_i18n_ok = False
                 ok = False
-                details.append(f"FAIL: hw_tone esES {combo_name} width {wa}+{wb}={wa + wb} > 114 px (miss={ma + mb})")
+                details.append(f"FAIL: hw_tone esES {combo_name} width {wa}+{gap}+{wb}={wa + gap + wb} > 114 px (miss={ma + mb})")
         if ht_i18n_ok:
             details.append(
-                f"PASS: hw_tone i18n verified (esES Str 0x61E1..0x61E6, count={len(es_ent)}, "
-                "all combinations <= 103px <= 114px, 0x61E7..0x61EF absent from esES)."
+                f"PASS: hw_tone i18n verified (esES Str 0x61E1..0x61E6+0x61EC..0x61ED, count={len(es_ent)}, "
+                "all combinations <= 109px <= 114px, 0x61E7..0x61EB/0x61EE absent from esES)."
             )
     else:
-        leaked_ht_es = [hex(s) for s in range(0x61E0, 0x61F0) if s in enh_locales["esES"]["entries"]]
+        leaked_ht_es = [hex(s) for s in (*range(0x61E0, 0x61EF), *range(0x6202, 0x620F)) if s in enh_locales["esES"]["entries"]]
         if leaked_ht_es:
             ok = False
             details.append(f"FAIL: hw_tone disabled but esES contains {leaked_ht_es}")
@@ -6415,7 +6475,7 @@ def audit_elf_and_hooks(
         + (4 if "sleep_eot" in features else 0)
         + (4 if "jack_resume" in features else 0)
         + (16 if "np_spoken_meta" in features else 0)
-        + (516 if "hw_tone" in features else 0)
+        + (436 if "hw_tone" in features else 0)
         + (2712 if "browse_backstack" in features else 0)
         + (152 if "up_next" in features else 0)
         + (24 if "smart_scrobble" in features else 0)
@@ -6425,7 +6485,7 @@ def audit_elf_and_hooks(
         + (356 if "stopwatch" in features else 0)
         + (88 if "screen_lock" in features else 0)
         + (4 if "hold_menu" in features else 0)
-        + (7312 if "lyrics" in features else 0)
+        + (7316 if "lyrics" in features else 0)
         + (976 if "search" in features else 0)
         + (4 if any(f in features for f in ("np_actions", "stopwatch", "screen_lock", "lyrics", "search")) else 0)
     )
@@ -17230,6 +17290,8 @@ def emulate_hw_tone_behavior(
                             vm_log.append(("pushScreen", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0x88:
                             vm_log.append(("header", int(cargs[0])))
+                        elif owner == 0x8AA and sel == 0x89:
+                            vm_log.append(("scrollbar", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0xA5:
                             assert int(cargs[0]) == 5
                             res = int(vm_state["row_prop"])
@@ -17276,11 +17338,12 @@ def emulate_hw_tone_behavior(
         assert vm_log == [("call", 1751, 0x80, 0x27BE), ("pushScreen", tone_screen), ("call", 1802)]
         vm_log.clear()
         assert run_ht_vm(tone_screen, 0) == 1
-        assert vm_log == [("call", 1744), ("header", 0x261D), ("call", 1718, 0x61E1)]
+        assert vm_log == [("call", 1751, 0x80, 0x27BE), ("call", 1744), ("header", 0x261D), ("call", 1718, 0x61E1), ("scrollbar", 0x261F)]
 
         m61e0_rows = pixo_records(enhanced_osos[menus[0x61E0][0] : menus[0x61E0][0] + menus[0x61E0][1]])
-        assert len(m61e0_rows) == 5
-        for idx, row in enumerate(m61e0_rows):
+        assert len(m61e0_rows) == 6
+        assert word(m61e0_rows[0], 20) == 0x61ED and word(m61e0_rows[0], 24) == 0x6202 and word(m61e0_rows[0], 32) == 0x6202
+        for idx, row in enumerate(m61e0_rows[1:]):
             assert (word(row, 12) - 2) // 4 == 2007
             vm_log.clear()
             vm_state["row_prop"] = word(row, 24)
@@ -17290,7 +17353,7 @@ def emulate_hw_tone_behavior(
         assert (emu.read8(prefs + 0xB3D), emu.read8(prefs + 0xB3E)) == (0, 0)
         details.append(
             f"PASS: ARMv4TEmu HT-1 (ScriptVM tone_open {tone_open}->0x27BE/tone_screen {tone_screen}->0x61E1, "
-            "Atom 2007 Menu 0x61E0[0..4] -> 0x0C5230 0x61E1..0x61E5)."
+            "Menu 0x61E0[0]=Preset 0x6202 & Atom 2007 Menu 0x61E0[1..5] -> 0x0C5230 0x61E1..0x61E5)."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False
@@ -17373,9 +17436,10 @@ def emulate_hw_tone_behavior(
         idx_new = (cfg_new >> 1) & 1
         assert idx_new == (idx_prev ^ 1) and ((cfg_new >> 8) & 0xFF) == 0x14
         assert ((cfg_new >> 24) & 0xFF) == (((cfg_prev >> 24) + 1) & 0xFF)
-        assert st["notified"] == [(settings, TAG_WILDCARD, 0x61E0)]
+        assert st["notified"] == [(settings, TAG_WILDCARD, p) for p in (0x61E0, 0x6202, 0x6206, 0x61E1, 0x61E2, 0x61E3, 0x61E4)]
 
         # Full wrap cycles for Bass (0x61E1), Treble (0x61E2), Mode (0x61E3), Treble Freq (0x61E4)
+        emu.write8(prefs + 0xB17, 0x00)
         emu.write8(prefs + 0xB3D, 0x00)
         emu.write8(prefs + 0xB3E, 0x00)
         for _ in range(11):
@@ -17386,10 +17450,10 @@ def emulate_hw_tone_behavior(
         assert emu.read8(prefs + 0xB3E) == 0x00
         for exp_m in (0x10, 0x20, 0x00):
             assert call_sset(0x61E3, TAG_PRID, 0x283F) == 1 and emu.read8(prefs + 0xB3D) == exp_m
-        for exp_t in (0x10, 0x00):
+        for exp_t in (0x10, 0x20, 0x00):
             assert call_sset(0x61E4, TAG_PRID, 0x283F) == 1 and emu.read8(prefs + 0xB3E) == exp_t
 
-        # Reset Flat (0x61E5) from active {0x26, 0x16} -> g_tone_cfg == 0, prefs[0xB3C/0xB3F] intact
+        # Reset Flat (0x61E5) from active {0x26, 0x16} -> one-shot fade_out (0x8000) to flat, prefs[0xB3C/0xB3F] intact
         emu.write8(prefs + 0xB3C, 0xA5)
         emu.write8(prefs + 0xB3D, 0x26)
         emu.write8(prefs + 0xB3E, 0x16)
@@ -17397,12 +17461,13 @@ def emulate_hw_tone_behavior(
         call_abi(emu, symbols["hw_tone_sync_prefs"], prefs)
         assert emu.read32(g_cfg) != 0
         st["notified"].clear()
+        st["invalidated"].clear()
         st["dirty_calls"] = 0
-        assert st["invalidated"] == []
         emu.write8(prefs + 0xB44, 0)
         assert call_sset(0x61E5, TAG_PRID, 0x283F) == 1
         assert (
             emu.read32(g_cfg) == 0
+            and emu.read8(prefs + 0xB17) == 0
             and emu.read8(prefs + 0xB3D) == 0
             and emu.read8(prefs + 0xB3E) == 0
             and emu.read8(prefs + 0xB3C) == 0xA5
@@ -17410,7 +17475,7 @@ def emulate_hw_tone_behavior(
             and emu.read8(prefs + 0xB44) == 1
             and st["dirty_calls"] == 1
         )
-        assert st["notified"] == [(settings, TAG_WILDCARD, p) for p in range(0x61E0, 0x61E5)]
+        assert st["notified"] == [(settings, TAG_WILDCARD, p) for p in (0x61E0, 0x6202, 0x61E1, 0x61E2, 0x61E3, 0x61E4)]
         assert st["invalidated"] == [env["focus_view"]]
         details.append(
             "PASS: ARMv4TEmu HT-3 (lock-free double-buffered slot toggle, wrap cycles, Reset Flat->g_tone_cfg==0, "
@@ -17464,31 +17529,24 @@ def emulate_hw_tone_behavior(
         prefs, settings, st = env["prefs"], env["settings"], env["st"]
         call_sget, call_sset = env["call_sget"], env["call_sset"]
 
-        # Flat -> 0x61E0 returns prID 0x27E4
+        # Flat -> 0x61E0 & 0x6202 return prID 0x27E4 (Off)
+        emu.write8(prefs + 0xB17, 0x00)
         emu.write8(prefs + 0xB3D, 0x00)
         emu.write8(prefs + 0xB3E, 0x00)
         rc, p = call_sget(0x61E0, TAG_PRID)
         assert rc == 1 and emu.read16(p) == 0x27E4
 
-        # +3.0 dB / -1.5 dB -> MAIN "B+3 T-1.5" & esES/frFR "G+3 A-1.5", deDE "B+3 H-1.5", itIT "B+3 A-1.5"
+        # Manual shelves +3.0 dB / -1.5 dB -> 0x61E0 returns prID 0x61EC (Custom), preset 1 -> 0x2851 (Rock)
         emu.write8(prefs + 0xB3D, 0x02)
         emu.write8(prefs + 0xB3E, 0x0A)
-        st["locale"] = "MAIN"
-        rc_s, cptr = call_sget(0x61E0, TAG_STR)
-        assert rc_s == 1 and read_cstr(emu, cptr) == b"B+3 T-1.5"
-        if "i18n" in feat_set:
-            for lcode, exp_sum in (
-                ("esES", b"G+3 A-1.5"),
-                ("deDE", b"B+3 H-1.5"),
-                ("frFR", b"G+3 A-1.5"),
-                ("itIT", b"B+3 A-1.5"),
-            ):
-                st["locale"] = lcode
-                rc_loc, cptr_loc = call_sget(0x61E0, TAG_STR)
-                assert rc_loc == 1 and read_cstr(emu, cptr_loc) == exp_sum, f"{lcode} 0x61E0 summary mismatch"
-        st["locale"] = "MAIN"
+        rc_c, pc_c = call_sget(0x61E0, TAG_PRID)
+        assert rc_c == 1 and emu.read16(pc_c) == 0x61EC
+        emu.write8(prefs + 0xB17, 1)
+        rc_r, pc_r = call_sget(0x61E0, TAG_PRID)
+        assert rc_r == 1 and emu.read16(pc_r) == 0x2851
+        emu.write8(prefs + 0xB17, 9)
 
-        # 0x61E1..0x61E4 values
+        # 0x61E1..0x61E4 values (incl. 10 kHz = 0x61EE)
         emu.write8(prefs + 0xB3D, 0x26)  # +9.0 dB, Linear 200 Hz
         emu.write8(prefs + 0xB3E, 0x17)  # -6.0 dB, 4 kHz
         rc, cptr = call_sget(0x61E1, TAG_STR)
@@ -17499,6 +17557,9 @@ def emulate_hw_tone_behavior(
         assert rc == 1 and emu.read16(p) == 0x61E8
         rc, p = call_sget(0x61E4, TAG_PRID)
         assert rc == 1 and emu.read16(p) == 0x61EA
+        emu.write8(prefs + 0xB3E, 0x27)  # -6.0 dB, 10 kHz
+        rc, p = call_sget(0x61E4, TAG_PRID)
+        assert rc == 1 and emu.read16(p) == 0x61EE
 
         # Native 0x077338 lookup across MAIN / esES+deDE+frFR+itIT / nlNL (units 0x61E7..0x61EA absent in configured locales)
         size_out = emu.alloc(4)
@@ -17533,12 +17594,12 @@ def emulate_hw_tone_behavior(
                 for sid, exp_b in pairs:
                     ploc, szloc = lookup_str(rf_loc, sid)
                     assert ploc != 0 and szloc == len(exp_b) + 1 and read_cstr(emu, ploc) == exp_b, f"{lcode} 0x{sid:04X} mismatch"
-                for sid in range(0x61E7, 0x61EB):
+                for sid in (*range(0x61E7, 0x61EB), 0x61EE):
                     assert lookup_str(rf_loc, sid) == (0, 0)
         else:
             for lcode in ht_loc_exp:
                 rf_loc = make_rf(locales[lcode]["root"], locales[lcode]["size"])
-                for sid in range(0x61E1, 0x61EB):
+                for sid in (*range(0x61E1, 0x61EB), 0x61EC, 0x61ED, 0x61EE):
                     assert lookup_str(rf_loc, sid) == (0, 0)
 
         # 64-way Settings chain pass-through + unknown 0x9999
@@ -23694,6 +23755,8 @@ def emulate_iem_audio_behavior(
                             vm_log.append(("pushScreen", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0x88:
                             vm_log.append(("header", int(cargs[0])))
+                        elif owner == 0x8AA and sel == 0x89:
+                            vm_log.append(("scrollbar", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0xA5:
                             assert int(cargs[0]) == 5
                             res = int(vm_state["row_prop"])
@@ -27132,6 +27195,8 @@ def emulate_bt_accessory_behavior(
                             vm_log.append(("pushScreen", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0x88:
                             vm_log.append(("header", int(cargs[0])))
+                        elif owner == 0x8AA and sel == 0x89:
+                            vm_log.append(("scrollbar", int(cargs[0])))
                         elif owner == 0x8AA and sel == 0xA5:
                             assert int(cargs[0]) == 5
                             res = int(vm_state["row_prop"])
@@ -31095,7 +31160,7 @@ def verify_lyrics_rom_strict(
 
     syms = _load_elf_symbols(elf_path)
     g_lyr = syms["g_lyr"]
-    LYR_SIZE = 6992
+    LYR_SIZE = 6996
     assert syms["g_lyr"] >= 0x14500000
 
     if target_name == "mini2g":
@@ -31188,7 +31253,13 @@ def verify_lyrics_rom_strict(
 
     def _zero_lyr(emu: ARMv4TEmu) -> None:
         emu.write_bytes(g_lyr, b"\x00" * LYR_SIZE)
-        for sym_n, sym_sz in (("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152), ("gapless_handoff_state", 88), ("g_active_modal_mask", 4)):
+        emu.write32(g_lyr + 0x1B50, 0xFFFFFFFF)
+        for sym_n, sym_sz in (
+            ("g_screen_locked", 4), ("g_sl", 84), ("g_sw", 356),
+            ("pomo_ui_visible", 4), ("g_up_next", 152),
+            ("gapless_handoff_state", 88), ("gapless_engine_timing", 36),
+            ("g_skip_coalesce", 44), ("g_active_modal_mask", 4),
+        ):
             if sym_n in syms:
                 emu.write_bytes(syms[sym_n], b"\x00" * sym_sz)
         if "gapless_handoff_state" in syms:
@@ -31984,8 +32055,16 @@ def verify_lyrics_rom_strict(
         assert emu.read8(g_lyr + 0x3D) == 0 and emu.read8(g_lyr + 0x4E) == 0 and st["t_stop"] >= 1
         _call(emu, syms["lyrics_dispatch"], ly_cmd_screen, 0)
         st["files"]["/untagged.m4a"] = {"bytes": lrc_untagged, "size": len(lrc_untagged), "traps": ()}
+        emu.write32(env["audio"] + 0x2768, 0)
         emu.write32(env["audio"] + 0x2A8, item_u)
         st["active_req"] = 0; st["cmds"].clear()
+        inv_u0 = int(st["inv"])
+        _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
+        assert emu.read8(g_lyr + 0x3D) == 1 and emu.read8(g_lyr + 0x3C) == 0 and (ly_cmd_exit_np, 0) not in st["cmds"]
+        assert int(st["inv"]) > inv_u0
+        # Playback stopped / queue cleared (audible == NULL) -> auto-exits via LYR_CMD_EXIT_NP
+        emu.write32(env["audio"] + 0x2A8, 0)
+        st["cmds"].clear()
         _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
         assert (ly_cmd_exit_np, 0) in st["cmds"]
         st["cmds"].clear()
@@ -32583,11 +32662,16 @@ def verify_lyrics_rom_strict(
         assert vm_st["stack"] == [1927] and vm_st["view"] == 0x260E, f"MENU from Lyrics took >1 press: {vm_st['stack']}"
         assert vm_st["timers"].get(1846) == 10000
 
-        # C untagged track-change auto-exit (0x08C664(LYR_CMD_EXIT_NP, 0)) + idempotency guard
+        # C untagged track-change retention ("No lyrics" in open View 0x616A) + stop/clear auto-exit + idempotency guard
         assert _send_cmd_4k(1864) == 1 and _send_cmd_4k(1894) == 1 and _send_cmd_4k(ly_from_rating) == 1
         assert vm_st["stack"] == [1927, 1867, ly_screen]
+        em_vm.write32(env_vm["audio"] + 0x2768, 0)
         em_vm.write32(env_vm["audio"] + 0x29D0, 0)
         em_vm.write32(env_vm["audio"] + 0x2A8, item_none15)
+        _call(em_vm, syms["lyrics_on_progress_tick"], env_vm["ui"], max_steps=3_000_000)
+        assert vm_st["stack"] == [1927, 1867, ly_screen] and vm_st["view"] == 0x616A and em_vm.read8(g_lyr + 0x3C) == 0
+        # Clearing audible track (playback stopped) dispatches LYR_CMD_EXIT_NP cleanly
+        em_vm.write32(env_vm["audio"] + 0x2A8, 0)
         _call(em_vm, syms["lyrics_on_progress_tick"], env_vm["ui"], max_steps=3_000_000)
         assert vm_st["stack"] == [1927, 1867] and vm_st["view"] == 0x2634, f"C auto-exit failed: {vm_st['stack']} view=0x{vm_st['view']:X}"
         assert _send_cmd_4k(ly_exit_np) == 1
@@ -32847,6 +32931,277 @@ def verify_lyrics_rom_strict(
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: LY-ROM-17 ({target_name}): {exc}")
+
+    # 18. LY-ROM-18: Open View 0x616A Automatic Gapless Multi-Track Transition Gate
+    #     (Decoder-Before-UI DISPATCHING cleanup, t-2.2s RETIRED_HEAD pin,
+    #      Track 1 SYNCED -> Track 2 NONE ["No lyrics" Str 0x61EF] -> Track 3 STATIC -> Track 4 SYNCED)
+    try:
+        _zero_lyr(emu); st["files"].clear(); st["open_cnt"] = 0; st["inv"] = 0; st["cmds"].clear()
+        ui_ev_18 = (A["ui_ev_base"] + emu._s32(emu.read32(A["ui_ev_slot"]))) & 0xFFFFFFFF
+
+        # Verify Decoder-Before-UI gapless_clear_running clears PHASE, WAKE_COOKIE & DISPATCHING
+        if "gapless_clear_running" in syms and "gapless_handoff_state" in syms:
+            ghs18 = syms["gapless_handoff_state"]
+            eng18 = emu.alloc(0xA00)
+            emu.write32(ghs18 + 32, 3)   # PHASE == 3
+            emu.write32(ghs18 + 56, 7)   # WAKE_COOKIE == 7
+            emu.write32(ghs18 + 60, 7)   # DISPATCHING == 7
+            emu.reset_regs()
+            emu.regs[0] = 0; emu.regs[8] = eng18
+            emu.run(syms["gapless_clear_running"])
+            assert emu.read32(ghs18 + 32) == 0 and emu.read32(ghs18 + 56) == 0 and emu.read32(ghs18 + 60) == 0
+
+        lrc_18_t1 = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(
+            b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"[00:00.00]T1 Alpha\n[00:02.00]T1 Beta\n")
+        )))))
+        lrc_18_t2 = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _box(b"mvhd", b"\x00" * 32))
+        lrc_18_t3 = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(
+            b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"Static Verse Three\nSecond Static Line")
+        )))))
+        lrc_18_t4 = _box(b"ftyp", b"M4A \x00\x00\x00\x00") + _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(
+            b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"[00:00.00]T4 Intro\n[00:03.00]T4 Hook\n")
+        )))))
+        trk_18 = [_make_trk(emu, st, f"/ly18_{i}.m4a") for i in range(4)]
+        items_18 = [emu.alloc(0x40) for _ in range(4)]
+        reqs_18 = [emu.alloc(0x300) for _ in range(4)]
+        for idx, blob_18 in enumerate((lrc_18_t1, lrc_18_t2, lrc_18_t3, lrc_18_t4)):
+            emu.write32(items_18[idx] + 0x20, trk_18[idx])
+            emu.write32(reqs_18[idx] + 0x08, emu.read32(trk_18[idx] + 0x14))
+            emu.write32(reqs_18[idx] + 0x2A8, items_18[idx])
+            emu.write32(reqs_18[idx] + 0x2CC, 21 + idx)
+            st["files"][f"/ly18_{idx}.m4a"] = {"bytes": blob_18, "size": len(blob_18), "traps": ()}
+
+        emu.write32(env["audio"] + 0x2768, 1)
+        emu.write32(env["audio"] + 0x2A8, items_18[0])
+        emu.write32(env["audio"] + 0x29D0, 0)
+        st["active_req"] = reqs_18[0]; st["tply"] = emu.alloc(0x40); st["hdd_spin"] = 1
+        st["elapsed_ms"] = 400; st["offset_ms"] = 0
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_try_enter, 0)
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_screen, 0)
+        assert emu.read8(g_lyr + 0x3D) == 1 and emu.read8(g_lyr + 0x3C) == 2 and emu.read32(g_lyr + 0x28) == trk_18[0]
+        tev18 = emu.alloc(0x20); emu.write32(tev18 + 4, 0x74696D65); emu.write32(tev18 + 8, g_lyr)
+
+        # t - 2.2 s RETIRED_HEAD pre-stage: UI already moved [audio+0x2A8] to Track 2, Decoder still on cookie 21
+        if "gapless_handoff_state" in syms and "gapless_engine_timing" in syms:
+            ghs18 = syms["gapless_handoff_state"]
+            getm18 = syms["gapless_engine_timing"]
+            emu.write32(ghs18 + 68, reqs_18[0])   # RETIRED_HEAD = req_1
+            emu.write32(getm18 + 32, 21)          # active_cookie = 21 (Track 1)
+            emu.write32(env["audio"] + 0x2A8, items_18[1])
+            st["active_req"] = reqs_18[1]
+            st["elapsed_ms"] = 2300
+            assert _call(emu, ui_ev_18, env["owner"], tev18) == 1
+            assert emu.read32(g_lyr + 0x28) == trk_18[0] and emu.read16(g_lyr + 0x30) == 1
+            # DecoderTask splices to cookie 22 -> Track 2 (LYR_NONE) loads & View 0x616A stays open!
+            emu.write32(getm18 + 32, 22)
+            emu.write32(ghs18 + 68, 0)
+        else:
+            emu.write32(env["audio"] + 0x2A8, items_18[1])
+            st["active_req"] = reqs_18[1]
+
+        inv_b2 = int(st["inv"]); st["elapsed_ms"] = 100
+        assert _call(emu, ui_ev_18, env["owner"], tev18) == 1
+        assert emu.read32(g_lyr + 0x28) == trk_18[1] and emu.read8(g_lyr + 0x3C) == 0
+        assert emu.read8(g_lyr + 0x3D) == 1 and emu.read8(g_lyr + 0x3F) == 1
+        assert (ly_cmd_exit_np, 0) not in st["cmds"] and int(st["inv"]) > inv_b2
+
+        # Verify strict 2bpp GrafPort centered dark-grey "No lyrics" (Str 0x61EF) render at y=49
+        em_nl, _, env_nl = _boot_lyr_emu(strict=True)
+        fb_nl, stride_nl = int(env_nl["fb_ptr"]), int(env_nl["stride"])
+        win_nl = em_nl.alloc(0xC0); win_vt_nl = em_nl.alloc(0x80); ret_win_nl = 0x17E03100
+        em_nl.stubs[ret_win_nl] = lambda e: setattr(e, "regs", [win_nl] + e.regs[1:])
+        em_nl.write32(win_nl + 0x00, win_vt_nl); em_nl.write32(win_vt_nl + 0x50, (ret_win_nl - win_vt_nl) & 0xFFFFFFFF)
+        em_nl.write8(win_nl + 0xA4, 1)
+        for k, v in enumerate((0, 0, 110, 138)):
+            em_nl.write32(win_nl + 0x90 + 4 * k, v)
+        view_nl = em_nl.alloc(0x140)
+        em_nl.write32(view_nl + 0x00, A["bmp_vt"]); em_nl.write32(view_nl + 0x10, win_nl)
+        em_nl.write32(view_nl + 0x14, env_nl["rprov"]); em_nl.write32(view_nl + 0x1C, 0x616C)
+        em_nl.write32(view_nl + 0x20, 0x00000800)
+        for k, v in enumerate((19, 0, 110, 138)):
+            em_nl.write32(view_nl + 0x58 + 4 * k, v)
+        em_nl.write_bytes(g_lyr, bytes(emu.read8(g_lyr + i) for i in range(LYR_SIZE)))
+        paint_fn_18 = (A["bmp_vt"] + em_nl._s32(word(enhanced_osos, A["bmp_paint_slot"]))) & 0xFFFFFFFF
+        em_nl.write_bytes(fb_nl, b"\x00" * (stride_nl * 110))
+        _call(em_nl, paint_fn_18, view_nl, max_steps=4_000_000)
+        px_nl = _fb_2bpp_pixels(em_nl, fb_nl)
+        grey_mid = sum(1 for y in range(56, 76) for x in range(20, 118) if px_nl[y][x] > 0)
+        tot_ink = sum(1 for y in range(19, 110) for x in range(138) if px_nl[y][x] > 0)
+        assert grey_mid >= 50 and grey_mid == tot_ink, f"Expected centered 'No lyrics' ink, got mid={grey_mid} tot={tot_ink}"
+
+        # Track 2 (LYR_NONE) -> Track 3 (LYR_STATIC)
+        emu.write32(env["audio"] + 0x2A8, items_18[2]); st["active_req"] = reqs_18[2]
+        inv_b3 = int(st["inv"])
+        assert _call(emu, ui_ev_18, env["owner"], tev18) == 1
+        assert emu.read32(g_lyr + 0x28) == trk_18[2] and emu.read8(g_lyr + 0x3C) == 1
+        assert b"Static Verse Three" in _read_cstr_buf(emu, g_lyr + 0x750) and int(st["inv"]) > inv_b3
+
+        # Track 3 (LYR_STATIC) -> Track 4 (LYR_SYNCED) + cue scroll 0 -> 1
+        emu.write32(env["audio"] + 0x2A8, items_18[3]); st["active_req"] = reqs_18[3]
+        inv_b4 = int(st["inv"]); st["elapsed_ms"] = 500
+        assert _call(emu, ui_ev_18, env["owner"], tev18) == 1
+        assert emu.read32(g_lyr + 0x28) == trk_18[3] and emu.read8(g_lyr + 0x3C) == 2 and emu.read16(g_lyr + 0x30) == 0
+        assert int(st["inv"]) > inv_b4
+        inv_b4b = int(st["inv"]); st["elapsed_ms"] = 3500
+        assert _call(emu, ui_ev_18, env["owner"], tev18) == 1
+        assert emu.read16(g_lyr + 0x30) == 1 and int(st["inv"]) > inv_b4b
+
+        # LY-ROM-11 preserved: manual Select-cycle entry when closed (visible==0) on untagged track skips to NP
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_leave, 0)
+        emu.write32(env["audio"] + 0x2A8, items_18[1]); st["active_req"] = reqs_18[1]; st["next_cmds"].clear()
+        _call(emu, syms["lyrics_dispatch"], ly_cmd_try_enter, 0)
+        assert ly_cmd_skip_to_np in st["next_cmds"]
+        details.append(
+            f"PASS: LY-ROM-18 ({target_name}) Decoder-Before-UI DISPATCHING=0 cleanup, t-2.2s RETIRED_HEAD pin, "
+            f"SYNCED->NONE [centered 2bpp Str 0x61EF 'No lyrics' {grey_mid}px]->STATIC->SYNCED reload & LY-ROM-11 skip verified."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: LY-ROM-18 ({target_name}): {exc}")
+
+    # 19. LY-ROM-19: 5x Rapid Next Skip Coalesce + *vfs_gen>=128/256 28 MiB ALAC moov-at-EOF Reload
+    #     + Transient -12 Retry + BIT_LYRICS==0 0-VFS Dormancy Gate
+    try:
+        ftyp_19 = _box(b"ftyp", b"M4A \x00\x00\x00\x00")
+        moov_19 = _box(b"moov", _box(b"udta", _box(b"meta", _box(b"ilst", _box(
+            b"\xa9lyr", _box(b"data", struct.pack(">II", 1, 0) + b"[00:00.00]Rapid Settled One\n[00:04.00]Rapid Settled Two\n")
+        )))))
+        mdat_sz_19 = 28 * 1024 * 1024
+        mdat_hdr_19 = struct.pack(">I4s", mdat_sz_19, b"mdat")
+        moov_off_19 = len(ftyp_19) + mdat_sz_19
+        tot_sz_19 = moov_off_19 + len(moov_19)
+
+        def _fn_28m(pos: int, n: int) -> bytes:
+            out = bytearray()
+            for off in range(pos, min(tot_sz_19, pos + n)):
+                if off < len(ftyp_19):
+                    out.append(ftyp_19[off])
+                elif off < len(ftyp_19) + 8:
+                    out.append(mdat_hdr_19[off - len(ftyp_19)])
+                elif off >= moov_off_19:
+                    out.append(moov_19[off - moov_off_19])
+                else:
+                    out.append(0)
+            return bytes(out)
+
+        for gen_19 in (140, 260):
+            _zero_lyr(emu); st["files"].clear(); st["fds"].clear()
+            st["open_cnt"] = 0; st["close_cnt"] = 0; st["read_bytes"] = 0; st["inv"] = 0
+            ui_ev_19 = (A["ui_ev_base"] + emu._s32(emu.read32(A["ui_ev_slot"]))) & 0xFFFFFFFF
+            trks_19 = [_make_trk(emu, st, f"/ly19_t{i}.m4a") for i in range(6)]
+            items_19 = [emu.alloc(0x40) for _ in range(6)]
+            reqs_19 = [emu.alloc(0x200) for _ in range(6)]
+            for idx in range(6):
+                emu.write32(items_19[idx] + 0x20, trks_19[idx])
+                emu.write32(reqs_19[idx] + 0x08, emu.read32(trks_19[idx] + 0x14))
+                emu.write32(reqs_19[idx] + 0x2A8, items_19[idx])
+                if idx < 5:
+                    st["files"][f"/ly19_t{idx}.m4a"] = {"bytes": lrc_track_b, "size": len(lrc_track_b), "traps": ()}
+            st["files"]["/ly19_t5.m4a"] = {
+                "fn": _fn_28m, "size": tot_sz_19,
+                "traps": ((len(ftyp_19) + 4096, moov_off_19, "28MiB_ALAC_mdat"),),
+            }
+            trch_19_5 = _make_trch(emu, emu.read32(trks_19[5] + 0x14), _fn_28m(0, 4096), total_size=tot_sz_19)
+
+            # Enforce strict 32-bit ((gen << 8) | slot) VFS handle validation (rejects s16 sign-ext/truncation)
+            fail_once = [False]
+            orig_open_19 = emu.stubs[A["vfs_open"]]
+            orig_close_19 = emu.stubs[A["vfs_close"]]
+            orig_seek_19 = emu.stubs[A["vfs_seek64"]]
+
+            def _strict_open_19(e: ARMv4TEmu) -> None:
+                st["open_cnt"] = int(st["open_cnt"]) + 1
+                if fail_once[0]:
+                    fail_once[0] = False
+                    e.regs[0] = (-12) & 0xFFFFFFFF
+                    return
+                path = bytes(e.read8(e.regs[1] + i) for i in range(64)).split(b"\x00", 1)[0].decode("latin1")
+                if path not in st["files"]:
+                    e.regs[0] = (-2) & 0xFFFFFFFF
+                    return
+                fd_v = ((gen_19 << 8) | 2) & 0xFFFFFFFF
+                st["fds"][fd_v] = [path, 0]
+                e.regs[0] = fd_v
+
+            def _strict_close_19(e: ARMv4TEmu) -> None:
+                fd_v = e.regs[0] & 0xFFFFFFFF
+                assert fd_v in st["fds"], f"VFS::close bad 32-bit fd 0x{fd_v:08X} (active={list(st['fds'])})"
+                st["close_cnt"] = int(st["close_cnt"]) + 1
+                st["fds"].pop(fd_v)
+                e.regs[0] = 0
+
+            def _strict_seek_19(e: ARMv4TEmu) -> None:
+                fd_v = e.regs[0] & 0xFFFFFFFF
+                assert fd_v in st["fds"], f"VFS::seek64 bad 32-bit fd 0x{fd_v:08X}"
+                orig_seek_19(e)
+
+            emu.stubs[A["vfs_open"]] = _strict_open_19
+            emu.stubs[A["vfs_close"]] = _strict_close_19
+            emu.stubs[A["vfs_seek64"]] = _strict_seek_19
+            try:
+                emu.write32(env["audio"] + 0x2768, 1)
+                emu.write32(env["audio"] + 0x2A8, items_19[0])
+                emu.write32(env["audio"] + 0x29D0, 0)
+                st["active_req"] = reqs_19[0]; st["tply"] = emu.alloc(0x40); st["hdd_spin"] = 1
+                st["elapsed_ms"] = 200; st["offset_ms"] = 0
+                _call(emu, syms["lyrics_dispatch"], ly_cmd_try_enter, 0)
+                _call(emu, syms["lyrics_dispatch"], ly_cmd_screen, 0)
+                assert emu.read8(g_lyr + 0x3D) == 1 and emu.read32(g_lyr + 0x28) == trks_19[0]
+                tev19 = emu.alloc(0x20); emu.write32(tev19 + 4, 0x74696D65); emu.write32(tev19 + 8, g_lyr)
+
+                # 5x rapid Next skips across intermediate T1..T4 -> T5: 0 VFS opens during skip window!
+                opens_t0 = int(st["open_cnt"])
+                if "g_skip_coalesce" in syms:
+                    emu.write8(syms["g_skip_coalesce"] + 41, 1)
+                st["active_req"] = 0
+                emu.write32(env["audio"] + 0x29D0, 0)
+                for skip_i in range(1, 6):
+                    emu.write32(env["audio"] + 0x2A8, items_19[skip_i])
+                    _call(emu, syms["lyrics_on_progress_tick"], env["ui"])
+                    assert _call(emu, ui_ev_19, env["owner"], tev19) == 1
+                assert int(st["open_cnt"]) == opens_t0, f"Intermediate rapid skips opened VFS: {st['open_cnt']} != {opens_t0}"
+                assert emu.read32(g_lyr + 0x28) == trks_19[0]
+
+                # Settle on T5 (28 MiB ALAC with prefix-only TrackCache) + first-tick -12 transient abort
+                if "g_skip_coalesce" in syms:
+                    emu.write8(syms["g_skip_coalesce"] + 41, 0)
+                st["active_req"] = reqs_19[5]
+                emu.write32(env["audio"] + 0x29D0, trch_19_5)
+                fail_once[0] = True
+                assert _call(emu, ui_ev_19, env["owner"], tev19) == 1
+                assert emu.read8(g_lyr + 0x4C) == 1 and emu.read8(g_lyr + 0x4D) == 1
+                assert emu.read32(g_lyr + 0x28) == 0, "Transient -12 falsely latched g_lyr.track_ptr!"
+
+                # Next 200 ms tick retries cleanly with 32-bit fd (gen=140 -> 0x8C02, gen=260 -> 0x10402), parses EOF moov, closes lazy_fd!
+                assert _call(emu, ui_ev_19, env["owner"], tev19) == 1
+                assert emu.read32(g_lyr + 0x28) == trks_19[5] and emu.read8(g_lyr + 0x3C) == 2
+                assert b"Rapid Settled One" in _read_cstr_buf(emu, g_lyr + 0x750)
+                assert len(st["fds"]) == 0 and emu.read32(g_lyr + 0x1B50) == 0xFFFFFFFF
+
+                # Closed View 0x616A (BIT_LYRICS == 0) dormancy: 5x skip burst executes 0 VFS calls & 5-insn fast exit
+                _call(emu, syms["lyrics_dispatch"], ly_cmd_leave, 0)
+                assert (emu.read8(syms["g_active_modal_mask"]) & 0x08) == 0
+                opens_closed = int(st["open_cnt"]); reads_closed = int(st["read_bytes"]); trace_len = len(st["trace"])
+                tick_hook_pc = syms["lyrics_progress_tick_hook"]
+                tick_cont_pc = 0x0CFBDC if target_name == "mini2g" else 0x0CFA44
+                for skip_i in range(5):
+                    emu.write32(env["audio"] + 0x2A8, items_19[skip_i])
+                    emu.reset_regs()
+                    sp_h = emu.regs[13]
+                    emu.regs[0] = env["ui"]
+                    assert emu.run(tick_hook_pc, stop_addrs={tick_cont_pc}, max_steps=32) == tick_cont_pc
+                    assert emu.last_steps == 5 and emu.regs[13] == sp_h - 16
+                assert int(st["open_cnt"]) == opens_closed and int(st["read_bytes"]) == reads_closed and len(st["trace"]) == trace_len
+            finally:
+                emu.stubs[A["vfs_open"]] = orig_open_19
+                emu.stubs[A["vfs_close"]] = orig_close_19
+                emu.stubs[A["vfs_seek64"]] = orig_seek_19
+
+        details.append(
+            f"PASS: LY-ROM-19 ({target_name}) 5x rapid Next coalesce (0 intermediate VFS opens), "
+            "transient -12 retry, *vfs_gen=140(0x8C02)/260(0x10402) 28MiB EOF-moov reload & BIT_LYRICS==0 5-insn 0-VFS dormancy verified."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: LY-ROM-19 ({target_name}): {exc}")
 
     return ok, details
 
@@ -34901,7 +35256,8 @@ def verify_settings_submenus_rom_strict(
         dsp_open = _row_atom(0x278D, 0x6174)
         pbk_open = _row_atom(0x278D, 0x6175)
         vol_open = _row_atom(0x6173, 0x6120) if "volume_limit" in feat_set else 0
-        eqp_open = _row_atom(0x6173, 0x6202) if "hw_tone" in feat_set else 0
+        tone_open = _row_atom(0x6173, 0x27BE) if "hw_tone" in feat_set else 0
+        eqp_open = _row_atom(0x61E0, 0x6202) if "hw_tone" in feat_set else 0
         sg_open = _row_atom(0x6175, 0x617E) if "skip_guard" in feat_set else 0
 
         vm_atoms = [
@@ -34912,8 +35268,8 @@ def verify_settings_submenus_rom_strict(
         ]
         if vol_open:
             vm_atoms.extend(range(vol_open, vol_open + 6))
-        if eqp_open:
-            vm_atoms.extend((eqp_open, eqp_open + 1))
+        if tone_open:
+            vm_atoms.extend((tone_open, tone_open + 1, eqp_open, eqp_open + 1))
         if sg_open:
             vm_atoms.extend((sg_open, sg_open + 1))
 
@@ -35152,9 +35508,13 @@ def verify_settings_submenus_rom_strict(
             assert vm_st["stack"] == [1734, 1757, snd_open + 1, vol_open + 1] and vm_st["view"] == 0x6120
             assert _send_cmd_4k(1712) == 1
             assert vm_st["stack"] == [1734, 1757, snd_open + 1] and vm_st["view"] == 0x6110
-        if eqp_open:
+        if tone_open and eqp_open:
+            assert _send_cmd_4k(tone_open) == 1
+            assert vm_st["stack"] == [1734, 1757, snd_open + 1, tone_open + 1] and vm_st["view"] == 0x61E1
             assert _send_cmd_4k(eqp_open) == 1
-            assert vm_st["stack"] == [1734, 1757, snd_open + 1, eqp_open + 1] and vm_st["view"] == 0x6203
+            assert vm_st["stack"] == [1734, 1757, snd_open + 1, tone_open + 1, eqp_open + 1] and vm_st["view"] == 0x6203
+            assert _send_cmd_4k(1712) == 1
+            assert vm_st["stack"] == [1734, 1757, snd_open + 1, tone_open + 1] and vm_st["view"] == 0x61E1
             assert _send_cmd_4k(1712) == 1
             assert vm_st["stack"] == [1734, 1757, snd_open + 1] and vm_st["view"] == 0x6110
         assert _send_cmd_4k(1712) == 1
@@ -35194,8 +35554,8 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 146944 if target_name == "mini2g" else 146896
-                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9140 and int(sec_m["bss"]) == 34192
+                exp_txt = 149816 if target_name == "mini2g" else 149780
+                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 8900 and int(sec_m["bss"]) == 34116
 
         assert 0 < max_excursion < 2560
         details.append(
@@ -35702,7 +36062,7 @@ def verify_global_album_sort_rom_strict(
 
     def _mk_al_emu():
         em = StrictARMv4TEmu(enhanced_osos)
-        em.write_bytes(tgt.bss_base, b"\x00" * 34192)
+        em.write_bytes(tgt.bss_base, b"\x00" * 34116)
         if target_name == "mini2g":
             for ga in (0x10419D20, 0x10419D24, 0x10419764, 0x10419794, 0x1039DB20):
                 em.write32(ga, 0)
@@ -36093,7 +36453,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
                     super()._check_write(addr)
 
             e = _GPStrictEmu(enhanced_osos)
-            e.write_bytes(build_enhanced_141.TARGETS[target_name].bss_base, b"\x00" * 34192)
+            e.write_bytes(build_enhanced_141.TARGETS[target_name].bss_base, b"\x00" * 34116)
             for off in range(0, 88, 4):
                 e.write32(ghs + off, 0)
             armed_addr = syms.get("g_sleep_eot_armed")
@@ -36612,7 +36972,7 @@ def verify_v131_gapless_stale_and_np_ctx_timeout(
                 if 0x10500000 <= addr6 < 0x14600000:
                     for pg6 in range(addr6 & ~0xFFF, (addr6 + 0x9000 + 0xFFF) & ~0xFFF, 0x1000):
                         e6._get_page_for_write(pg6)
-            e6.write_bytes(tgt6.bss_base, b"\x00" * 34192)
+            e6.write_bytes(tgt6.bss_base, b"\x00" * 34116)
 
             heap6 = {"ptr": 0x18100000}
             alloc_sz6: dict[int, int] = {}
@@ -37141,7 +37501,7 @@ def verify_phase37b_hotpath_rom_strict(
         for sym_n, sz in (
             ("g_active_modal_mask", 4), ("g_screen_locked", 4), ("g_sl", 84),
             ("g_sw", 356), ("pomo_ui_visible", 4), ("g_up_next", 152),
-            ("g_np_ctx", 60), ("g_search", 976), ("g_lyr", 6992),
+            ("g_np_ctx", 60), ("g_search", 976), ("g_lyr", 6996),
             ("g_tone_cfg", 16), ("g_iem_hp_plugged", 4), ("g_iem_desired_cfg", 4),
             ("g_bt_flags", 4), ("g_bt_lo_cfg", 4), ("gapless_handoff_state", 88), ("gapless_engine_timing", 36),
             ("g_skip_coalesce", 44),
@@ -37585,7 +37945,7 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
 
     tgt = build_enhanced_141.TARGETS[target_name]
     syms = _load_elf_symbols(elf_path)
-    bss_sz = int(manifest["sections"]["bss"]) if manifest is not None else 34192
+    bss_sz = int(manifest["sections"]["bss"]) if manifest is not None else 34116
 
     if target_name == "mini2g":
         A = {
@@ -37863,31 +38223,31 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
             e.stubs[A["stop_wait"]] = lambda em: None
             e.stubs[A["stop_done"]] = lambda em: None
 
-            # Case A: unlocked (g_screen_locked == 0) + open lazy_fd == 7
+            # Case A: unlocked (g_screen_locked == 0) + open 32-bit lazy_fd == 0x00008007 (gen=128)
             e.write32(g_locked, 0)
-            e.write8(g_lyr + 0x42, 1)      # lazy_open_state = 1 (open)
+            e.write8(g_lyr + 0x42, 1)            # lazy_open_state = 1 (open)
             e.write32(g_lyr + 0x44, 0x14601000)  # active_trch
-            e.write16(g_lyr + 0x4C, 7)     # lazy_fd = 7
+            e.write32(g_lyr + 0x1B50, 0x00008007)
             e.write8(mm, 0x1F)
             e.write_bytes(e.alloc(32), f"iPod_Control{sep_ch}Device{sep_ch}_locked\x00".encode())
             e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = env["query"], 0x17F00000, 0xDEAD0000
             assert e.run(A["unmount_site"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
             assert unlinks == [] and drive_calls == [] and [c for c in pm3 if c[1] == 3] == [], f"{sep_lbl}: unlocked ran unlink={unlinks} pm3={pm3}"
-            assert closes == [7]
-            assert e.read16(g_lyr + 0x4C) == 0xFFFF and e.read8(g_lyr + 0x42) == 0 and e.read32(g_lyr + 0x44) == 0
+            assert closes == [0x00008007]
+            assert e.read32(g_lyr + 0x1B50) == 0xFFFFFFFF and e.read8(g_lyr + 0x42) == 0 and e.read32(g_lyr + 0x44) == 0
             assert e.read8(mm) == 0
 
             # Case B: locked (g_screen_locked == 1) + closed lazy_fd == 9 (state == 0)
             unlinks.clear(); closes.clear(); pm3.clear()
             e.write32(g_locked, 1)
             e.write8(g_lyr + 0x42, 0)
-            e.write16(g_lyr + 0x4C, 9)
+            e.write32(g_lyr + 0x1B50, 9)
             e.write8(mm, 0x01)
             e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = env["query"], 0x17F00000, 0xDEAD0000
             assert e.run(A["unmount_site"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
             assert len(unlinks) == 1 and closes == []
-            assert e.read32(g_locked) == 0 and e.read16(g_lyr + 0x4C) == 0xFFFF and e.read8(mm) == 0
-        details.append(f"PASS: USB-DM-2 ({target_name}, HFS+':' & FAT32'\\') screen_lock unlink skipped when unlocked / runs when locked, lyrics lazy_fd=7 closed, modal_mask=0.")
+            assert e.read32(g_locked) == 0 and e.read32(g_lyr + 0x1B50) == 0xFFFFFFFF and e.read8(mm) == 0
+        details.append(f"PASS: USB-DM-2 ({target_name}, HFS+':' & FAT32'\\') screen_lock unlink skipped when unlocked / runs when locked, lyrics 32-bit lazy_fd=0x8007 closed, modal_mask=0.")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: USB-DM-2 ({target_name}): {exc}")
 
@@ -37927,6 +38287,520 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         details.append(f"PASS: USB-DM-3 ({target_name}) PHASE=1..5 Disk Mode stop clears handoff/500ms and MFIL::open aborts in 0 sleeps with rc=-12.")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: USB-DM-3 ({target_name}): {exc}")
+
+    # ---- Helper for Un-Stubbed Real-ROM VFS + TrackCache Gates (USB-DM-4..6) ----
+    V = (
+        {
+            "vfs_table": 0x1039E3DC, "vfs_gen": 0x1040FFA4,
+            "vfs_alloc": 0x06B37C, "vfs_lookup": 0x060870, "vfs_free_slot": 0x065B3C,
+            "vfs_open_px": 0x08EA68, "vfs_open_raw": 0x09DA78, "vfs_get_size": 0x08E9EC,
+            "vfs_seek64": 0x08EB0C, "vfs_read": 0x08EAD4, "vfs_size_seek": 0x08EA34,
+            "vfs_get_root": 0x1519C0, "vfs_find_vol": 0x0DC488, "vfs_vol_mtx": 0x06D1FC,
+            "vfs_trylock": 0x112578, "vfs_lock": 0x1124D4, "vfs_unlock": 0x114C50, "vfs_rel_guard": 0x0F8B94,
+            "get_task": 0x151804, "dma_alloc": 0x1182D0, "dma_free": 0x116D00,
+            "trch_drain": 0x03F630, "trch_has_busy": 0x08DA7C, "trch_purge_all": 0x063BC8,
+            "trch_set_la": 0x0B5294, "trch_destroy_one": 0x03B398,
+            "trch_mtx": 0x1041AC70, "tmr_lock": 0x09A21C, "tmr_unlock": 0x09A85C,
+            "sleep_10ms": 0x09AB8C, "tply_notify": 0x078770,
+            "db_lock": 0x093A78, "db_unlock": 0x0D8170, "make_pxpath": 0x0D57E8, "load_details": 0x0A6D2C,
+            "lyr_send_cmd": 0x08C664, "lyr_inv": 0x0397C8,
+            "lyr_svc_get": 0x0623FC, "lyr_active_tply": 0x0A2540, "lyr_track_off_ms": 0x0A235C,
+        }
+        if target_name == "mini2g"
+        else {
+            "vfs_table": 0x1039E40C, "vfs_gen": 0x1040FFD4,
+            "vfs_alloc": 0x06B030, "vfs_lookup": 0x060524, "vfs_free_slot": 0x0657F0,
+            "vfs_open_px": 0x08E734, "vfs_open_raw": 0x09D744, "vfs_get_size": 0x08E6B8,
+            "vfs_seek64": 0x08E7D8, "vfs_read": 0x08E7A0, "vfs_size_seek": 0x08E700,
+            "vfs_get_root": 0x151C90, "vfs_find_vol": 0x0DC328, "vfs_vol_mtx": 0x06CEB0,
+            "vfs_trylock": 0x112408, "vfs_lock": 0x112364, "vfs_unlock": 0x114AE0, "vfs_rel_guard": 0x0F8A34,
+            "get_task": 0x151AD4, "dma_alloc": 0x118160, "dma_free": 0x116B90,
+            "trch_drain": 0x03F1D8, "trch_has_busy": 0x08D748, "trch_purge_all": 0x06387C,
+            "trch_set_la": 0x0B4F80, "trch_destroy_one": 0x03AF40,
+            "trch_mtx": 0x1041ACA0, "tmr_lock": 0x099EE8, "tmr_unlock": 0x09A528,
+            "sleep_10ms": 0x09A858, "tply_notify": 0x07843C,
+            "db_lock": 0x093744, "db_unlock": 0x0D8010, "make_pxpath": 0x0D5650, "load_details": 0x0A69F8,
+            "lyr_send_cmd": 0x08C330, "lyr_inv": 0x039350,
+            "lyr_svc_get": 0x0620B0, "lyr_active_tply": 0x0A220C, "lyr_track_off_ms": 0x0A2028,
+        }
+    )
+
+    def _new_real_vfs_emu() -> tuple[_P38Emu, dict[str, int], dict[str, object]]:
+        e, base_env = _new_emu()
+        # Re-allocate prefs with full 0xC00 bytes so prefs+0xB60 TrackCache head is in bounds
+        prefs = e.alloc(0xC00)
+        e.write32(base_env["query"] + 0x00, prefs)
+        e.write32(prefs + 0x04, base_env["audio"])
+        base_env["prefs"] = prefs
+
+        # Map real VFS table (64 * 0x638 + tag table at +0x18E00), vfs_gen & trch_mtx in SDRAM
+        tbl = V["vfs_table"]
+        for pg in range(tbl & ~0xFFF, (tbl + 0x19200 + 0xFFF) & ~0xFFF, 0x1000):
+            e._get_page_for_write(pg)
+        e.write_bytes(tbl, b"\x00" * 0x19000)
+        for slot_i in range(64):
+            e.write32(tbl + 0x18E00 + slot_i * 4, 0xFFFFFFFF)
+        e.write32(V["vfs_gen"], 1)
+        e.write32(V["trch_mtx"], 0)
+
+        vfs_root = e.alloc(0x40)
+        data_vol = e.alloc(0x80)
+        vol_vt = e.alloc(0x80)
+        vol_mtx_obj = e.alloc(0x20)
+        task_obj = e.alloc(0x40)
+        vol_close_stub = 0x17E90000
+        vol_unmount_stub = 0x17E90004
+        e.write32(data_vol + 0x00, vol_vt)
+        e.write32(data_vol + 0x24, 1)  # mounted
+        e.write32(data_vol + 0x28, 0)  # open_files_count
+        e.write32(data_vol + 0x2C, 0)  # write_busy_count
+        e.write32(data_vol + 0x30, 0)  # dir_open_count
+        e.write32(vol_vt + 0x34, (vol_close_stub - vol_vt) & 0xFFFFFFFF)
+        e.write32(vol_vt + 0x68, (vol_unmount_stub - vol_vt) & 0xFFFFFFFF)
+
+        vst: dict[str, object] = {
+            "sleep_1ms": 0, "sleep_10ms": 0, "unmounted": 0,
+            "files": {}, "slot_pos": {}, "alloc_fds": [], "closed_fds": [],
+            "stop_cmds": [], "disposed_reqs": [],
+        }
+
+        def _vol_close_read(em: ARMv4TEmu) -> None:
+            vol_p = em.regs[0]
+            cur = em.read32(vol_p + 0x28)
+            assert cur > 0, "VFS data_vol open_files_count underflow!"
+            em.write32(vol_p + 0x28, cur - 1)
+            vst["closed_fds"].append(vol_p)
+            em.regs[0] = 0
+
+        def _vol_do_unmount(em: ARMv4TEmu) -> None:
+            vol_p = em.regs[0]
+            em.write32(vol_p + 0x24, 0)
+            vst["unmounted"] = int(vst["unmounted"]) + 1
+            em.regs[0] = 0
+
+        e.stubs[vol_close_stub] = _vol_close_read
+        e.stubs[vol_unmount_stub] = _vol_do_unmount
+        e.stubs[V["vfs_trylock"]] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
+        e.stubs[V["vfs_lock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["vfs_unlock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["vfs_rel_guard"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["get_task"]] = lambda em: setattr(em, "regs", [task_obj] + em.regs[1:])
+        e.stubs[V["dma_alloc"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["dma_free"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["vfs_get_root"]] = lambda em: setattr(em, "regs", [vfs_root] + em.regs[1:])
+        e.stubs[V["vfs_find_vol"]] = lambda em: setattr(em, "regs", [(data_vol if em.regs[1] == 0 else 0)] + em.regs[1:])
+        e.stubs[V["vfs_vol_mtx"]] = lambda em: setattr(em, "regs", [vol_mtx_obj] + em.regs[1:])
+        e.stubs[A["sl_drive_fn"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["tmr_lock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["tmr_unlock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["trch_set_la"]] = lambda em: None
+        e.stubs[V["trch_destroy_one"]] = lambda em: setattr(em, "regs", [(1 if em.read32(em.regs[0] + 0x28) == 0 else 0)] + em.regs[1:])
+        e.stubs[A["rtos_sleep"]] = lambda em: vst.__setitem__("sleep_1ms", int(vst["sleep_1ms"]) + 1)
+        e.stubs[V["sleep_10ms"]] = lambda em: vst.__setitem__("sleep_10ms", int(vst["sleep_10ms"]) + 1)
+        e.stubs[A["pm_hold"]] = lambda em: None
+        e.stubs[A["pm_timeout"]] = lambda em: None
+        e.stubs[A["vfs_unlink"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+
+        def _real_alloc_read_fd(path_key: str) -> int:
+            # Execute REAL ROM VFS::alloc_handle (0x06B37C / 0x06B030) to allocate ((++gen << 8) | slot)
+            saved = list(e.regs); saved_f = (e.N, e.Z, e.C, e.V)
+            out_lk = e.alloc(8)
+            e.reset_regs()
+            e.regs[0], e.regs[1], e.regs[13], e.regs[14] = tbl, out_lk, 0x17EE0000, 0xDEAD0000
+            assert e.run(V["vfs_alloc"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+            ent = e.regs[0]
+            assert ent != 0, "VFS::alloc_handle exhausted 64 slots!"
+            slot = (ent - tbl) // 0x638
+            fd_val = e.read32(tbl + 0x18E00 + slot * 4)
+            e.write32(ent + 0x00, data_vol)
+            e.write32(ent + 0x38, 1)  # read mode -> triggers vol_vt+0x34 on VFS::close
+            e.write32(data_vol + 0x28, e.read32(data_vol + 0x28) + 1)
+            vst["slot_pos"][slot] = [path_key, 0]
+            vst["alloc_fds"].append(fd_val)
+            e.regs = saved; e.N, e.Z, e.C, e.V = saved_f
+            return fd_val
+
+        def _real_lookup_slot(fd_val: int) -> int:
+            saved = list(e.regs); saved_f = (e.N, e.Z, e.C, e.V)
+            out_lk = e.alloc(8)
+            e.reset_regs()
+            e.regs[0], e.regs[1], e.regs[2], e.regs[13], e.regs[14] = tbl, fd_val & 0xFFFFFFFF, out_lk, 0x17ED0000, 0xDEAD0000
+            assert e.run(V["vfs_lookup"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+            ent = e.regs[0]
+            e.regs = saved; e.N, e.Z, e.C, e.V = saved_f
+            if ent == 0:
+                return -1
+            return (ent - tbl) // 0x638
+
+        def _on_vfs_open_raw(em: ARMv4TEmu) -> None:
+            path = bytes(em.read8(em.regs[1] + k) for k in range(64)).split(b"\x00", 1)[0].decode("latin1")
+            if path not in vst["files"]:
+                em.regs[0] = (-2) & 0xFFFFFFFF
+                return
+            em.regs[0] = _real_alloc_read_fd(path)
+
+        def _on_vfs_size_seek(em: ARMv4TEmu) -> None:
+            fd_v, outp = em.regs[0] & 0xFFFFFFFF, em.regs[1]
+            sl = _real_lookup_slot(fd_v)
+            if sl < 0:
+                em.regs[0] = (-9) & 0xFFFFFFFF
+                return
+            fn = vst["slot_pos"][sl][0]
+            sz = vst["files"][fn]["size"]
+            em.write32(outp, sz & 0xFFFFFFFF); em.write32(outp + 4, 0)
+            em.regs[0] = 0
+
+        def _on_vfs_seek64(em: ARMv4TEmu) -> None:
+            fd_v, lo = em.regs[0] & 0xFFFFFFFF, em.regs[1]
+            sl = _real_lookup_slot(fd_v)
+            if sl < 0:
+                em.regs[0] = (-9) & 0xFFFFFFFF
+                return
+            vst["slot_pos"][sl][1] = lo
+            em.regs[0] = 0
+
+        def _on_vfs_read(em: ARMv4TEmu) -> None:
+            fd_v, dst, n = em.regs[0] & 0xFFFFFFFF, em.regs[1], em.regs[2]
+            out_act = em.read32(em.regs[13])
+            sl = _real_lookup_slot(fd_v)
+            if sl < 0:
+                em.regs[0] = (-9) & 0xFFFFFFFF
+                return
+            fn, pos = vst["slot_pos"][sl]
+            fobj = vst["files"][fn]
+            avail = max(0, min(n, fobj["size"] - pos))
+            chunk = fobj["fn"](pos, avail)
+            em.write_bytes(dst, chunk + b"\x00" * (avail - len(chunk)))
+            vst["slot_pos"][sl][1] = pos + avail
+            if out_act:
+                em.write32(out_act, avail)
+            em.regs[0] = 0
+
+        e.stubs[V["vfs_open_raw"]] = _on_vfs_open_raw
+        e.stubs[V["vfs_get_size"]] = _on_vfs_size_seek
+        e.stubs[V["vfs_size_seek"]] = _on_vfs_size_seek
+        e.stubs[V["vfs_seek64"]] = _on_vfs_seek64
+        e.stubs[V["vfs_read"]] = _on_vfs_read
+        # Note: A["vfs_close"], V["trch_drain"], A["vfs_unmount"], A["vfs_unmount_vol"] are NOT stubbed!
+        # They execute 100% real ROM + Phase 40C-B code!
+
+        base_env["data_vol"] = data_vol
+        base_env["alloc_read_fd"] = _real_alloc_read_fd  # type: ignore[assignment]
+        return e, base_env, vst
+
+    # ---- USB-DM-4: Real ((gen << 8) | slot) VFS (*vfs_gen = 127 & 255) + Open Lyrics 28MiB ALAC + 5x Rapid Skip + write_playcounts -> Unmount ----
+    try:
+        e, env4, vst4 = _new_real_vfs_emu()
+        audio, ui, prefs, data_vol = env4["audio"], env4["ui"], env4["prefs"], env4["data_vol"]
+        # Stub stop_cmd/wait/done for clean stop
+        e.stubs[A["stop_cmd"]] = lambda em: (
+            vst4["stop_cmds"].append(3),
+            em.write8(A["eng_state"] + 1, 2),
+            em.write32(A["eng_global"] + 0x20, 3),
+        )[-1]
+        e.stubs[A["stop_wait"]] = lambda em: None
+        e.stubs[A["stop_done"]] = lambda em: em.write8(A["eng_state"], 2)
+        e.stubs[A["timer_init"]] = lambda em: None
+        e.stubs[A["timer_stop"]] = lambda em: None
+        e.stubs[A["timer_set"]] = lambda em: None
+        e.stubs[A["timer_start"]] = lambda em: None
+        e.stubs[A["audio_notify"]] = lambda em: None
+
+        # Set up 28 MiB ALAC with moov->©lyr at EOF + prefix-only TrackCache
+        ftyp4 = b"\x00\x00\x00\x10ftypM4A \x00\x00\x00\x00"
+        lyr_pay = b"[00:00.00]USB Gate Lyric One\n[00:03.00]USB Gate Lyric Two\n"
+        data_box = struct.pack(">I4sII", 16 + len(lyr_pay), b"data", 1, 0) + lyr_pay
+        lyr_box = struct.pack(">I4s", 8 + len(data_box), b"\xa9lyr") + data_box
+        ilst_box = struct.pack(">I4s", 8 + len(lyr_box), b"ilst") + lyr_box
+        meta_box = struct.pack(">I4sI", 12 + len(ilst_box), b"meta", 0) + ilst_box
+        udta_box = struct.pack(">I4s", 8 + len(meta_box), b"udta") + meta_box
+        moov4 = struct.pack(">I4s", 8 + len(udta_box), b"moov") + udta_box
+        mdat_sz4 = 28 * 1024 * 1024
+        mdat_hdr4 = struct.pack(">I4s", mdat_sz4, b"mdat")
+        moov_off4 = len(ftyp4) + mdat_sz4
+        tot_sz4 = moov_off4 + len(moov4)
+
+        def _fn_alac4(pos: int, n: int) -> bytes:
+            out = bytearray()
+            for off in range(pos, min(tot_sz4, pos + n)):
+                if off < len(ftyp4):
+                    out.append(ftyp4[off])
+                elif off < len(ftyp4) + 8:
+                    out.append(mdat_hdr4[off - len(ftyp4)])
+                elif off >= moov_off4:
+                    out.append(moov4[off - moov_off4])
+                else:
+                    out.append(0)
+            return bytes(out)
+
+        vst4["files"]["/usb_dm4_a.m4a"] = {"fn": _fn_alac4, "size": tot_sz4}
+        vst4["files"]["/usb_dm4_b.m4a"] = {"fn": _fn_alac4, "size": tot_sz4}
+        vst4["files"]["/PlayCounts"] = {"fn": lambda p, n: b"\x00" * n, "size": 64}
+
+        tdat4 = e.alloc(0x500); e.write32(tdat4 + 4, 0x74646174); e.write32(tdat4 + 0xB0, 0x73747263)
+        e.write32(env4["query"] + 0xA70, tdat4)
+        trk_paths4: dict[int, str] = {}
+        e.stubs[V["db_lock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["db_unlock"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["load_details"]] = lambda em: (em.write8(em.regs[0] + 0x12, 1), setattr(em, "regs", [0] + em.regs[1:]))[-1]
+        e.stubs[V["make_pxpath"]] = lambda em: (
+            em.write32(em.regs[1], 0),
+            em.write_cstr(em.regs[1] + 4, trk_paths4.get(em.regs[0], "/usb_dm4_a.m4a")),
+            setattr(em, "regs", [0] + em.regs[1:]),
+        )[-1]
+        e.stubs[V["lyr_send_cmd"]] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
+        e.stubs[V["lyr_inv"]] = lambda em: None
+        e.stubs[V["lyr_svc_get"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["lyr_active_tply"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[V["lyr_track_off_ms"]] = lambda em: setattr(em, "regs", [0] + em.regs[1:])
+        e.stubs[A["hdd_is_spinning"]] = lambda em: setattr(em, "regs", [1] + em.regs[1:])
+
+        def _mk_trk_trch4(tid_v: int, p_str: str) -> tuple[int, int, int]:
+            trk_p = e.alloc(0x100)
+            e.write32(trk_p + 0x00, tdat4); e.write8(trk_p + 0x12, 1)
+            e.write32(trk_p + 0x0C, 0x46494C45); e.write32(trk_p + 0x14, tid_v)
+            e.write8(trk_p + 0xB0 + 0x25, 1)
+            trk_paths4[trk_p + 0xB0] = p_str
+            item_p = e.alloc(0x40); e.write32(item_p + 0x20, trk_p)
+            chk_p = e.alloc(0x1020); e.write32(chk_p + 0x0C, 4096); e.write_bytes(chk_p + 0x10, _fn_alac4(0, 4096))
+            spn_p = e.alloc(0x20); e.write32(spn_p + 0x04, chk_p); e.write32(spn_p + 0x10, 4096); e.write32(spn_p + 0x14, 0)
+            trch_p = e.alloc(0x160)
+            e.write32(trch_p + 0x04, 0x74726368)  # 'trch'
+            e.write32(trch_p + 0x18, tid_v); e.write32(trch_p + 0x1C, tot_sz4); e.write32(trch_p + 0x20, spn_p)
+            return trk_p, item_p, trch_p
+
+        trk4_a, item4_a, trch4_a = _mk_trk_trch4(401, "/usb_dm4_a.m4a")
+        trk4_b, item4_b, trch4_b = _mk_trk_trch4(402, "/usb_dm4_b.m4a")
+        e.write32(prefs + 0xB60, trch4_a); e.write32(trch4_a + 0x00, trch4_b); e.write32(trch4_b + 0x00, 0)
+
+        # 5x rapid Next skip burst
+        skip_items4 = [e.alloc(0x40) for _ in range(5)] + [item4_a]
+        skip_i4 = [0]
+        def _skip_cont4(em: ARMv4TEmu) -> None:
+            em.write32(audio + 0x2768, 0)
+            skip_i4[0] += 1
+            em.write32(audio + 0x2A8, skip_items4[skip_i4[0]])
+            sp = em.regs[13]
+            for idx_r, r_n in enumerate((4, 5, 6, 7, 8, 9, 10, 14)):
+                em.regs[r_n] = em.read32(sp + 4 * idx_r)
+            em.regs[13] = sp + 32; em.regs[0] = 0
+        e.stubs[A["audio_skip_cont"]] = _skip_cont4
+        e.write32(audio + 0x2768, 1); e.write32(audio + 0x2A8, skip_items4[0]); e.write8(A["eng_state"], 2)
+        for k in range(5):
+            e.reset_regs(); e.regs[0], e.regs[1], e.regs[13], e.regs[14] = audio, 0, 0x17F00000, 0xDEAD0000
+            assert e.run(A["audio_skip"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        e.write8(gsc + 41, 0)
+
+        # Probe open View 0x616A twice with *vfs_gen = 128 (-> fd 0x00008000, bit 15=1) and *vfs_gen = 256 (-> fd 0x00010000, bit 16=1)
+        e.write32(g_lyr + 0x1B50, 0xFFFFFFFF)
+        e.write8(mm, 0x08); e.write8(g_lyr + 0x3D, 1)
+        req4_a = e.alloc(0x300); e.write32(req4_a + 0x08, 401); e.write32(req4_a + 0x2A8, item4_a); e.write8(req4_a + 0x2B6, 1)
+        req4_b = e.alloc(0x300); e.write32(req4_b + 0x08, 402); e.write32(req4_b + 0x2A8, item4_b); e.write8(req4_b + 0x2B6, 1)
+        e.stubs[A["audio_get_active"]] = lambda em: setattr(em, "regs", [cur_req4[0]] + em.regs[1:])
+        for gen_seed, trk_cur, item_cur, trch_cur, req_cur, exp_hi in (
+            (128, trk4_a, item4_a, trch4_a, req4_a, 0x00008000),
+            (256, trk4_b, item4_b, trch4_b, req4_b, 0x00010000),
+        ):
+            cur_req4 = [req_cur]
+            e.write32(V["vfs_gen"], gen_seed)
+            e.write32(audio + 0x2768, 1); e.write32(audio + 0x2A8, item_cur); e.write32(audio + 0x29D0, trch_cur)
+            e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = ui, 0x17F00000, 0xDEAD0000
+            assert e.run(syms["lyrics_on_progress_tick"], stop_addrs={0xDEAD0000}, max_steps=1_500_000) == 0xDEAD0000
+            assert (vst4["alloc_fds"][-1] & 0xFFFFFF00) == exp_hi
+            assert e.read32(g_lyr + 0x28) == trk_cur and e.read8(g_lyr + 0x3C) == 2, f"gen={gen_seed} failed to parse EOF moov!"
+            assert e.read32(data_vol + 0x28) == 0 and e.read32(g_lyr + 0x1B50) == 0xFFFFFFFF
+
+        # Simulate synchronous write_playcounts VFS open/close + Disk Mode unmount corridor (0x0CC988 -> 0x03F630 -> 0x0B4FA8 -> 0x0649EC)
+        pc_fd = env4["alloc_read_fd"]("/PlayCounts")  # type: ignore[operator]
+        assert e.read32(data_vol + 0x28) == 1
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = pc_fd, 0x17F00000, 0xDEAD0000
+        assert e.run(A["vfs_close"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.regs[0] == 0 and e.read32(data_vol + 0x28) == 0
+
+        e.write8(A["eng_state"], 1)
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = env4["query"], 0x17F00000, 0xDEAD0000
+        assert e.run(A["unmount_site"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        assert e.read8(A["eng_state"]) == 2 and e.read8(mm) == 0
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = prefs, 0x17F00000, 0xDEAD0000
+        assert e.run(V["trch_drain"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert vst4["sleep_10ms"] == 0
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = 0, 0x17F00000, 0xDEAD0000
+        assert e.run(A["vfs_unmount"], stop_addrs={A["vfs_unmount_done"]}) == A["vfs_unmount_done"]
+        assert vst4["sleep_1ms"] == 0 and vst4["unmounted"] == 1 and e.read32(data_vol + 0x28) == 0
+        assert all(e.read32(V["vfs_table"] + s * 0x638 + 4) == 0 for s in range(64))
+
+        lun4 = e.alloc(0x80); e.write8(A["usb_lun_flag"], 0); e.write32(A["usb_lun_zero"], 1)
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = lun4, 0x17F00000, 0xDEAD0000
+        assert e.run(A["usb_expose_inner"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read8(A["usb_lun_flag"]) == 1 and e.read32(A["usb_lun_zero"]) == 0
+        details.append(
+            f"PASS: USB-DM-4 ({target_name}) un-stubbed VFS::alloc_handle/lookup_handle/close (*vfs_gen=127->0x8000 & 255->0x10000) "
+            "+ 5x rapid skip + 28MiB ALAC Lyrics + write_playcounts -> 0x03F630/0x0B4FA8 0-sleep unmount & LUN exposed."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: USB-DM-4 ({target_name}): {exc}")
+
+    # ---- USB-DM-5: RETIRED_HEAD Gapless Splice + [audio+0x2768]==0 Deferred-Stop + Dead-Observer [tply+4]==0 + Sleep-Wake USB Connect ----
+    try:
+        e, env5, vst5 = _new_real_vfs_emu()
+        audio, prefs, data_vol = env5["audio"], env5["prefs"], env5["data_vol"]
+
+        # Wire realistic DecoderTask stop notification through REAL ROM TrackPlay::on_engine_notification (0x078770 / 0x07843C)!
+        # If [[tply_timer_base]+4] == 0, real 0x078770 drops state=2 ack leaving eng_state==5 so 0x0DD164 spins 60,001 ms!
+        tply_live = e.alloc(0x260)
+        e.write32(tply_live + 0x00, 0x74706C79)
+        e.write32(tply_live + 0x04, 0)  # bzero(tply, 600) dead observer!
+        e.write32(A["tply_timer_base"] + 0, tply_live)
+        wait_spins5 = [0]
+
+        def _real_stop_cmd5(em: ARMv4TEmu) -> None:
+            cur_st = em.read8(A["eng_state"])
+            if cur_st == 2:
+                return
+            em.write8(A["eng_state"], 5)
+            vst5["stop_cmds"].append(3)
+            # Invoke real TrackPlay::on_engine_notification check: only transitions 5 -> 2 when [[tply_base]+4] != 0!
+            tp = em.read32(A["tply_timer_base"])
+            if tp != 0 and em.read32(tp + 4) != 0:
+                em.write8(A["eng_state"], 2)
+
+        def _real_stop_wait5(em: ARMv4TEmu) -> None:
+            for _ in range(60001):
+                if em.read8(A["eng_state"]) != 5:
+                    return
+                wait_spins5[0] += 1
+            raise AssertionError("60,001 ms dead-observer engine stop timeout!")
+
+        e.stubs[A["stop_cmd"]] = _real_stop_cmd5
+        e.stubs[A["stop_wait"]] = _real_stop_wait5
+        e.stubs[A["stop_done"]] = lambda em: None
+
+        # Set up retired req_A holding [trch_A+0x28]=1, trch_A dirty [trch_A+0x38]=1 + span busy, AND Fix B1 'FILE' VFS handle!
+        fix_b1_fd = env5["alloc_read_fd"]("/track_a.m4a")  # type: ignore[operator]
+        assert e.read32(data_vol + 0x28) == 1
+        spn5_a = e.alloc(0x20); e.write32(spn5_a + 0x14, 3); e.write32(spn5_a + 0x10, 1)
+        trch5_a = e.alloc(0x160)
+        e.write32(trch5_a + 0x20, spn5_a); e.write32(trch5_a + 0x28, 1); e.write8(trch5_a + 0x38, 1)
+        e.write32(prefs + 0xB60, trch5_a)
+
+        req5_a = e.alloc(0x300)
+        e.write32(req5_a + 0x00, 0)       # next on [audio + 0x0C]
+        e.write32(req5_a + 0x2BC, 0)      # next on RETIRED_HEAD
+        e.write8(req5_a + 0x2B6, 0)       # retired
+        e.write32(req5_a + 0x2CC, 0x21)
+        e.write32(audio + 0x0C, req5_a)
+        e.write32(audio + 0x2768, 0)      # [audio + 0x2768] == 0 deferred-stop window!
+        e.write32(ghs + 32, 1)            # PHASE == 1 un-spliced lookahead
+        e.write32(ghs + 40, req5_a)       # LAST_REQUEST
+        e.write32(ghs + 68, req5_a)       # RETIRED_HEAD = req5_a
+
+        def _on_dispose_req5(em: ARMv4TEmu) -> None:
+            aud_p, rq_p = em.regs[0], em.regs[1]
+            vst5["disposed_reqs"].append(rq_p)
+            if em.read32(aud_p + 0x0C) == rq_p:
+                em.write32(aud_p + 0x0C, em.read32(rq_p + 0x00))
+            em.write32(spn5_a + 0x10, 0)
+            em.write32(trch5_a + 0x28, 0)
+            # Close Fix B1 'FILE' VFS handle via REAL ROM VFS::close!
+            saved = list(em.regs); saved_f = (em.N, em.Z, em.C, em.V)
+            em.reset_regs(); em.regs[0], em.regs[13], em.regs[14] = fix_b1_fd, 0x17EC0000, 0xDEAD0000
+            assert em.run(A["vfs_close"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+            em.regs = saved; em.N, em.Z, em.C, em.V = saved_f
+            em.regs[0] = 0
+
+        e.stubs[A["dispose_req"]] = _on_dispose_req5
+
+        # 1) Play/Pause toggle MUST cancel PHASE==1 without wiping RETIRED_HEAD or LAST_REQUEST!
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = audio, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_on_toggle_pause"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 32) == 0 and e.read32(ghs + 68) == req5_a and e.read32(ghs + 40) == req5_a
+
+        # 2) Test eng_state == 0 (OPENING) AND eng_state == 3 (PAUSED) with dead observer [tply+4]==0 across stop -> Disk Mode!
+        for init_eng in (0, 3):
+            e.write8(A["eng_state"], init_eng)
+            e.write32(tply_live + 4, 0)
+            vst5["stop_cmds"].clear()
+            e.reset_regs(); e.regs[13], e.regs[14] = 0x17F00000, 0xDEAD0000
+            assert e.run(syms["gapless_on_disk_mode"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+            assert vst5["stop_cmds"] == [3] and wait_spins5[0] == 0 and e.read8(A["eng_state"]) == 2
+            assert e.read32(tply_live + 4) == 0  # restored cleanly
+
+        # Verify req5_a was drained from RETIRED_HEAD / [audio+0x0C], releasing trch5_a & Fix B1 fd!
+        assert vst5["disposed_reqs"] == [req5_a]
+        assert e.read32(ghs + 68) == 0 and e.read32(audio + 0x0C) == 0
+        assert e.read32(trch5_a + 0x28) == 0 and e.read32(data_vol + 0x28) == 0
+
+        # 3) Also test orphan on [audio+0x0C] (not on RETIRED_HEAD) with [audio+0x2768]==0 + light-sleep wake into 0x0CC988 -> 0x03F630 -> 0x0B4FA8
+        fix_b1_fd = env5["alloc_read_fd"]("/track_b.m4a")  # type: ignore[operator]
+        req5_b = e.alloc(0x300); e.write32(req5_b + 0x00, 0)
+        e.write32(spn5_a + 0x10, 1); e.write32(trch5_a + 0x28, 1); e.write8(trch5_a + 0x38, 1)
+        e.write32(audio + 0x0C, req5_b); e.write32(audio + 0x2768, 0); e.write8(A["eng_state"], 3)
+        sleep_site5 = 0x0CA444 if target_name == "mini2g" else 0x0CA2AC
+        sleep_cont5 = 0x0CA448 if target_name == "mini2g" else 0x0CA2B0
+        e.reset_regs(); e.regs[13], e.regs[14] = 0x17F00000, 0xDEAD0000
+        assert e.run(sleep_site5, stop_addrs={sleep_cont5}) == sleep_cont5
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = env5["query"], 0x17F00000, 0xDEAD0000
+        assert e.run(A["unmount_site"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        assert vst5["disposed_reqs"] == [req5_a, req5_b] and e.read8(A["eng_state"]) == 2
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = prefs, 0x17F00000, 0xDEAD0000
+        assert e.run(V["trch_drain"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert vst5["sleep_10ms"] == 0 and e.read8(trch5_a + 0x38) == 0
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = 0, 0x17F00000, 0xDEAD0000
+        assert e.run(A["vfs_unmount"], stop_addrs={A["vfs_unmount_done"]}) == A["vfs_unmount_done"]
+        assert vst5["sleep_1ms"] == 0 and vst5["unmounted"] == 1 and e.read32(data_vol + 0x28) == 0
+        details.append(
+            f"PASS: USB-DM-5 ({target_name}) Play/Pause preserves RETIRED_HEAD, [audio+0x2768]==0 orphans drained, "
+            "eng_st=0/3 + dead-observer [tply+4]==0 stopped in 0 wait spins, sleep-wake -> 0-sleep unmount."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: USB-DM-5 ({target_name}): {exc}")
+
+    # ---- USB-DM-6: Bounded 1,500 ms Failsafe Breaker Injection Proof (0x03F630/0x03F1D8 & 0x0B4FA8/0x0B4C94) ----
+    try:
+        e, env6, vst6 = _new_real_vfs_emu()
+        prefs, data_vol = env6["prefs"], env6["data_vol"]
+        e.stubs[A["stop_cmd"]] = lambda em: em.write8(A["eng_state"], 2)
+        e.stubs[A["stop_wait"]] = lambda em: None
+        e.stubs[A["stop_done"]] = lambda em: None
+        e.write8(A["eng_state"], 2)
+
+        # (a) Inject rogue pinned client span (type=3, busy=1) + [trch+0x28]=1 + dirty [trch+0x38]=1 on [prefs+0xB60]
+        rogue_spn = e.alloc(0x20); e.write32(rogue_spn + 0x14, 3); e.write32(rogue_spn + 0x10, 1)
+        rogue_trch = e.alloc(0x160)
+        e.write32(rogue_trch + 0x20, rogue_spn); e.write32(rogue_trch + 0x28, 1); e.write8(rogue_trch + 0x38, 1)
+        e.write32(prefs + 0xB60, rogue_trch)
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = prefs, 0x17F00000, 0xDEAD0000
+        assert e.run(V["trch_drain"], stop_addrs={0xDEAD0000}, max_steps=3_000_000) == 0xDEAD0000
+        assert vst6["sleep_10ms"] == 150, f"Expected 150 x 10ms = 1,500ms trch breaker, got {vst6['sleep_10ms']}"
+        assert e.read32(rogue_spn + 0x10) == 0 and e.read32(rogue_trch + 0x28) == 0 and e.read8(rogue_trch + 0x38) == 0
+
+        # (b) Inject rogue open data_vol handle in slot 7 with generation 0x1A3 (fd = 0x0001A307)
+        tbl6 = V["vfs_table"]
+        ent7 = tbl6 + 7 * 0x638
+        rogue_fd = 0x0001A307
+        e.write32(ent7 + 0x00, data_vol)
+        e.write32(ent7 + 0x04, 1)   # in_use = 1
+        e.write32(ent7 + 0x38, 1)   # read mode
+        e.write32(tbl6 + 0x18E00 + 7 * 4, rogue_fd)
+        e.write32(data_vol + 0x28, 1)
+
+        e.reset_regs(); e.regs[0], e.regs[13], e.regs[14] = 0, 0x17F00000, 0xDEAD0000
+        assert e.run(A["vfs_unmount"], stop_addrs={A["vfs_unmount_done"]}, max_steps=6_000_000) == A["vfs_unmount_done"]
+        assert vst6["sleep_1ms"] == 1500, f"Expected 1,500 x 1ms = 1,500ms VFS breaker, got {vst6['sleep_1ms']}"
+        assert e.read32(ent7 + 0x04) == 0, "Rogue slot 7 was not closed via real VFS::close(0x0001A307)!"
+        assert e.read32(data_vol + 0x28) == 0 and vst6["unmounted"] == 1
+        details.append(
+            f"PASS: USB-DM-6 ({target_name}) bounded 1,500 ms failsafe breakers tripped at exact 150x10ms & 1500x1ms, "
+            "purged rogue TrackCache span, closed rogue VFS slot 7 (fd=0x0001A307), and unmounted data_vol."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: USB-DM-6 ({target_name}): {exc}")
 
     # ---- GP-FASTSKIP-1 ----
     try:
@@ -38663,6 +39537,7 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         assert resumed2 == [outq] and e.read32(eng + 0x28) == 0
 
         # Trigger USB Disk Mode connect on live 'FILE' Track B -> MUST clear LAST_REQUEST/RETIRED_HEAD, dispose & stop!
+        e.write32(env["audio"] + 0x2768, 1)
         e.write32(ghs + 68, e.alloc(0x300))  # seed stale RETIRED_HEAD to verify clear
         e.reset_regs()
         e.regs[0], e.regs[13], e.regs[14] = env["query"], 0x17F00000, 0xDEAD0000
@@ -39322,7 +40197,7 @@ def verify_phase40b_eu_eq_rom_strict(
 
     tgt = build_enhanced_141.TARGETS[target_name]
     syms = _load_elf_symbols(elf_path)
-    bss_sz = int(manifest["sections"]["bss"]) if manifest is not None else 34192
+    bss_sz = int(manifest["sections"]["bss"]) if manifest is not None else 34116
 
     if target_name == "mini2g":
         stock_osos = (ROOT / "extracted" / "clean_album_osos.bin").read_bytes()
@@ -39335,7 +40210,7 @@ def verify_phase40b_eu_eq_rom_strict(
             "sget_entry": 0x070A30, "sget_prid": 0x070440, "sget_str": 0x0709DC,
             "sget_bmap": 0x070A20, "sget_zero": 0x070A28,
             "sset_entry": 0x0C5EA8, "sset_done": 0x0C5EAC,
-            "rm_get": 0x069B2C, "rm_bmap": 0x0671F0, "rm_str": 0x073898,
+            "rm_get": 0x069B2C, "rm_bmap": 0x0671F0, "rm_str": 0x073898, "loc_str": 0x06F6A0,
             "vm_get": 0x06966C, "list_inv": 0x08C2DC,
             "codec_awake": 0x105B9C, "mtx_lock": 0x112544, "mtx_unlock": 0x114D3C,
             "app_get": 0x0623FC, "ui_get": 0x05B224, "set_vol": 0x0A4008, "notify_ui": 0x0397C8,
@@ -39370,7 +40245,7 @@ def verify_phase40b_eu_eq_rom_strict(
             "sget_entry": 0x0706FC, "sget_prid": 0x07010C, "sget_str": 0x0706A8,
             "sget_bmap": 0x0706EC, "sget_zero": 0x0706F4,
             "sset_entry": 0x0C5D10, "sset_done": 0x0C5D14,
-            "rm_get": 0x0697E0, "rm_bmap": 0x066EA4, "rm_str": 0x073564,
+            "rm_get": 0x0697E0, "rm_bmap": 0x066EA4, "rm_str": 0x073564, "loc_str": 0x06F36C,
             "vm_get": 0x069320, "list_inv": 0x08BFA8,
             "codec_awake": 0x105A3C, "mtx_lock": 0x1123D4, "mtx_unlock": 0x114BCC,
             "app_get": 0x0620B0, "ui_get": 0x05AED8, "set_vol": 0x0A3CD4, "notify_ui": 0x039350,
@@ -39392,18 +40267,21 @@ def verify_phase40b_eu_eq_rom_strict(
     TAG_PRID, TAG_STR, TAG_BMAP = 0x70724944, 0x53747220, 0x424D6170
     PRESET_SIDS = (0x27E4, 0x2851, 0x2841, 0x284A, 0x2844, 0x2847, 0x2842, 0x2856, 0x2854)
     CHECK_ROWS = (0x000, 0x006, 0x00E, 0x01C, 0x638, 0x770, 0x3E0, 0x1C0, 0x080)
-    PRESET_SPECS = (
-        ("Rock",           -4.850, (("peak", 650.0, -2.5, 1.00), ("lowShelf", 110.0, 4.5, 0.90), ("highShelf", 4500.0, 3.5, 0.90))),
-        ("Acoustic",       -3.350, (("peak", 320.0, -2.0, 1.10), ("lowShelf", 95.0, 2.5, 0.85), ("highShelf", 6000.0, 3.0, 0.85))),
-        ("Jazz",           -3.350, (("peak", 2200.0, 1.8, 1.00), ("lowShelf", 120.0, 3.0, 0.85), ("highShelf", 7500.0, 2.2, 0.85))),
-        ("Classical",      -3.150, (("peak", 280.0, -1.5, 1.00), ("lowShelf", 80.0, 2.5, 0.85), ("highShelf", 7000.0, 2.8, 0.85))),
-        ("Electronic",     -5.850, (("peak", 450.0, -2.5, 1.00), ("lowShelf", 85.0, 5.5, 0.95), ("highShelf", 6500.0, 4.0, 0.90))),
-        ("Bass Booster",   -6.350, (("peak", 300.0, -1.5, 1.10), ("lowShelf", 90.0, 6.0, 0.90), ("peak", 2800.0, 1.0, 1.20))),
-        ("Vocal Booster",  -4.330, (("lowShelf", 130.0, -3.0, 0.85), ("highShelf", 9000.0, -1.5, 0.85), ("peak", 2400.0, 4.0, 0.90))),
-        ("Treble Booster", -5.850, (("peak", 400.0, -1.0, 1.00), ("peak", 3200.0, 2.0, 1.10), ("highShelf", 6000.0, 5.5, 0.90))),
+    EXP_SHELVES = (
+        ("Rock",           3, 0x12, "+4.5 dB", "+3.0 dB", 0x61EA),
+        ("Acoustic",       2, 0x02, "+3.0 dB", "+3.0 dB", 0x61E9),
+        ("Jazz",           2, 0x01, "+3.0 dB", "+1.5 dB", 0x61E9),
+        ("Classical",      2, 0x22, "+3.0 dB", "+3.0 dB", 0x61EE),
+        ("Electronic",     4, 0x03, "+6.0 dB", "+4.5 dB", 0x61E9),
+        ("Bass Booster",   4, 0x00, "+6.0 dB", "0.0 dB",  0x61E9),
+        ("Vocal Booster",  9, 0x2A, "-3.0 dB", "-1.5 dB", 0x61EE),
+        ("Treble Booster", 0, 0x14, "0.0 dB",  "+6.0 dB", 0x61EA),
     )
+    RATES_9 = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
+    T_FC_3 = (8000.0, 4000.0, 10000.0)
     fonts = {name: PixoFont(stock_osos, *span) for name, span in font_specs}
     f10 = fonts["Espy10B"]
+    f10_reg = fonts.get("Espy10") or fonts["Espy9"]
     f12 = fonts["Chicago12"]
     all_locales = ("MAIN", "esES", "deDE", "frFR", "itIT", "fiFI")
 
@@ -39411,43 +40289,56 @@ def verify_phase40b_eu_eq_rom_strict(
         v &= 0xFFFF
         return v - 0x10000 if (v & 0x8000) else v
 
-    def _rbj_mag(fs: float, freq: float, pid: int) -> float:
-        _, pre_db, stages = PRESET_SPECS[pid - 1]
+    def _decode_step_ht(enc: int) -> int:
+        if enc == 0 or enc >= 11:
+            return 0
+        return enc if enc <= 6 else (enc - 11)
+
+    def _read_cstr_em(em: StrictARMv4TEmu, ptr: int) -> str:
+        out = bytearray()
+        for k in range(128):
+            b = em.read8(ptr + k)
+            if b == 0:
+                break
+            out.append(b)
+        return out.decode("utf-8")
+
+    def _shelf_mag_2stage(fs: float, freq: float, b_raw: int, t_raw: int, custom_pre: bool) -> float:
+        b_mode = (b_raw >> 4) & 3
+        if b_mode >= 3:
+            b_mode = 0
+        t_freq = (t_raw >> 4) & 3
+        if t_freq >= 3:
+            t_freq = 0
+        b_step = _decode_step_ht(b_raw & 0x0F)
+        t_step = _decode_step_ht(t_raw & 0x0F)
+        adap = 1 if (b_mode == 0 and b_step > 0) else 0
+        eff_b = 0 if adap else b_step
+        g_pre = 10.0 ** (-1.5 * max(0, eff_b, t_step) / 20.0)
+        if custom_pre:
+            g_pre *= 1031275903.0 / (1 << 30)
+        w = 2.0 * math.pi * freq / fs
+        z1 = complex(math.cos(-w), math.sin(-w))
+        hb = 1.0
+        if eff_b != 0:
+            b_fc = 200.0 if b_mode == 2 else 130.0
+            kb = math.tan(math.pi * b_fc / fs)
+            ab = 10.0 ** (1.5 * eff_b / 40.0)
+            hb = ((1.0 + kb * ab) + (kb * ab - 1.0) * z1) / ((1.0 + kb / ab) + (kb / ab - 1.0) * z1)
+        ht = 1.0
+        if t_step != 0:
+            kt = math.tan(math.pi * min(T_FC_3[t_freq], 0.42 * fs) / fs)
+            at = 10.0 ** (1.5 * t_step / 40.0)
+            ht = ((at + kt) + (kt - at) * z1) / ((1.0 / at + kt) + (kt - 1.0 / at) * z1)
+        return abs(g_pre * hb * ht)
+
+    def _mid_biquad_mag(fs: float, freq: float, coeffs_q30: tuple[int, int, int, int, int]) -> float:
+        q30 = float(1 << 30)
+        b0, b1, b2, na1, na2 = (c / q30 for c in coeffs_q30)
         w = 2.0 * math.pi * freq / fs
         z1 = complex(math.cos(-w), math.sin(-w))
         z2 = z1 * z1
-        h = 10.0 ** (pre_db / 20.0)
-        cw = math.cos(w)
-        sw = math.sin(w)
-        for kind, fc, gdb, qs in stages:
-            wc = 2.0 * math.pi * fc / fs
-            c = math.cos(wc)
-            s = math.sin(wc)
-            ag = 10.0 ** (gdb / 40.0)
-            if kind == "peak":
-                al = s / (2.0 * qs)
-                b0, b1, b2 = 1.0 + al * ag, -2.0 * c, 1.0 - al * ag
-                a0, a1, a2 = 1.0 + al / ag, -2.0 * c, 1.0 - al / ag
-            else:
-                al = (s / 2.0) * math.sqrt((ag + 1.0 / ag) * (1.0 / qs - 1.0) + 2.0)
-                sq = 2.0 * math.sqrt(ag) * al
-                if kind == "lowShelf":
-                    b0 = ag * ((ag + 1.0) - (ag - 1.0) * c + sq)
-                    b1 = 2.0 * ag * ((ag - 1.0) - (ag + 1.0) * c)
-                    b2 = ag * ((ag + 1.0) - (ag - 1.0) * c - sq)
-                    a0 = (ag + 1.0) + (ag - 1.0) * c + sq
-                    a1 = -2.0 * ((ag - 1.0) + (ag + 1.0) * c)
-                    a2 = (ag + 1.0) + (ag - 1.0) * c - sq
-                else:
-                    b0 = ag * ((ag + 1.0) + (ag - 1.0) * c + sq)
-                    b1 = -2.0 * ag * ((ag - 1.0) + (ag + 1.0) * c)
-                    b2 = ag * ((ag + 1.0) + (ag - 1.0) * c - sq)
-                    a0 = (ag + 1.0) - (ag - 1.0) * c + sq
-                    a1 = 2.0 * ((ag - 1.0) - (ag + 1.0) * c)
-                    a2 = (ag + 1.0) - (ag - 1.0) * c - sq
-            h *= (b0 + b1 * z1 + b2 * z2) / (a0 + a1 * z1 + a2 * z2)
-        del cw, sw
-        return abs(h)
+        return abs((b0 + b1 * z1 + b2 * z2) / (1.0 - na1 * z1 - na2 * z2))
 
     def _fit_gain(samples: list[int], amp: float, fs: float, freq: float, settle: int) -> float:
         w = 2.0 * math.pi * freq / fs
@@ -39541,8 +40432,21 @@ def verify_phase40b_eu_eq_rom_strict(
             "i2c_writes": [], "disk_cap": None, "locks": 0, "unlocks": 0,
             "codec_awake": 1, "dirty": 0, "notified": [], "invalidated": 0,
             "slider_min": None, "slider_max": None, "slider_val": None, "slider_draw": 0,
-            "ui_notify": 0, "mtx_depth": 0,
+            "ui_notify": 0, "mtx_depth": 0, "locale": "MAIN",
         }
+        loc_buf_cache: dict[tuple[str, int], int] = {}
+        def _resolve_loc_ptr(lc: str, sid: int) -> int:
+            key = (lc, sid)
+            if key in loc_buf_cache:
+                return loc_buf_cache[key]
+            ent = pixo_main["Str "].get(sid) if lc == "MAIN" else (locs[lc]["entries"].get(sid) or pixo_main["Str "].get(sid))
+            if ent is None:
+                return 0
+            raw = enhanced_osos[ent[0] : ent[0] + ent[1]]
+            buf = em.alloc(len(raw) + 4)
+            em.write_bytes(buf, raw)
+            loc_buf_cache[key] = buf
+            return buf
         find_ctrl = 0x17E80000
         i2c_send = 0x17E80004
         notify_cb = 0x17E80008
@@ -39625,11 +40529,12 @@ def verify_phase40b_eu_eq_rom_strict(
         em.stubs[A["slider_draw"]] = lambda e: st.__setitem__("slider_draw", int(st["slider_draw"]) + 1)
         em.stubs[A["rm_get"]] = lambda e: setattr(e, "regs", [rm_obj] + e.regs[1:])
         em.stubs[A["rm_bmap"]] = lambda e: setattr(e, "regs", [(bmap_ptr if e.regs[1] == 0x6205 else 0)] + e.regs[1:])
-        em.stubs[A["rm_str"]] = lambda e: setattr(e, "regs", [0] + e.regs[1:])
+        em.stubs[A["rm_str"]] = lambda e: setattr(e, "regs", [_resolve_loc_ptr(str(st["locale"]), e.regs[1] & 0xFFFF)] + e.regs[1:])
+        em.stubs[A["loc_str"]] = lambda e: setattr(e, "regs", [_resolve_loc_ptr(str(st["locale"]), e.regs[0] & 0xFFFF)] + e.regs[1:])
         em.stubs[A["vm_get"]] = lambda e: setattr(e, "regs", [vm_obj] + e.regs[1:])
         em.stubs[A["list_inv"]] = lambda e: st.__setitem__("invalidated", int(st["invalidated"]) + 1)
         em.stubs[A["sget_prid"]] = lambda e: (e.write32(e.regs[4], e.regs[11]), setattr(e, "regs", [1] + e.regs[1:]))[1]
-        em.stubs[A["sget_str"]] = lambda e: (e.write32(e.regs[4], e.regs[11]), setattr(e, "regs", [1] + e.regs[1:]))[1]
+        em.stubs[A["sget_str"]] = lambda e: (e.write32(e.regs[4], _resolve_loc_ptr(str(st["locale"]), e.regs[11] & 0xFFFF)), setattr(e, "regs", [1] + e.regs[1:]))[1]
         em.stubs[A["sget_bmap"]] = lambda e: (e.write32(e.regs[4], e.regs[0]), setattr(e, "regs", [1] + e.regs[1:]))[1]
         em.stubs[A["sget_zero"]] = lambda e: setattr(e, "regs", [0] + e.regs[1:])
 
@@ -39669,7 +40574,7 @@ def verify_phase40b_eu_eq_rom_strict(
         def reset_dsp() -> None:
             em.write32(syms["g_tone_cfg"], 0)
             em.write32(syms["g_tone_reset_seq"], 0)
-            for off in range(0, 452, 4):
+            for off in range(0, 372, 4):
                 em.write32(syms["g_tone_state"] + off, 0)
             for off in range(0, 56, 4):
                 em.write32(syms["g_tone_bank"] + off, 0)
@@ -39853,200 +40758,446 @@ def verify_phase40b_eu_eq_rom_strict(
         ok = False
         details.append(f"FAIL: EU-ROM-3 ({target_name}): {exc}")
 
-    # --- HT-EQ-1: Preset=Off + Bass=0 + Treble=0 -> g_tone_cfg==0 fast bypass ---
+    # --- HT-EQ-1: Unified Menu Tree (0x6173 -> 0x27BE -> 6-row scrollable 0x61E0 -> 9-row 0x6202), 6-locale x 6-font widths & 0-cycle bypass ---
     try:
-        em, env = _make_eu_emu(0)
-        prefs = env["prefs"]
-        env["reset_dsp"]()
-        em.write8(prefs + 0xB17, 0)
-        em.write8(prefs + 0xB3D, 0)
-        em.write8(prefs + 0xB3E, 0)
-        _call(em, syms["hw_tone_sync_prefs"], prefs)
-        assert em.read32(syms["g_tone_cfg"]) == 0
-        q_p = em.alloc(0x200)
-        p_p = em.alloc(0x400)
-        stereo_in = [(20000, -15000), (12345, -23456), (32767, -32768), (0, 1)] * 8
-        mono_in = [(16000, 16000), (-12000, -12000), (32767, 32767), (-32768, -32768)] * 8
-        assert env["run_pcm"](stereo_in, q_p, p_p, chans=2) == stereo_in
-        assert env["run_pcm"](mono_in, q_p, p_p, chans=1) == mono_in
-        details.append(f"PASS: HT-EQ-1 ({target_name} Preset=Off + flat manual -> g_tone_cfg==0, bit-exact stereo & mono bypass).")
-    except (AssertionError, RuntimeError) as exc:
-        ok = False
-        details.append(f"FAIL: HT-EQ-1 ({target_name}): {exc}")
+        m278d_o, m278d_s = pixo_main["Menu"][0x278D]
+        m278d_rows = pixo_records(enhanced_osos[m278d_o : m278d_o + m278d_s])
+        assert all(word(r, 32) != 0x6202 for r in m278d_rows), "0x6202 leaked in Menu 0x278D"
 
-    # --- HT-EQ-2: Full-scale 0 dBFS 16-tone sweep + 7-tone crest + DC limit cycle across all 8 presets ---
-    try:
-        em, env = _make_eu_emu(0)
-        prefs = env["prefs"]
-        q_p = em.alloc(0x200)
-        p_p = em.alloc(0x4000)
-        freqs16 = [30.0 * ((16000.0 / 30.0) ** (i / 15.0)) for i in range(16)]
-        sweep = []
-        for n in range(512):
-            f = freqs16[n >> 5]
-            v = int(round(32767.0 * math.sin(2.0 * math.pi * f * n / 44100.0)))
-            sweep.append((v, -v))
-        crest_f = (40.0, 90.0, 220.0, 650.0, 1800.0, 5000.0, 12000.0)
-        crest_raw = [sum(math.sin(2.0 * math.pi * f * n / 44100.0) for f in crest_f) for n in range(256)]
-        crest_pk = max(abs(x) for x in crest_raw)
-        crest = [(int(round(32767.0 * x / crest_pk)), int(round(32767.0 * x / crest_pk))) for x in crest_raw]
-        zeros_512 = [(0, 0)] * 512
+        m6173_o, m6173_s = pixo_main["Menu"][0x6173]
+        m6173_rows = pixo_records(enhanced_osos[m6173_o : m6173_o + m6173_s])
+        assert len(m6173_rows) == 8, f"Expected 8 rows in Menu 0x6173, got {len(m6173_rows)}"
+        assert word(m6173_rows[1], 32) == 0x6201, "EU Volume Cap 0x6201 missing at Menu 0x6173[1]"
+        assert word(m6173_rows[2], 32) == 0x27BE and word(m6173_rows[2], 24) == 0x61E0, "Single EQ 0x27BE->0x61E0 missing at Menu 0x6173[2]"
+        assert all(word(r, 32) != 0x6202 for r in m6173_rows), "Separate 0x6202 row still present in Menu 0x6173"
 
-        for pid in range(1, 9):
-            for b_raw, t_raw in ((0x00, 0x00), (0x16, 0x06), (0x06, 0x00)):
-                env["reset_dsp"]()
-                em.write8(prefs + 0xB17, pid)
-                em.write8(prefs + 0xB3D, b_raw)
-                em.write8(prefs + 0xB3E, t_raw)
-                _call(em, syms["hw_tone_sync_prefs"], prefs)
-                out_sw = env["run_pcm"](sweep, q_p, p_p, fs=44100)
-                out_cr = env["run_pcm"](crest, q_p, p_p, fs=44100)
-                assert all(-32768 <= l <= 32767 and -32768 <= r <= 32767 for l, r in out_sw + out_cr)
-                if b_raw == 0 and t_raw == 0:
-                    # Verify DC limit-cycle decay to exact (0, 0) for +/-32767/-32768 impulse (mono fast path exercises identical error-feedback loop)
-                    for imp in (32767, -32768):
-                        env["reset_dsp"]()
-                        em.write8(prefs + 0xB17, pid)
-                        em.write8(prefs + 0xB3D, 0)
-                        em.write8(prefs + 0xB3E, 0)
-                        _call(em, syms["hw_tone_sync_prefs"], prefs)
-                        env["run_pcm"]([(imp, imp)] + [(0, 0)] * 511, q_p, p_p, fs=44100, chans=1)
-                        settled = False
-                        for _ in range(16):
-                            out_z = env["run_pcm"](zeros_512, q_p, p_p, fs=44100, chans=1)
-                            if all(x == (0, 0) for x in out_z[-64:]):
-                                settled = True
-                                break
-                        assert settled, f"preset {pid} imp={imp} DC tail={out_z[-1]}"
-        details.append(
-            f"PASS: HT-EQ-2 ({target_name} 8 presets x [standalone, +9/+9 linear, Adaptive] 0 dBFS 16-tone sweep "
-            "& 7-tone crest: 0 overflow/wrap; exact (0,0) DC limit-cycle decay)."
-        )
-    except (AssertionError, RuntimeError) as exc:
-        ok = False
-        details.append(f"FAIL: HT-EQ-2 ({target_name}): {exc}")
+        m61e0_o, m61e0_s = pixo_main["Menu"][0x61E0]
+        m61e0_rows = pixo_records(enhanced_osos[m61e0_o : m61e0_o + m61e0_s])
+        assert len(m61e0_rows) == 6, f"Expected 6 rows in Menu 0x61E0, got {len(m61e0_rows)}"
+        assert [word(r, 32) for r in m61e0_rows] == [0x6202, 0x61E1, 0x61E2, 0x61E3, 0x61E4, 0x61E5]
+        assert word(m61e0_rows[0], 20) == 0x61ED and word(m61e0_rows[0], 24) == 0x6202
+        v61e1_o, v61e1_s = pixo_main["View"][0x61E1]
+        v61eb_o, v61eb_s = pixo_main["View"][0x61EB]
+        v61e1_recs = pixo_records(enhanced_osos[v61e1_o : v61e1_o + v61e1_s])
+        assert len(v61e1_recs) == 2 and word(v61e1_recs[0], 4) == 0x1F00 and word(v61e1_recs[1], 4) == 0x1180
+        assert v61eb_s == 96 and word(enhanced_osos, v61eb_o + 16) == 0x61E0
 
-    # --- HT-EQ-3: Steady-state gains at 60/350/2500/12000 Hz match RBJ Q2.30 within +/-0.15 dB ---
-    try:
-        em, env = _make_eu_emu(0)
-        prefs = env["prefs"]
-        q_p = em.alloc(0x200)
-        p_p = em.alloc(0x4000)
-        max_err = 0.0
-        amp = 24000.0
-        for pid in range(1, 9):
-            for freq, n_tot, settle in ((60.0, 1792, 1280), (350.0, 896, 512), (2500.0, 512, 256), (12000.0, 512, 256)):
-                env["reset_dsp"]()
-                em.write8(prefs + 0xB17, pid)
-                em.write8(prefs + 0xB3D, 0)
-                em.write8(prefs + 0xB3E, 0)
-                _call(em, syms["hw_tone_sync_prefs"], prefs)
-                w = 2.0 * math.pi * freq / 44100.0
-                blk = [(int(round(amp * math.sin(w * n))), int(round(amp * math.sin(w * n)))) for n in range(n_tot)]
-                out = env["run_pcm"](blk, q_p, p_p, fs=44100, chans=1)
-                meas = _fit_gain([x[0] for x in out], amp, 44100.0, freq, settle)
-                ref = _rbj_mag(44100.0, freq, pid)
-                err = abs(20.0 * math.log10(meas / ref))
-                max_err = max(max_err, err)
-                assert err <= 0.15, f"preset {pid} ({PRESET_SPECS[pid - 1][0]}) @{freq}Hz err={err:.4f} dB"
-        details.append(f"PASS: HT-EQ-3 ({target_name} 8 presets x [60, 350, 2500, 12000] Hz max error={max_err:.4f} dB <= 0.15 dB).")
-    except (AssertionError, RuntimeError) as exc:
-        ok = False
-        details.append(f"FAIL: HT-EQ-3 ({target_name}): {exc}")
-
-    # --- HT-EQ-4: Mid-playback 64-frame crossfade, one-shot 0x08 fade-out, persistence & reset ---
-    try:
-        em, env = _make_eu_emu(0)
-        prefs = env["prefs"]
-        q_p = em.alloc(0x200)
-        p_p = em.alloc(0x1000)
-        env["reset_dsp"]()
-        w440 = 2.0 * math.pi * 440.0 / 44100.0
-        max_xf_step = 0
-        pos = 0
-        seq_pids = (0, 6, 8, 7, 0)
-        for idx, pid in enumerate(seq_pids):
-            em.write8(prefs + 0xB17, pid)
-            em.write8(prefs + 0xB3D, 0)
-            em.write8(prefs + 0xB3E, 0)
-            _call(em, syms["hw_tone_sync_prefs"], prefs)
-            if pid == 0 and idx == len(seq_pids) - 1:
-                assert (em.read32(syms["g_tone_cfg"]) & 0x08) != 0, "Expected one-shot 0x08 fade-out bit"
-            blk = [(int(round(16000.0 * math.sin(w440 * (pos + k)))), int(round(16000.0 * math.sin(w440 * (pos + k))))) for k in range(128)]
-            pos += 128
-            out = env["run_pcm"](blk, q_p, p_p, fs=44100)
-            step = max(abs(out[i][0] - out[i - 1][0]) for i in range(1, len(out)))
-            max_xf_step = max(max_xf_step, step)
-            assert step < 4000, f"Crossfade discontinuity step={step} at transition -> preset {pid}"
-        assert em.read32(syms["g_tone_cfg"]) == 0, "One-shot 0x08 did not clear g_tone_cfg to 0"
-
-        # Reboot persistence + invalid sanitize + Reset All Settings
-        em.write8(prefs + 0xB17, 5)
-        em.reset_regs(); em.regs[4] = prefs; em.regs[13] -= 16
-        em.write32(em.regs[13] + 12, ARMv4TEmu.SENTINEL_LR)
-        em.run(A["prefs_load_hook"])
-        assert em.read8(prefs + 0xB17) == 5 and ((em.read32(syms["g_tone_cfg"]) >> 4) & 0xF) == 5
-        em.write8(prefs + 0xB17, 99)
-        _call(em, syms["hw_tone_sync_prefs"], prefs)
-        assert em.read8(prefs + 0xB17) == 0 and (em.read32(syms["g_tone_cfg"]) & 0xFF) == 0x08
-        env["run_pcm"](blk[:64], q_p, p_p, fs=44100)
-        assert em.read32(syms["g_tone_cfg"]) == 0
-        em.write8(prefs + 0xB17, 3)
-        _call(em, A["prefs_reset_entry"], prefs + 8)
-        assert em.read8(prefs + 0xB17) == 0 and em.read32(syms["g_tone_cfg"]) == 0
-        details.append(
-            f"PASS: HT-EQ-4 ({target_name} 0->6->8->7->0 64-frame crossfade max_step={max_xf_step} < 4000, "
-            "one-shot 0x08 clears g_tone_cfg==0, prefs[0xB17] reboot persist & reset_defaults==0)."
-        )
-    except (AssertionError, RuntimeError) as exc:
-        ok = False
-        details.append(f"FAIL: HT-EQ-4 ({target_name}): {exc}")
-
-    # --- HT-EQ-5 & MA-2: Option B UI/BMap 0x6205 checkmark, 6-locale widths, Rd!=Rm, 0 __aeabi_*, 0 BLX, 0 .data, IRAM ---
-    try:
-        bo, bs = pixo_main["BMap"][0x6205]
-        bmap = enhanced_osos[bo : bo + bs]
-        assert bs == 64 and bmap[:28] == ref_bmap_hdr
-        for ri, row_bits in enumerate(CHECK_ROWS):
-            assert bmap[28 + ri * 4 : 32 + ri * 4] == struct.pack(">HH", row_bits << 4, 0)
-        assert 0x6202 in pixo_main["Menu"] and 0x6202 in pixo_main["View"]
-        assert 0x6203 in pixo_main["View"] and 0x6204 in pixo_main["View"]
         m6202_o, m6202_s = pixo_main["Menu"][0x6202]
         m6202_rows = pixo_records(enhanced_osos[m6202_o : m6202_o + m6202_s])
         assert len(m6202_rows) == 9
         assert [word(r, 20) for r in m6202_rows] == list(PRESET_SIDS)
         assert [word(r, 24) for r in m6202_rows] == list(range(0x6206, 0x620F))
+        bo, bs = pixo_main["BMap"][0x6205]
+        bmap = enhanced_osos[bo : bo + bs]
+        assert bs == 64 and bmap[:28] == ref_bmap_hdr
+        for ri, row_bits in enumerate(CHECK_ROWS):
+            assert bmap[28 + ri * 4 : 32 + ri * 4] == struct.pack(">HH", row_bits << 4, 0)
         for tag in pixo_main:
             for k in range(0x620F, 0x6300):
                 assert k not in pixo_main[tag], f"Leaked reserved key {tag} 0x{k:04X}"
+        for lc_k, li in locs.items():
+            for k in range(0x620F, 0x6300):
+                assert k not in li["entries"], f"Leaked reserved locale key {lc_k} 0x{k:04X}"
 
         em, env = _make_eu_emu(0)
-        for pid in range(9):
-            prop = 0x6206 + pid
-            inv0 = int(env["st"]["invalidated"])
-            assert env["sset"](prop, 0x283F) == 1
-            assert em.read8(env["prefs"] + 0xB17) == pid
-            assert int(env["st"]["invalidated"]) > inv0
-            for j in range(9):
-                got_b = env["sget"](0x6206 + j, TAG_BMAP)
-                got_p = env["sget"](0x6206 + j, TAG_PRID)
-                if j == pid:
-                    assert got_b == (1, env["bmap_ptr"]) and got_p == (1, 0x6205)
-                else:
-                    assert got_b[0] == 0 and got_p == (1, 0)
-
+        prefs = env["prefs"]
+        max_2col_w = 0
         for lc in all_locales:
+            env["st"]["locale"] = lc
             s_hdr = _loc_str(lc, 0x6202)
-            for fname, fobj in fonts.items():
-                _, miss = fobj.measure(s_hdr)
-                assert not miss, f"{target_name}/{lc} Str 0x6202 ({s_hdr!r}) missing in {fname}: {miss}"
-            assert f10.measure(s_hdr)[0] <= 107 and f12.measure(s_hdr)[0] <= 98
-            for psid in PRESET_SIDS:
+            s_eq = _loc_str(lc, 0x27BE)
+            s_pre_lbl = _loc_str(lc, 0x61ED)
+            s_cus = _loc_str(lc, 0x61EC)
+            s_10k = _loc_str(lc, 0x61EE)
+            s_tf_lbl = _loc_str(lc, 0x61E4)
+            for chk_s in (s_hdr, s_eq, s_pre_lbl, s_cus, s_10k, s_tf_lbl):
+                for fname, fobj in fonts.items():
+                    _, miss = fobj.measure(chk_s)
+                    assert not miss, f"{target_name}/{lc} ({chk_s!r}) missing in {fname}: {miss}"
+            assert f12.measure(s_hdr)[0] <= 98 and f12.measure(s_eq)[0] <= 98
+            assert f10.measure(s_tf_lbl)[0] + 6 + f10_reg.measure(s_10k)[0] <= 114
+            for pid_chk, psid in enumerate((*PRESET_SIDS, 0x61EC)):
                 ps = _loc_str(lc, psid)
                 for fname, fobj in fonts.items():
                     _, miss = fobj.measure(ps)
-                    assert not miss, f"{target_name}/{lc} preset Str 0x{psid:04X} ({ps!r}) missing in {fname}: {miss}"
-                assert f10.measure(ps)[0] <= 104
+                    assert not miss, f"{target_name}/{lc} Str 0x{psid:04X} ({ps!r}) missing in {fname}: {miss}"
+                assert f10.measure(ps)[0] <= 114
+                w_sound_eq = f10.measure(s_eq)[0] + 6 + f10.measure(ps)[0]
+                assert w_sound_eq <= 114, f"{target_name}/{lc} Sound->EQ + {ps!r} = {w_sound_eq} > 114"
+                em.write8(prefs + 0xB17, 9 if pid_chk == 9 else pid_chk)
+                em.write8(prefs + 0xB3D, 1 if pid_chk == 9 else (0 if pid_chk == 0 else EXP_SHELVES[pid_chk - 1][1]))
+                em.write8(prefs + 0xB3E, 0 if pid_chk in (0, 9) else EXP_SHELVES[pid_chk - 1][2])
+                rc_s, ptr_s = env["sget"](0x6202, TAG_STR)
+                assert rc_s == 1 and ptr_s != 0
+                disp_s = _read_cstr_em(em, ptr_s)
+                assert len(disp_s) <= 11, f"{target_name}/{lc} untrimmed >11 CP on 0x6202: {disp_s!r}"
+                rc_p, got_sid = env["sget"](0x6202, TAG_PRID)
+                assert rc_p == 1 and got_sid == psid
+                w_eq_pre = f10.measure(s_pre_lbl)[0] + 6 + f10.measure(disp_s)[0]
+                assert w_eq_pre <= 114, f"{target_name}/{lc} EQ->Preset ({s_pre_lbl!r} + {disp_s!r}) = {w_eq_pre} > 114"
+                max_2col_w = max(max_2col_w, w_sound_eq, w_eq_pre)
+        env["st"]["locale"] = "MAIN"
+
+        # Preset=Off + Bass=0 + Treble=0 -> g_tone_cfg==0 bit-exact fast bypass
+        env["reset_dsp"]()
+        em.write8(prefs + 0xB17, 0); em.write8(prefs + 0xB3D, 0); em.write8(prefs + 0xB3E, 0)
+        _call(em, syms["hw_tone_sync_prefs"], prefs)
+        assert em.read32(syms["g_tone_cfg"]) == 0
+        q_p, p_p = em.alloc(0x200), em.alloc(0x400)
+        stereo_in = [(20000, -15000), (12345, -23456), (32767, -32768), (0, 1)] * 8
+        mono_in = [(16000, 16000), (-12000, -12000), (32767, 32767), (-32768, -32768)] * 8
+        assert env["run_pcm"](stereo_in, q_p, p_p, chans=2) == stereo_in
+        assert env["run_pcm"](mono_in, q_p, p_p, chans=1) == mono_in
+        details.append(
+            f"PASS: HT-EQ-1 ({target_name} unified Menu 0x6173 [8 rows] -> 0x27BE -> scrollable 6-row Menu 0x61E0 "
+            f"[View 0x61E1/0x61EB] -> 9-row Menu 0x6202 [BMap 0x6205], 0x620F..0x62FF free, "
+            f"6-locale x 6-font max_2col={max_2col_w}px <= 114px, Off fast-bypass g_tone_cfg==0)."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: HT-EQ-1 ({target_name}): {exc}")
+
+    # --- HT-EQ-2: Preset 1..8 -> Canonical Shelf Sync & Bass Mode Preservation in StrictARMv4TEmu ---
+    try:
+        em, env = _make_eu_emu(0)
+        prefs = env["prefs"]
+        for b_mode in (0, 1, 2):  # Adaptive, 130 Hz, 200 Hz
+            em.write8(prefs + 0xB3D, b_mode << 4)
+            em.write8(prefs + 0xB3E, 0)
+            for pid in range(1, 9):
+                pname, exp_b, exp_t, exp_b_str, exp_t_str, exp_tf_sid = EXP_SHELVES[pid - 1]
+                inv0 = int(env["st"]["invalidated"])
+                env["st"]["notified"].clear()
+                assert env["sset"](0x6206 + pid, 0x283F) == 1
+                assert em.read8(prefs + 0xB17) == pid, f"{pname} prefs[0xB17] != {pid}"
+                assert em.read8(prefs + 0xB3D) == ((b_mode << 4) | exp_b), f"{pname} mode={b_mode} 0xB3D=0x{em.read8(prefs+0xB3D):02X}"
+                assert em.read8(prefs + 0xB3E) == exp_t, f"{pname} 0xB3E=0x{em.read8(prefs+0xB3E):02X}"
+                assert int(env["st"]["invalidated"]) > inv0
+                for req_n in (0x61E0, 0x61E1, 0x61E2, 0x61E4, 0x6202):
+                    assert req_n in env["st"]["notified"], f"{pname} did not notify 0x{req_n:04X}"
+                assert env["sget"](0x61E0, TAG_PRID) == (1, PRESET_SIDS[pid])
+                assert env["sget"](0x6202, TAG_PRID) == (1, PRESET_SIDS[pid])
+                assert env["sget"](0x61E3, TAG_PRID) == (1, 0x61E6 + b_mode)
+                assert env["sget"](0x61E4, TAG_PRID) == (1, exp_tf_sid)
+                rc1, p1 = env["sget"](0x61E1, TAG_STR)
+                assert rc1 == 1 and _read_cstr_em(em, p1) == exp_b_str
+                if exp_b == 0:
+                    assert env["sget"](0x61E1, TAG_PRID) == (1, 0x27E4)
+                rc2, p2 = env["sget"](0x61E2, TAG_STR)
+                assert rc2 == 1 and _read_cstr_em(em, p2) == exp_t_str
+                if (exp_t & 0x0F) == 0:
+                    assert env["sget"](0x61E2, TAG_PRID) == (1, 0x27E4)
+                for j in range(9):
+                    gb = env["sget"](0x6206 + j, TAG_BMAP)
+                    gp = env["sget"](0x6206 + j, TAG_PRID)
+                    if j == pid:
+                        assert gb == (1, env["bmap_ptr"]) and gp == (1, 0x6205)
+                    else:
+                        assert gb[0] == 0 and gp == (1, 0)
+                assert ((em.read32(syms["g_tone_cfg"]) >> 4) & 0x0F) == pid
+        details.append(
+            f"PASS: HT-EQ-2 ({target_name} all 8 presets x 3 Bass Modes [Adaptive/130/200 Hz] write canonical "
+            "Bass/Treble/Freq into prefs[0xB3D..0xB3E], preserve Bass Mode, notify 0x61E0..0x61E4/0x6202 & light BMap 0x6205)."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: HT-EQ-2 ({target_name}): {exc}")
+
+    # --- HT-EQ-3: Manual Edit -> Custom (9) / Auto-Off (0) & Mode-Only Edit Preservation ---
+    try:
+        em, env = _make_eu_emu(0)
+        prefs = env["prefs"]
+        # Select Rock (1: Bass +4.5 [3], Treble +3.0 @ 4 kHz [0x12])
+        assert env["sset"](0x6207, 0x283F) == 1
+        assert em.read8(prefs + 0xB17) == 1 and ((em.read32(syms["g_tone_cfg"]) >> 4) & 0x0F) == 1
+        # Click Bass (0x61E1) -> +6.0 dB [4], transitions prefs[0xB17] -> 9 (Custom), mid_pid -> 0, 0 checkmarks lit
+        assert env["sset"](0x61E1, 0x283F) == 1
+        assert em.read8(prefs + 0xB17) == 9
+        assert env["sget"](0x61E0, TAG_PRID) == (1, 0x61EC)
+        assert env["sget"](0x6202, TAG_PRID) == (1, 0x61EC)
+        assert ((em.read32(syms["g_tone_cfg"]) >> 4) & 0x0F) == 0
+        assert (em.read32(syms["g_tone_cfg"]) & 0x04) == 0x04  # custom_pre bit active
+        for j in range(9):
+            assert env["sget"](0x6206 + j, TAG_BMAP)[0] == 0 and env["sget"](0x6206 + j, TAG_PRID) == (1, 0)
+        env["st"]["locale"] = "deDE"
+        rc_de, ptr_de = env["sget"](0x6202, TAG_STR)
+        assert rc_de == 1 and _read_cstr_em(em, ptr_de) == "Benutzerde."
+        env["st"]["locale"] = "MAIN"
+
+        # Step Bass (from 4 -> 0 takes 7 clicks: 5,6,7,8,9,10,0) and Treble (from 2 -> 0 takes 9 clicks: 3..10,0) -> auto-Off (0)!
+        for _ in range(7):
+            assert env["sset"](0x61E1, 0x283F) == 1
+        assert (em.read8(prefs + 0xB3D) & 0x0F) == 0 and em.read8(prefs + 0xB17) == 9  # Treble still +3.0 dB
+        for _ in range(9):
+            assert env["sset"](0x61E2, 0x283F) == 1
+        assert (em.read8(prefs + 0xB3E) & 0x0F) == 0 and em.read8(prefs + 0xB17) == 0  # Auto-Off!
+        assert env["sget"](0x61E0, TAG_PRID) == (1, 0x27E4)
+        assert env["sget"](0x6206, TAG_PRID) == (1, 0x6205)
+
+        # Select Electronic (5), cycle Mode (0x61E3) across 130 Hz -> 200 Hz -> Adaptive: preset stays 5!
+        assert env["sset"](0x620B, 0x283F) == 1 and em.read8(prefs + 0xB17) == 5
+        for exp_bm in (1, 2, 0):
+            assert env["sset"](0x61E3, 0x283F) == 1
+            assert ((em.read8(prefs + 0xB3D) >> 4) & 3) == exp_bm
+            assert em.read8(prefs + 0xB17) == 5 and env["sget"](0x61E0, TAG_PRID) == (1, 0x2847)
+
+        # Select Classical (4, 10 kHz), click Treble Freq (0x61E4) -> 8 kHz & transitions to Custom (9)
+        assert env["sset"](0x620A, 0x283F) == 1 and em.read8(prefs + 0xB17) == 4
+        assert env["sset"](0x61E4, 0x283F) == 1
+        assert ((em.read8(prefs + 0xB3E) >> 4) & 3) == 0 and em.read8(prefs + 0xB17) == 9
+        details.append(
+            f"PASS: HT-EQ-3 ({target_name} manual Bass/Treble/Freq edit -> Custom [9, 0x61EC, 0 checkmarks, mid_pid=0], "
+            "stepping back to 0/0 -> auto-Off [0], cycling Mode 0x61E3 preserves active preset)."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: HT-EQ-3 ({target_name}): {exc}")
+
+    # --- HT-EQ-4: Preset -> Off (0x6206) & Reset Flat (0x61E5) 64-frame crossfade -> 0-cycle fast-bypass & persistence ---
+    try:
+        em, env = _make_eu_emu(0)
+        prefs = env["prefs"]
+        q_p, p_p = em.alloc(0x200), em.alloc(0x1000)
+        env["reset_dsp"]()
+        w440 = 2.0 * math.pi * 440.0 / 44100.0
+        pos = 0
+        max_xf_step = 0
+
+        def _pump_128() -> list[tuple[int, int]]:
+            nonlocal pos, max_xf_step
+            blk = [(int(round(16000.0 * math.sin(w440 * (pos + k)))), int(round(16000.0 * math.sin(w440 * (pos + k))))) for k in range(128)]
+            pos += 128
+            out_b = env["run_pcm"](blk, q_p, p_p, fs=44100)
+            st_max = max(abs(out_b[i][0] - out_b[i - 1][0]) for i in range(1, len(out_b)))
+            max_xf_step = max(max_xf_step, st_max)
+            assert st_max < 4000, f"Crossfade discontinuity step={st_max}"
+            return out_b
+
+        # Vocal Booster (7) -> Electronic (5) -> Preset Off (0x6206)
+        assert env["sset"](0x620D, 0x283F) == 1
+        _pump_128()
+        assert env["sset"](0x620B, 0x283F) == 1
+        _pump_128()
+        assert env["sset"](0x6206, 0x283F) == 1
+        assert em.read8(prefs + 0xB17) == 0 and (em.read8(prefs + 0xB3D) & 0x0F) == 0 and em.read8(prefs + 0xB3E) == 0
+        assert (em.read32(syms["g_tone_cfg"]) & 0x08) == 0x08
+        _pump_128()
+        assert em.read32(syms["g_tone_cfg"]) == 0
+        # Verify 3-instruction fast-bypass on subsequent buffer
+        em.reset_regs()
+        em.regs[0], em.regs[4], em.regs[5] = q_p, q_p, 512
+        em.stubs[A["pcm_orig"]] = lambda e: None
+        assert em.run(A["pcm_hook"], stop_addrs={A["pcm_ret"]}, max_steps=100) == A["pcm_ret"]
+        fb_steps = em.last_steps
+        assert fb_steps <= 15, f"Expected <=15 fast-bypass insns, got {fb_steps}"
+
+        # Custom (9: Rock -> manual Bass click) -> Reset Flat (0x61E5) -> 64-frame crossfade -> g_tone_cfg == 0
+        em.write8(prefs + 0xB3D, 0x20)
+        assert env["sset"](0x6207, 0x283F) == 1 and env["sset"](0x61E1, 0x283F) == 1
+        assert em.read8(prefs + 0xB17) == 9
+        _pump_128()
+        assert env["sset"](0x61E5, 0x283F) == 1
+        assert em.read8(prefs + 0xB17) == 0 and em.read8(prefs + 0xB3D) == 0 and em.read8(prefs + 0xB3E) == 0
+        assert (em.read32(syms["g_tone_cfg"]) & 0x08) == 0x08
+        _pump_128()
+        assert em.read32(syms["g_tone_cfg"]) == 0
+
+        # Reboot persistence (preset 5 & Custom 9) + invalid sanitize (99 -> Custom/Off) + Reset All Settings
+        assert env["sset"](0x620B, 0x283F) == 1
+        em.reset_regs(); em.regs[4] = prefs; em.regs[13] -= 16
+        em.write32(em.regs[13] + 12, ARMv4TEmu.SENTINEL_LR)
+        em.run(A["prefs_load_hook"])
+        assert em.read8(prefs + 0xB17) == 5 and ((em.read32(syms["g_tone_cfg"]) >> 4) & 0x0F) == 5
+        em.write8(prefs + 0xB17, 99); em.write8(prefs + 0xB3D, 0); em.write8(prefs + 0xB3E, 0)
+        _call(em, syms["hw_tone_sync_prefs"], prefs)
+        assert em.read8(prefs + 0xB17) == 0
+        _pump_128()
+        assert em.read32(syms["g_tone_cfg"]) == 0
+        assert env["sset"](0x6209, 0x283F) == 1
+        _call(em, A["prefs_reset_entry"], prefs + 8)
+        assert em.read8(prefs + 0xB17) == 0 and em.read32(syms["g_tone_cfg"]) == 0
+        details.append(
+            f"PASS: HT-EQ-4 ({target_name} Preset->Off & Custom->Reset Flat 64-frame crossfade max_step={max_xf_step}<4000 "
+            f"-> g_tone_cfg==0 [{fb_steps}-insn fast-bypass], reboot persistence & reset_defaults==0)."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: HT-EQ-4 ({target_name}): {exc}")
+
+    # --- HT-EQ-5: 4,096-Point Composite Headroom Proof (<= -0.35 dB) & Q2.30 Time-Domain Torture ---
+    try:
+        mid_off = syms["k_eq_mid_presets"]
+        shf_off = syms["k_preset_shelves"]
+        tan_off = syms["k_tan_treb"]
+        mid_tbl = [
+            struct.unpack_from("<5i", enhanced_osos, mid_off + pid_i * 20)
+            for pid_i in range(8)
+        ]
+        shf_tbl = [
+            struct.unpack_from("<2B", enhanced_osos, shf_off + pid_i * 2)
+            for pid_i in range(8)
+        ]
+        tan_tbl = [
+            struct.unpack_from("<9I", enhanced_osos, tan_off + tf_i * 36)
+            for tf_i in range(3)
+        ]
+        # Verify scale-invariant Q28 10 kHz k_tan_treb[2] formula
+        for r_idx, fs_v in enumerate(RATES_9):
+            exp_q28 = int(round(math.tan(math.pi * min(10000.0, 0.42 * fs_v) / fs_v) * (1 << 28)))
+            assert abs(int(tan_tbl[2][r_idx]) - exp_q28) <= 2, f"k_tan_treb[2][{r_idx}] ({fs_v}Hz) {tan_tbl[2][r_idx]} != {exp_q28}"
+
+        freqs_4096 = [20.0 * ((20000.0 / 20.0) ** (k / 4095.0)) for k in range(4096)]
+        q30_f = float(1 << 30)
+        worst_db = -999.0
+        for fs_v in RATES_9:
+            nyq = 0.499 * fs_v
+            grid = [0.01] + [f for f in freqs_4096 if f < nyq] + [nyq]
+            z1_grid = [complex(math.cos(-2.0 * math.pi * f / fs_v), math.sin(-2.0 * math.pi * f / fs_v)) for f in grid]
+            z2_grid = [z * z for z in z1_grid]
+            for pid_i in range(8):
+                b0, b1, b2, na1, na2 = (c / q30_f for c in mid_tbl[pid_i])
+                m0_grid = [abs((b0 + b1 * z1 + b2 * z2) / (1.0 - na1 * z1 - na2 * z2)) for z1, z2 in zip(z1_grid, z2_grid)]
+                b_enc, t_raw = shf_tbl[pid_i]
+                t_freq = min((t_raw >> 4) & 3, 2)
+                t_step = _decode_step_ht(t_raw & 0x0F)
+                kt = math.tan(math.pi * min(T_FC_3[t_freq], 0.42 * fs_v) / fs_v) if t_step != 0 else 0.0
+                at = (10.0 ** (1.5 * t_step / 40.0)) if t_step != 0 else 1.0
+                for bm in (0, 1, 2):
+                    b_step = _decode_step_ht(b_enc)
+                    eff_b = 0 if (bm == 0 and b_step > 0) else b_step
+                    g_pre = 10.0 ** (-1.5 * max(0, eff_b, t_step) / 20.0)
+                    kb = math.tan(math.pi * (200.0 if bm == 2 else 130.0) / fs_v) if eff_b != 0 else 0.0
+                    ab = (10.0 ** (1.5 * eff_b / 40.0)) if eff_b != 0 else 1.0
+                    for idx_g, z1 in enumerate(z1_grid):
+                        hb = (((1.0 + kb * ab) + (kb * ab - 1.0) * z1) / ((1.0 + kb / ab) + (kb / ab - 1.0) * z1)) if eff_b != 0 else 1.0
+                        ht = (((at + kt) + (kt - at) * z1) / ((1.0 / at + kt) + (kt - 1.0 / at) * z1)) if t_step != 0 else 1.0
+                        mag_sq = (m0_grid[idx_g] * g_pre * abs(hb * ht))
+                        db = 20.0 * math.log10(max(mag_sq, 1e-12))
+                        if db > worst_db:
+                            worst_db = db
+                        assert db <= -0.35 + 1e-3, f"Preset {pid_i+1} @{fs_v}Hz bm={bm} f={grid[idx_g]:.1f}Hz peak={db:.4f}dB > -0.35dB"
+            for tf_i in range(3):
+                for b_enc, t_enc in ((6, 6), (6, 0), (0, 6), (7, 7), (4, 10)):
+                    for bm in (0, 1, 2):
+                        b_raw = (bm << 4) | b_enc
+                        t_raw = (tf_i << 4) | t_enc
+                        for f in (grid[0], grid[len(grid) // 4], grid[len(grid) // 2], grid[(3 * len(grid)) // 4], grid[-1]):
+                            mc = _shelf_mag_2stage(float(fs_v), f, b_raw, t_raw, True)
+                            dbc = 20.0 * math.log10(max(mc, 1e-12))
+                            worst_db = max(worst_db, dbc)
+                            assert dbc <= -0.35 + 1e-3, f"Custom @{fs_v}Hz peak={dbc:.4f}dB > -0.35dB"
+
+        # StrictARMv4TEmu 0 dBFS sine (0 saturation clamps) + 7-tone crest (0 wraparound) + steady-state accuracy + DC rest
+        em, env = _make_eu_emu(0)
+        prefs = env["prefs"]
+        q_p, p_p = em.alloc(0x200), em.alloc(0x4000)
+        crest_f = (40.0, 90.0, 220.0, 650.0, 1800.0, 5000.0, 12000.0)
+        crest_raw = [sum(math.sin(2.0 * math.pi * f * n / 44100.0) for f in crest_f) for n in range(256)]
+        crest_pk = max(abs(x) for x in crest_raw)
+        crest = [(int(round(32767.0 * x / crest_pk)), int(round(-32767.0 * x / crest_pk))) for x in crest_raw]
+        zeros_512 = [(0, 0)] * 512
+        max_err = 0.0
+        max_peak_s16 = 0
+        for pid in range(1, 9):
+            b_enc, t_raw = shf_tbl[pid - 1]
+            for bm in (0, 1):
+                env["reset_dsp"]()
+                em.write8(prefs + 0xB17, 0)
+                em.write8(prefs + 0xB3D, bm << 4)
+                assert env["sset"](0x6206 + pid, 0x283F) == 1
+                f_probe = 2400.0 if pid == 7 else (60.0 if pid in (5, 6) else 10000.0)
+                w_p = 2.0 * math.pi * f_probe / 44100.0
+                sine0 = [(int(round(32767.0 * math.sin(w_p * n))), int(round(-32767.0 * math.sin(w_p * n)))) for n in range(384)]
+                out_s = env["run_pcm"](sine0, q_p, p_p, fs=44100)
+                pk = max(max(abs(l), abs(r)) for l, r in out_s[128:])
+                max_peak_s16 = max(max_peak_s16, pk)
+                assert pk < 32767, f"Preset {pid} bm={bm} 0 dBFS sine clipped: peak={pk}"
+                out_c = env["run_pcm"](crest, q_p, p_p, fs=44100)
+                assert all(-32768 <= l <= 32767 and -32768 <= r <= 32767 for l, r in out_c)
+            # Steady-state gain vs analytical 2-stage composite @ 44.1 kHz (Linear 130 Hz)
+            for freq, n_tot, settle in ((60.0, 1536, 1024), (350.0, 768, 448), (2400.0, 512, 256), (10000.0, 512, 256)):
+                env["reset_dsp"]()
+                em.write8(prefs + 0xB17, 0)
+                em.write8(prefs + 0xB3D, 0x10)
+                assert env["sset"](0x6206 + pid, 0x283F) == 1
+                w = 2.0 * math.pi * freq / 44100.0
+                blk = [(int(round(24000.0 * math.sin(w * n))), int(round(24000.0 * math.sin(w * n)))) for n in range(n_tot)]
+                out = env["run_pcm"](blk, q_p, p_p, fs=44100, chans=1)
+                meas = _fit_gain([x[0] for x in out], 24000.0, 44100.0, freq, settle)
+                ref = _mid_biquad_mag(44100.0, freq, mid_tbl[pid - 1]) * _shelf_mag_2stage(44100.0, freq, 0x10 | b_enc, t_raw, False)
+                err = abs(20.0 * math.log10(meas / ref))
+                max_err = max(max_err, err)
+                assert err <= 0.20, f"Preset {pid} @{freq}Hz err={err:.4f} dB"
+            # DC limit-cycle rest to exact (0, 0)
+            for imp in (32767, -32768):
+                env["reset_dsp"]()
+                em.write8(prefs + 0xB17, 0)
+                em.write8(prefs + 0xB3D, 0x10)
+                assert env["sset"](0x6206 + pid, 0x283F) == 1
+                env["run_pcm"]([(imp, imp)] + [(0, 0)] * 511, q_p, p_p, fs=44100, chans=1)
+                settled = False
+                for _ in range(16):
+                    out_z = env["run_pcm"](zeros_512, q_p, p_p, fs=44100, chans=1)
+                    if all(x == (0, 0) for x in out_z[-64:]):
+                        settled = True
+                        break
+                assert settled, f"Preset {pid} imp={imp} DC tail={out_z[-1]}"
+        # Custom (+9/+9 @ 10 kHz, Linear 130 Hz) 0 dBFS sine check
+        env["reset_dsp"]()
+        em.write8(prefs + 0xB17, 9); em.write8(prefs + 0xB3D, 0x16); em.write8(prefs + 0xB3E, 0x26)
+        _call(em, syms["hw_tone_sync_prefs"], prefs)
+        w10k = 2.0 * math.pi * 12000.0 / 44100.0
+        s10k = [(int(round(32767.0 * math.sin(w10k * n))), int(round(32767.0 * math.sin(w10k * n)))) for n in range(384)]
+        out10k = env["run_pcm"](s10k, q_p, p_p, fs=44100)
+        pk_cus = max(abs(x[0]) for x in out10k[128:])
+        assert pk_cus < 32767, f"Custom +9/+9 @ 10 kHz clipped: {pk_cus}"
+        details.append(
+            f"PASS: HT-EQ-5 ({target_name} 4,096-pt x 9-rate composite H_inf={worst_db:.4f}dB <= -0.35dB, "
+            f"0 dBFS peak={max(max_peak_s16, pk_cus)}<32767 [0 clamps], 2-stage gain err={max_err:.4f}dB<=0.20dB, DC rest=(0,0))."
+        )
+    except (AssertionError, RuntimeError) as exc:
+        ok = False
+        details.append(f"FAIL: HT-EQ-5 ({target_name}): {exc}")
+
+    # --- HT-EQ-6 & MA-2: Orthogonal Composition (2-Stage EQ + EU Cap 0x6201 + iem_audio Balance/Mono + bt_accessory) & Binary Audit ---
+    try:
+        em, env = _make_eu_emu(1)
+        prefs, wm = env["prefs"], env["wm"]
+        q_p, p_p = em.alloc(0x200), em.alloc(0x2000)
+        _call(em, syms["volume_load"], prefs)
+        assert em.read8(prefs + 0xB16) == 0xA1  # EU Cap On
+        # Electronic (#5, Adaptive Bass +6, Treble +4.5 @ 8 kHz) + iem_audio Balance L 3.0 dB (R cut 3.0 dB = Q15 23198/32768)
+        env["reset_dsp"]()
+        em.write8(prefs + 0xB3D, 0x00)  # Adaptive
+        assert env["sset"](0x620B, 0x283F) == 1
+        em.write32(syms["g_iem_hp_plugged"], 0x80000001)
+        em.write32(syms["g_iem_desired_cfg"], 0x00000600)  # R cut 6 half-dB (-3.0 dB), L unity
+        w1k = 2.0 * math.pi * 1000.0 / 44100.0
+        in_bal = [(int(round(28000.0 * math.sin(w1k * n))), int(round(28000.0 * math.sin(w1k * n)))) for n in range(512)]
+        out_bal = env["run_pcm"](in_bal, q_p, p_p, fs=44100, chans=2)
+        pk_l = max(abs(x[0]) for x in out_bal[256:])
+        pk_r = max(abs(x[1]) for x in out_bal[256:])
+        ratio_db = 20.0 * math.log10(pk_r / pk_l)
+        assert -3.20 <= ratio_db <= -2.80 and pk_l < 32767, f"Balance+Preset ratio={ratio_db:.3f}dB pk_l={pk_l}"
+        # Mono downmix + Vocal Booster (#7 @ 10 kHz) -> exact L == R & 0 clipping
+        env["reset_dsp"]()
+        assert env["sset"](0x620D, 0x283F) == 1
+        em.write32(syms["g_iem_desired_cfg"], 0x00010000)  # Mono mix enabled
+        in_asym = [(int(round(28000.0 * math.sin(w1k * n))), int(round(10000.0 * math.sin(w1k * n)))) for n in range(384)]
+        out_mono = env["run_pcm"](in_asym, q_p, p_p, fs=44100, chans=2)
+        assert all(l == r and abs(l) < 32767 for l, r in out_mono[64:])
+        # bt_accessory 30-pin Dock wheel attenuation + Rock (#1) -> attenuated cleanly & EU cap Wolfson ceiling preserved
+        env["reset_dsp"]()
+        assert env["sset"](0x6207, 0x283F) == 1
+        em.write32(syms["g_iem_hp_plugged"], 0x80000000)
+        if "g_bt_hp_plugged" in syms:
+            em.write32(syms["g_bt_hp_plugged"], 0x80000000)
+        em.write32(syms["g_bt_lo_cfg"], 0x80000000 | 16384)  # -6.02 dB dock digital volume (bit 31 active)
+        out_bt = env["run_pcm"](in_bal[:256], q_p, p_p, fs=44100, chans=2)
+        pk_bt = max(abs(x[0]) for x in out_bt[128:])
+        assert 0 < pk_bt < (pk_l * 0.60)
+        _call(em, A["wm_set_vol"], wm, 2, 127, 127)
+        assert em.read32(wm + 0x74) == 114  # EU Cap still strictly enforced!
 
         # ELF MA-2 checks: 0 __aeabi_*, 0 BLX, 0 Rd==Rm multiply violations, 0 B .data, mini1g IRAM & heap bounds
         dis_txt = subprocess.run(
@@ -40082,13 +41233,13 @@ def verify_phase40b_eu_eq_rom_strict(
         if target_name == "mini1g":
             assert 0x40016CA4 < 0x40018000
         details.append(
-            f"PASS: HT-EQ-5 & MA-2 ({target_name} Menu 0x6202 [9 rows], BMap 0x6205 12x9 1bpp checkmark, "
-            f"6-locale x 6-font widths/glyphs, 0x620F..0x62FF free, {mul_cnt} muls 0 Rd==Rm, "
+            f"PASS: HT-EQ-6 & MA-2 ({target_name} 2-stage EQ x EU Cap 0x6201 [reg=114] x iem_audio Balance "
+            f"[{ratio_db:.2f}dB]/Mono x bt_accessory Dock atten, {mul_cnt} muls 0 Rd==Rm, "
             "0 __aeabi_*, 0 BLX, 0B .data, IRAM/bss safe)."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False
-        details.append(f"FAIL: HT-EQ-5 & MA-2 ({target_name}): {exc}")
+        details.append(f"FAIL: HT-EQ-6 & MA-2 ({target_name}): {exc}")
 
     return ok, details
 
@@ -40165,7 +41316,7 @@ def run_verification(
                 + ((248 if "sleep_eot" in feat_set else 252) if "media_restart" in feat_set else 0)
                 + (364 if "jack_resume" in feat_set else 0)
                 + (944 if "np_spoken_meta" in feat_set else 0)
-                + (2644 if "hw_tone" in feat_set else 0)
+                + (2960 if "hw_tone" in feat_set else 0)
                 + (540 if "artist_chrono" in feat_set else 0)
                 + (512 if ("browse_actions" in feat_set and "browse_backstack" in feat_set) else 0)
                 + (4040 if "up_next" in feat_set else 0)
@@ -40177,10 +41328,10 @@ def run_verification(
                 + (388 if "hold_menu" in feat_set else 0)
                 + (2424 if "stopwatch" in feat_set else 0)
                 + (2700 if "screen_lock" in feat_set else 0)
-                + (1856 if "lyrics" in feat_set else 0)
+                + (1880 if "lyrics" in feat_set else 0)
                 + (2740 if "search" in feat_set else 0)
-                + (2348 if "settings_submenus" in feat_set else 0)
-                + (14972 if "i18n" in feat_set else 0)
+                + (2308 if "settings_submenus" in feat_set else 0)
+                + (15332 if "i18n" in feat_set else 0)
                 + (4 if "np_actions" in feat_set else 0)
                 + (4 if "otg_actions" in feat_set else 0)
                 + (8 if "media_actions" in feat_set else 0)

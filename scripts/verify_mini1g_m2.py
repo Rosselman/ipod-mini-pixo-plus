@@ -25,9 +25,9 @@ from verify_mini1g_m1b import _check_mul_rd_eq_rm, _decode_arm_branch_target, _w
 
 
 FROZEN_MINI2G_V120_SHA256 = {
-    "build/enhanced_141.elf": "7fa3b41fb24cdd8671b98f112d4813bebe39b57a63090fce843a14420bb6af3e",
-    "build/mini2g_141_enhanced_osos.bin": "a75bd2ad8607cb06f6fb5a08cb31390c7bcf918772b328cd5caabe2bc98fb34d",
-    "build/mini2g_141_enhanced_mdfw.bin": "4f6ed687e73b61f0f84d834f34ca3585f045042e89b5274bd923d42c308817b5",
+    "build/enhanced_141.elf": "006cd5c520c990cbe4c356a56017a50c838f8e6ca8b8245942aced14c92685a8",
+    "build/mini2g_141_enhanced_osos.bin": "841212609de1b2f828b6dabf38caece15da079a7b166c66ee6d5861dbcf67f38",
+    "build/mini2g_141_enhanced_mdfw.bin": "6d39fdcbf9fdafc72ef95108c1b1256232991645f738c5c9db5d9bc25cfb70cb",
 }
 
 FORBIDDEN_MINI2G_IRAM_WORDS = {
@@ -318,7 +318,7 @@ def suite_m2_1_static_iram_heap_permutations(
 
     # 2. 8-feature Mini 1G M2 ELF/OSOS/IRAM/Heap audit
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
-        m2_elf, m2_osos, m2_manifest, 21748, "M2-8feat"
+        m2_elf, m2_osos, m2_manifest, 21668, "M2-8feat"
     )
     meta = _load_elf_symbol_meta(m2_elf)
     hook_addr, hook_sz = meta["hw_tone_reset_outptrs_hook"]
@@ -490,7 +490,7 @@ def suite_m2_1_static_iram_heap_permutations(
 
     details.append(
         f"PASS [Suite M2-1]: mini2g v1.2.0 SHA-256 100% frozen; Mini 1G M2 (.data=0, .text={m2_manifest['sections']['text']}B, "
-        f".rodata={m2_manifest['sections']['rodata']}B, .bss=21748B, 0x40017E8C+0x0013B4C4 IRAM < 0x40018000, "
+        f".rodata={m2_manifest['sections']['rodata']}B, .bss=21668B, 0x40017E8C+0x0013B4C4 IRAM < 0x40018000, "
         f"heap_floor=0x{heap_start:08X} free={heap_size:,}B); standalone permutations {', '.join(perm_summaries)} verified."
     )
     return True, details
@@ -1034,7 +1034,7 @@ def suite_m2_5_codec_and_cop_pipeline(
             em.write_bytes(0x10390004, osos_bin[0x315DF4 : 0x315DF4 + 0xD910])
             em.write32(0x10390294, 0x00070010)
 
-        for bss_sym, sz in (("g_tone_bank", 56), ("g_tone_state", 452)):
+        for bss_sym, sz in (("g_tone_bank", 56), ("g_tone_state", 372)):
             for off in range(0, sz, 4):
                 em.write32(syms[bss_sym] + off, 0)
         for s in ("g_tone_cfg", "g_tone_reset_seq", "g_iem_desired_cfg", "g_iem_hp_plugged", "g_bt_lo_cfg"):

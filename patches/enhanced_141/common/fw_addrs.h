@@ -95,6 +95,7 @@
 #define FW_A_00061E20            0x00061AD4  /* ROM */
 #define FW_A_000623FC            0x000620B0  /* ROM */
 #define FW_A_000630AC            0x00062D60  /* ROM */
+#define FW_A_00063BC8            0x0006387C  /* ROM: TrackCache::purge_all */
 #define FW_A_00064284            0x00063F38  /* ROM: FW_RENDERER_FLASH_SONG_141 */
 #define FW_A_00064644            0x000642F8  /* ROM: View::setup_ctx */
 #define FW_A_00064848            0x000644FC  /* ROM: FW_LIST_SETUP_CTX_141 */
@@ -195,6 +196,7 @@
 #define FW_A_0008CF08            0x0008CBD4  /* ROM */
 #define FW_A_0008D350            0x0008D01C  /* ROM */
 #define FW_A_0008D590            0x0008D25C  /* ROM */
+#define FW_A_0008DA7C            0x0008D748  /* ROM: TrackCache::has_busy */
 #define FW_A_0008DBF8            0x0008D8C4  /* ROM: Event::get_wheel_delta */
 #define FW_A_0008DC64            0x0008D930  /* ROM */
 #define FW_A_0008DC80            0x0008D94C  /* ROM */
@@ -241,10 +243,12 @@
 #define FW_A_0009A21C            0x00099EE8  /* ROM: FW_TMR_MUTEX_LOCK */
 #define FW_A_0009A26C            0x00099F38  /* ROM */
 #define FW_A_0009A85C            0x0009A528  /* ROM: FW_TMR_MUTEX_UNLOCK */
+#define FW_A_0009AB8C            0x0009A858  /* ROM: RTOS::sleep_10ms_wrapper */
 #define FW_A_0009A908            0x0009A5D4  /* ROM */
 #define FW_A_0009D250            0x0009CF1C  /* ROM */
 #define FW_A_0009D37C            0x0009D048  /* ROM */
 #define FW_A_0009DA78            0x0009D744  /* ROM */
+#define FW_A_0009DE2C            0x0009DAF8  /* ROM: VFS::unmount_try */
 #define FW_A_0009F054            0x0009ED20  /* ROM: FW_CTX_FILL_RECT_141 */
 #define FW_A_0009F39C            0x0009F068  /* ROM: FW_LIST_VISIBILITY_141 */
 #define FW_A_000A1284            0x000A0F50  /* ROM */
@@ -255,6 +259,7 @@
 #define FW_A_000A1DA4            0x000A1A70  /* ROM */
 #define FW_A_000A20FC            0x000A1DC8  /* ROM: FW_STAGE_AFTER_BL */
 #define FW_A_000A21C4            0x000A1E90  /* ROM: FW_REQUEST_ALLOC_ERR */
+#define FW_A_000A21DC            0x000A1EA8  /* ROM: AudioPlayer::dispose_req */
 #define FW_A_000A2220            0x000A1EEC  /* ROM */
 #define FW_A_000A2224            0x000A1EF0  /* ROM */
 #define FW_A_000A22DC            0x000A1FA8  /* ROM: FW_STAGE_RET_3 */
@@ -298,6 +303,8 @@
 #define FW_A_000B05EC            0x000B02D8  /* ROM */
 #define FW_A_000B0A34            0x000B0720  /* ROM */
 #define FW_A_000B0A44            0x000B0730  /* ROM: FW_MHIT_LOOP_TEST */
+#define FW_A_000B5000            0x000B4CEC  /* ROM: VFS::unmount_data_drive_blocking epilogue */
+#define FW_A_000B5294            0x000B4F80  /* ROM: TrackCache::set_lookahead */
 #define FW_A_000B185C            0x000B1548  /* ROM */
 #define FW_A_000B6D40            0x000B6A2C  /* ROM */
 #define FW_A_000B92E4            0x000B8FE4  /* ROM: FW_LIST_REVEAL_SELECTED_141 */
@@ -391,6 +398,7 @@
 #define FW_A_000DC3D8            0x000DC278  /* ROM */
 #define FW_A_000DC410            0x000DC2B0  /* ROM: Event::get_keycode */
 #define FW_A_000DC470            0x000DC310  /* ROM: FW_LIST_IS_VISIBLE_141 */
+#define FW_A_000DC488            0x000DC328  /* ROM: VFS::find_vol */
 #define FW_A_000DD88C            0x000DD72C  /* ROM: Preferences::save */
 #define FW_A_000E9110            0x000E8FB0  /* ROM: FW_NODE_INIT */
 #define FW_A_000E9FF4            0x000E9E94  /* ROM: FW_ACCEL_INIT_141 */
@@ -451,12 +459,14 @@
 #define FW_A_0014E8BC            0x0014EB8C  /* ROM: FW_OUTPUT_STOP_CONT */
 #define FW_A_0014FDB4            0x00150084  /* ROM */
 #define FW_A_00150458            0x00150728  /* ROM */
+#define FW_A_001519C0            0x00151C90  /* ROM: VFS::get_root */
 #define FW_A_00156E58            0x00157128  /* ROM */
 #define FW_A_10390040            0x10390040  /* SDRAM_CACHED: FW_POST_SLEEP_WAKE_OK */
 #define FW_A_103902A4            0x103902A4  /* SDRAM_CACHED */
 #define FW_A_103902C2            0x103902C2  /* SDRAM_CACHED */
 #define FW_A_1039030C            0x1039030C  /* SDRAM_CACHED */
 #define FW_A_10390514            0x10390514  /* SDRAM_CACHED: ADDR_RAW_VOL */
+#define FW_A_1039E3DC            0x1039E40C  /* SDRAM_CACHED: VFS::handle_table */
 #define FW_A_103C9948            0x103C9978  /* SDRAM_CACHED: FW_TPLY_TIMER_BASE */
 #define FW_A_103C9EB8            0x103C9EE8  /* SDRAM_CACHED */
 #define FW_A_103C9EE4            0x103C9F14  /* SDRAM_CACHED: UI_LOCK */
@@ -472,6 +482,7 @@
 #define FW_A_10419796            0x104197C6  /* SDRAM_CACHED */
 #define FW_A_10419D18            0x10419D48  /* SDRAM_CACHED: APP_SINGLETON_PTR */
 #define FW_A_10419D30            0x10419D60  /* SDRAM_CACHED: ADDR_APP_MGR_VT */
+#define FW_A_1041AC70            0x1041ACA0  /* SDRAM_CACHED: TrackCache::mutex */
 #define FW_A_1041E7B4            0x1041E7E4  /* SDRAM_CACHED: FW_MEDIA_UI_PTR */
 #define FW_A_1041F134            0x1041F16C  /* SDRAM_CACHED */
 #define FW_A_1041F17C            0x1041F1B4  /* SDRAM_CACHED */
@@ -578,6 +589,7 @@
 #define FW_A_00061E20            0x00061E20  /* ROM */
 #define FW_A_000623FC            0x000623FC  /* ROM */
 #define FW_A_000630AC            0x000630AC  /* ROM */
+#define FW_A_00063BC8            0x00063BC8  /* ROM: TrackCache::purge_all */
 #define FW_A_00064284            0x00064284  /* ROM: FW_RENDERER_FLASH_SONG_141 */
 #define FW_A_00064644            0x00064644  /* ROM: View::setup_ctx */
 #define FW_A_00064848            0x00064848  /* ROM: FW_LIST_SETUP_CTX_141 */
@@ -678,6 +690,7 @@
 #define FW_A_0008CF08            0x0008CF08  /* ROM */
 #define FW_A_0008D350            0x0008D350  /* ROM */
 #define FW_A_0008D590            0x0008D590  /* ROM */
+#define FW_A_0008DA7C            0x0008DA7C  /* ROM: TrackCache::has_busy */
 #define FW_A_0008DBF8            0x0008DBF8  /* ROM: Event::get_wheel_delta */
 #define FW_A_0008DC64            0x0008DC64  /* ROM */
 #define FW_A_0008DC80            0x0008DC80  /* ROM */
@@ -724,10 +737,12 @@
 #define FW_A_0009A21C            0x0009A21C  /* ROM: FW_TMR_MUTEX_LOCK */
 #define FW_A_0009A26C            0x0009A26C  /* ROM */
 #define FW_A_0009A85C            0x0009A85C  /* ROM: FW_TMR_MUTEX_UNLOCK */
+#define FW_A_0009AB8C            0x0009AB8C  /* ROM: RTOS::sleep_10ms_wrapper */
 #define FW_A_0009A908            0x0009A908  /* ROM */
 #define FW_A_0009D250            0x0009D250  /* ROM */
 #define FW_A_0009D37C            0x0009D37C  /* ROM */
 #define FW_A_0009DA78            0x0009DA78  /* ROM */
+#define FW_A_0009DE2C            0x0009DE2C  /* ROM: VFS::unmount_try */
 #define FW_A_0009F054            0x0009F054  /* ROM: FW_CTX_FILL_RECT_141 */
 #define FW_A_0009F39C            0x0009F39C  /* ROM: FW_LIST_VISIBILITY_141 */
 #define FW_A_000A1284            0x000A1284  /* ROM */
@@ -738,6 +753,7 @@
 #define FW_A_000A1DA4            0x000A1DA4  /* ROM */
 #define FW_A_000A20FC            0x000A20FC  /* ROM: FW_STAGE_AFTER_BL */
 #define FW_A_000A21C4            0x000A21C4  /* ROM: FW_REQUEST_ALLOC_ERR */
+#define FW_A_000A21DC            0x000A21DC  /* ROM: AudioPlayer::dispose_req */
 #define FW_A_000A2220            0x000A2220  /* ROM */
 #define FW_A_000A2224            0x000A2224  /* ROM */
 #define FW_A_000A22DC            0x000A22DC  /* ROM: FW_STAGE_RET_3 */
@@ -781,6 +797,8 @@
 #define FW_A_000B05EC            0x000B05EC  /* ROM */
 #define FW_A_000B0A34            0x000B0A34  /* ROM */
 #define FW_A_000B0A44            0x000B0A44  /* ROM: FW_MHIT_LOOP_TEST */
+#define FW_A_000B5000            0x000B5000  /* ROM: VFS::unmount_data_drive_blocking epilogue */
+#define FW_A_000B5294            0x000B5294  /* ROM: TrackCache::set_lookahead */
 #define FW_A_000B185C            0x000B185C  /* ROM */
 #define FW_A_000B6D40            0x000B6D40  /* ROM */
 #define FW_A_000B92E4            0x000B92E4  /* ROM: FW_LIST_REVEAL_SELECTED_141 */
@@ -874,6 +892,7 @@
 #define FW_A_000DC3D8            0x000DC3D8  /* ROM */
 #define FW_A_000DC410            0x000DC410  /* ROM: Event::get_keycode */
 #define FW_A_000DC470            0x000DC470  /* ROM: FW_LIST_IS_VISIBLE_141 */
+#define FW_A_000DC488            0x000DC488  /* ROM: VFS::find_vol */
 #define FW_A_000DD88C            0x000DD88C  /* ROM: Preferences::save */
 #define FW_A_000E9110            0x000E9110  /* ROM: FW_NODE_INIT */
 #define FW_A_000E9FF4            0x000E9FF4  /* ROM: FW_ACCEL_INIT_141 */
@@ -934,12 +953,14 @@
 #define FW_A_0014E8BC            0x0014E8BC  /* ROM: FW_OUTPUT_STOP_CONT */
 #define FW_A_0014FDB4            0x0014FDB4  /* ROM */
 #define FW_A_00150458            0x00150458  /* ROM */
+#define FW_A_001519C0            0x001519C0  /* ROM: VFS::get_root */
 #define FW_A_00156E58            0x00156E58  /* ROM */
 #define FW_A_10390040            0x10390040  /* SDRAM_CACHED: FW_POST_SLEEP_WAKE_OK */
 #define FW_A_103902A4            0x103902A4  /* SDRAM_CACHED */
 #define FW_A_103902C2            0x103902C2  /* SDRAM_CACHED */
 #define FW_A_1039030C            0x1039030C  /* SDRAM_CACHED */
 #define FW_A_10390514            0x10390514  /* SDRAM_CACHED: ADDR_RAW_VOL */
+#define FW_A_1039E3DC            0x1039E3DC  /* SDRAM_CACHED: VFS::handle_table */
 #define FW_A_103C9948            0x103C9948  /* SDRAM_CACHED: FW_TPLY_TIMER_BASE */
 #define FW_A_103C9EB8            0x103C9EB8  /* SDRAM_CACHED */
 #define FW_A_103C9EE4            0x103C9EE4  /* SDRAM_CACHED: UI_LOCK */
@@ -955,6 +976,7 @@
 #define FW_A_10419796            0x10419796  /* SDRAM_CACHED */
 #define FW_A_10419D18            0x10419D18  /* SDRAM_CACHED: APP_SINGLETON_PTR */
 #define FW_A_10419D30            0x10419D30  /* SDRAM_CACHED: ADDR_APP_MGR_VT */
+#define FW_A_1041AC70            0x1041AC70  /* SDRAM_CACHED: TrackCache::mutex */
 #define FW_A_1041E7B4            0x1041E7B4  /* SDRAM_CACHED: FW_MEDIA_UI_PTR */
 #define FW_A_1041F134            0x1041F134  /* SDRAM_CACHED */
 #define FW_A_1041F17C            0x1041F17C  /* SDRAM_CACHED */

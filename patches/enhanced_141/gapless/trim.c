@@ -391,6 +391,25 @@ void gapless_maybe_prewake(const uint8_t *audio, const uint8_t *req, uint32_t co
 }
 
 static uint32_t deferred_stop;
+extern void lyrics_on_disk_mode(void) __attribute__((weak));
+
+int gapless_is_skip_coalescing(void) {
+  return (int)g_skip_coalesce.active;
+}
+
+static uint8_t *gapless_resolve_audio(void) {
+  uint8_t *ui = gapless_valid_ui();
+  if (!ui)
+    return (uint8_t *)0;
+  uint32_t query = rd32(ui, 0x1cu);
+  if (!sdram(query))
+    return (uint8_t *)0;
+  uint32_t prefs = rd32((const void *)(uintptr_t)query, 0u);
+  if (!sdram(prefs))
+    return (uint8_t *)0;
+  uint32_t audio = rd32((const void *)(uintptr_t)prefs, 4u);
+  return sdram(audio) ? (uint8_t *)(uintptr_t)audio : (uint8_t *)0;
+}
 
 static void gapless_cancel_skip_coalesce(void) {
   uint8_t was_active = g_skip_coalesce.active;
@@ -419,20 +438,99 @@ static void gapless_clear_handoff_fields(void) {
   deferred_stop = 0u;
 }
 
-void gapless_reset_handoff_for_stop(uint32_t stop_engine) {
-  gapless_cancel_skip_coalesce();
-  gapless_clear_handoff_fields();
-  gapless_restore_monitor_period();
-  if (!stop_engine)
+/* Safely stop DecoderTask without falsely skipping eng_st == 0 (OPENING / READY)
+ * and without blocking 60,001 ms in 0x0DD164/0x0DD004 when bzero(tply, 600) left
+ * [[FW_TPLY_TIMER_BASE] + 4] == 0 so 0x078770/0x07843C would drop state-2 acks.
+ */
+static void gapless_stop_engine_safe(void) {
+  uint8_t *audio = gapless_resolve_audio();
+  if (!audio)
     return;
-  uint32_t eng_st = *(volatile const uint8_t *)FW_A_1039030C;
-  if (eng_st == 0u || eng_st == 2u)
+  volatile uint8_t *eng_p = (volatile uint8_t *)FW_A_1039030C;
+  uint32_t eng_st = *eng_p;
+  if (eng_st == 2u)
     return;
   if (!sdram(rd32((const void *)FW_TPLY_TIMER_BASE, 4u)))
     return;
   if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
     return;
+  uint32_t tply_addr = rd32((const void *)FW_TPLY_TIMER_BASE, 0u);
+  uint32_t patched_obs = 0u;
+  if (sdram(tply_addr) && rd32((const void *)(uintptr_t)tply_addr, 4u) == 0u) {
+    *(volatile uint32_t *)((uintptr_t)tply_addr + 4u) = (uint32_t)(uintptr_t)audio;
+    patched_obs = 1u;
+  }
   ((void (*)(void))FW_A_000D54BC)();
+  if (patched_obs && sdram(tply_addr))
+    *(volatile uint32_t *)((uintptr_t)tply_addr + 4u) = 0u;
+  if (*eng_p == 5u)
+    *eng_p = 2u;
+}
+
+static int gapless_req_on_audio_list(const uint8_t *audio, uint32_t target_req) {
+  if (!audio || !sdram(target_req))
+    return 0;
+  uint32_t cur = rd32(audio, 0x0cu);
+  for (uint32_t depth = 0u; depth < 16u && sdram(cur); ++depth) {
+    if (cur == target_req)
+      return 1;
+    cur = rd32((const void *)(uintptr_t)cur, 0u);
+  }
+  return 0;
+}
+
+/* Drain every retired Request on HANDOFF_RETIRED_HEAD (chained via [req + 0x2BC])
+ * and any orphan stranded on [audio + 0x0C] (chained via [req + 0x00]) when
+ * [audio + 0x2768] == 0 BEFORE clearing handoff fields. Verifying membership on
+ * [audio + 0x0C] guarantees zero double-dispose when 0x0A414C(..., flush=1)
+ * already walked [audio + 0x0C] while [audio + 0x2768] == 1.
+ */
+static void gapless_drain_retired_requests(uint32_t drain_audio_orphans) {
+  uint8_t *audio = gapless_resolve_audio();
+
+  gapless_handoff_state[HANDOFF_LAST_REQUEST] = 0u;
+  gapless_handoff_state[HANDOFF_SRC] = 0u;
+  gapless_handoff_state[HANDOFF_SRC_CK] = 0u;
+
+  if (!audio) {
+    gapless_handoff_state[HANDOFF_RETIRED_HEAD] = 0u;
+    return;
+  }
+
+  for (uint32_t guard = 0u; guard < 16u; ++guard) {
+    uint32_t req_addr = gapless_handoff_state[HANDOFF_RETIRED_HEAD];
+    if (!gapless_req_on_audio_list(audio, req_addr))
+      break;
+    if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
+      break;
+    uint32_t next_ret = rd32((const void *)(uintptr_t)req_addr, 0x2bcu);
+    gapless_handoff_state[HANDOFF_RETIRED_HEAD] = next_ret;
+    *(volatile uint32_t *)((uintptr_t)req_addr + 0x2bcu) = 0u;
+    ((void (*)(void *, void *))FW_A_000A21DC)(audio, (void *)(uintptr_t)req_addr);
+  }
+  gapless_handoff_state[HANDOFF_RETIRED_HEAD] = 0u;
+
+  if (drain_audio_orphans && rd32(audio, 0x2768u) == 0u && sdram(rd32(audio, 0x0cu))) {
+    if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) == 0x55u) {
+      for (uint32_t guard = 0u; guard < 16u; ++guard) {
+        uint32_t head = rd32(audio, 0x0cu);
+        if (!sdram(head))
+          break;
+        ((void (*)(void *, void *))FW_A_000A21DC)(audio, (void *)(uintptr_t)head);
+        if (rd32(audio, 0x0cu) == head)
+          break;
+      }
+    }
+  }
+}
+
+void gapless_reset_handoff_for_stop(uint32_t stop_engine) {
+  gapless_cancel_skip_coalesce();
+  if (stop_engine)
+    gapless_stop_engine_safe();
+  gapless_drain_retired_requests(1u);
+  gapless_clear_handoff_fields();
+  gapless_restore_monitor_period();
 }
 
 uint32_t gapless_prepare_manual_skip(uint8_t *audio, uint32_t flags) {
@@ -505,13 +603,32 @@ void gapless_on_toggle_pause(uint8_t *audio) {
       ((void (*)(void *))FW_A_000DA658)(audio);
     }
   }
-  gapless_clear_handoff_fields();
+  /* Cancel any un-spliced PHASE == 1 lookahead pre-stage without wiping
+   * HANDOFF_RETIRED_HEAD or HANDOFF_LAST_REQUEST while an outgoing request
+   * awaits its 600 ms reap on 0x0852F4/0x084FC0.
+   */
+  gapless_handoff_state[HANDOFF_CLEAN] = 0u;
+  if (gapless_handoff_state[HANDOFF_PHASE] == 1u)
+    gapless_handoff_state[HANDOFF_PHASE] = 0u;
+  gapless_handoff_state[HANDOFF_PROSPECT] = 0u;
+  gapless_handoff_state[HANDOFF_NEXT_ITEM] = 0u;
+  gapless_handoff_state[HANDOFF_NEXT_ID] = 0u;
+  gapless_handoff_state[HANDOFF_WAKE_COOKIE] = 0u;
+  gapless_handoff_state[HANDOFF_DISPATCHING] = 0u;
+  prewake_cookie = 0u;
+  deferred_stop = 0u;
+  if (!sdram(gapless_handoff_state[HANDOFF_RETIRED_HEAD])) {
+    gapless_handoff_state[HANDOFF_RETIRED_HEAD] = 0u;
+    gapless_handoff_state[HANDOFF_SRC] = 0u;
+    gapless_handoff_state[HANDOFF_SRC_CK] = 0u;
+  }
   gapless_restore_monitor_period();
 }
 
 void gapless_on_play_item(uint32_t flags) {
   gapless_cancel_skip_coalesce();
   if ((flags & 0x20u) == 0u && gapless_handoff_state[HANDOFF_DISPATCHING] == 0u) {
+    gapless_drain_retired_requests(0u);
     gapless_clear_handoff_fields();
     gapless_restore_monitor_period();
   }
@@ -523,6 +640,92 @@ void gapless_on_stop(void) {
 
 void gapless_on_disk_mode(void) {
   gapless_reset_handoff_for_stop(1u);
+}
+
+/* Bounded 1,500 ms replacement for TrackCache::drain_for_unmount (0x03F630 2G / 0x03F1D8 1G).
+ * Polls TrackCache::has_busy(prefs) up to 150 x 10 ms; if a leaked client span or dirty
+ * entry persists past 1,500 ms, safely stops DecoderTask, drains retired/orphan requests,
+ * clears pinned span/entry flags under TrackCache::mutex, and purges all entries.
+ */
+void gapless_trch_drain_bounded(uint8_t *prefs) {
+  ((void (*)(void *, uint32_t))FW_A_000B5294)(prefs, 0u);
+  uint32_t retries = 0u;
+  while (((int (*)(void *))FW_A_0008DA7C)(prefs) != 0) {
+    ((void (*)(void *))FW_A_00063BC8)(prefs);
+    if (retries >= 150u) {
+      gapless_on_disk_mode();
+      ((void (*)(void *))FW_TMR_MUTEX_LOCK)((void *)FW_A_1041AC70);
+      if (sdram((uintptr_t)prefs)) {
+        uint32_t trch = rd32(prefs, 0xb60u);
+        for (uint32_t g = 0u; g < 128u && sdram(trch); ++g) {
+          uint32_t next_t = rd32((const void *)(uintptr_t)trch, 0u);
+          uint32_t span = rd32((const void *)(uintptr_t)trch, 0x20u);
+          for (uint32_t s = 0u; s < 32u && sdram(span); ++s) {
+            if (rd32((const void *)(uintptr_t)span, 0x14u) == 3u)
+              *(volatile uint32_t *)((uintptr_t)span + 0x10u) = 0u;
+            span = rd32((const void *)(uintptr_t)span, 0u);
+          }
+          *(volatile uint32_t *)((uintptr_t)trch + 0x28u) = 0u;
+          *(volatile uint8_t *)((uintptr_t)trch + 0x38u) = 0u;
+          trch = next_t;
+        }
+      }
+      ((void (*)(void *))FW_TMR_MUTEX_UNLOCK)((void *)FW_A_1041AC70);
+      break;
+    }
+    ((void (*)(uint32_t))FW_A_0009AB8C)(10u);
+    ++retries;
+  }
+  ((void (*)(void *))FW_A_00063BC8)(prefs);
+}
+
+/* Bounded 1,500 ms body for VFS::unmount_data_drive_blocking (0x0B4FA8 2G / 0x0B4C94 1G).
+ * Invoked by gapless_vfs_unmount_hook before resuming stock epilogue 0x0B5000 / 0x0B4CEC.
+ */
+void gapless_vfs_unmount_bounded(void) {
+  int drv = ((int (*)(void))FW_A_0009D37C)();
+  uint32_t broke = 0u;
+  for (uint32_t phase = 0u; phase <= 1u; ++phase) {
+    uint32_t retries = 0u;
+    for (;;) {
+      int rc = ((int (*)(int, uint32_t))FW_A_0009DE2C)(drv, phase);
+      if (rc != -29)
+        break;
+      if (retries >= 1500u) {
+        if (!broke) {
+          broke = 1u;
+          if (lyrics_on_disk_mode)
+            lyrics_on_disk_mode();
+          gapless_on_disk_mode();
+          void *root = ((void *(*)(void))FW_A_001519C0)();
+          void *vol = sdram((uintptr_t)root)
+              ? ((void *(*)(void *, int))FW_A_000DC488)(root, drv)
+              : (void *)0;
+          uintptr_t tbl = (uintptr_t)FW_A_1039E3DC;
+          for (uint32_t slot = 0u; slot < 64u; ++slot) {
+            uintptr_t ent = tbl + slot * 0x638u;
+            if (rd32((const void *)ent, 4u) == 0u)
+              continue;
+            uint32_t ent_vol = rd32((const void *)ent, 0u);
+            if (sdram((uintptr_t)vol) && ent_vol != (uint32_t)(uintptr_t)vol)
+              continue;
+            int fd = (int)rd32((const void *)tbl, 0x18e00u + slot * 4u);
+            if (fd != -1)
+              (void)((int (*)(int))FW_A_0008E9C8)(fd);
+          }
+          if (sdram((uintptr_t)vol)) {
+            *(volatile uint32_t *)((uintptr_t)vol + 0x28u) = 0u;
+            *(volatile uint32_t *)((uintptr_t)vol + 0x2cu) = 0u;
+            *(volatile uint32_t *)((uintptr_t)vol + 0x30u) = 0u;
+          }
+          (void)((int (*)(int, uint32_t))FW_A_0009DE2C)(drv, phase);
+        }
+        break;
+      }
+      ((void (*)(uint32_t, uint32_t))FW_A_0009155C)(0u, 1u);
+      ++retries;
+    }
+  }
 }
 
 typedef void (*select_fn)(uint32_t source, uint32_t file);

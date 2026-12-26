@@ -12,7 +12,7 @@ BSS_BASE = 0x1452E670
 WM8711_DRV = 0x14503D54
 
 RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
-T_FC = (8000.0, 4000.0)
+T_FC = (8000.0, 4000.0, 10000.0)
 K_HDB_Q15 = (
     32768, 30935, 29205, 27571, 26029,
     24573, 23198, 21900, 20675, 19519,
@@ -41,7 +41,9 @@ def _analytical_mag(fs: int, freq: float, b_raw: int, t_raw: int) -> float:
     b_mode = (b_raw >> 4) & 3
     if b_mode >= 3:
         b_mode = 0
-    t_freq = (t_raw >> 4) & 1
+    t_freq = (t_raw >> 4) & 3
+    if t_freq >= 3:
+        t_freq = 0
     b_step = _decode_step(b_raw & 0x0F)
     t_step = _decode_step(t_raw & 0x0F)
     adap = 1 if (b_mode == 0 and b_step > 0) else 0
@@ -589,7 +591,7 @@ def _check_hw_tone_dsp_emu(
         def reset_dsp_state() -> None:
             emu.write32(symbols["g_tone_cfg"], 0)
             emu.write32(symbols["g_tone_reset_seq"], 0)
-            for off in range(0, 452, 4):
+            for off in range(0, 372, 4):
                 emu.write32(symbols["g_tone_state"] + off, 0)
             for off in range(0, 56, 4):
                 emu.write32(symbols["g_tone_bank"] + off, 0)
@@ -650,7 +652,9 @@ def _check_hw_tone_dsp_emu(
         max_err_db = 0.0
         probe_cases = (
             (44100, 0x16, 0x06),  # Linear 130 Hz +9 / 8 kHz +9
+            (44100, 0x12, 0x22),  # Linear 130 Hz +3 / 10 kHz +3
             (48000, 0x26, 0x16),  # Linear 200 Hz +9 / 4 kHz +9
+            (48000, 0x00, 0x24),  # 10 kHz +6 @ 48 kHz
             (22050, 0x1A, 0x19),  # Linear 130 Hz -1.5 / 4 kHz -3.0
             (8000,  0x24, 0x06),  # 200 Hz +6 / 8 kHz -> Nyquist-clamped 3360 Hz +9
         )

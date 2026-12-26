@@ -224,31 +224,31 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 34192 if full_40 else None
+    expected_bss = 34116 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 146896
-        assert int(manifest["sections"]["rodata"]) == 9140
-        assert int(manifest["sections"]["resource_tail"]) == 146268
+        assert int(manifest["sections"]["text"]) == 149780
+        assert int(manifest["sections"]["rodata"]) == 8900
+        assert int(manifest["sections"]["resource_tail"]) == 146928
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 30264
-        assert heap_start == 0x10538940, f"Unexpected heap_floor 0x{heap_start:08X}"
+        assert int(manifest["remaining_tail_bytes"]) == 26960
+        assert heap_start == 0x105388F0, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
-    # Verify mini1g_symbol_map.json integrity & full 226-site inventory
+    # Verify mini1g_symbol_map.json integrity & full 228-site inventory
     raw_map = tgt.symbol_map_path.read_bytes()
     assert hashlib.sha256(raw_map).hexdigest() == b141.MINI1G_SYMBOL_MAP_SHA256
     sym_map = json.loads(raw_map.decode("utf-8"))
     hook_records = sym_map["hook_records"]
-    assert len(hook_records) == 226, f"Expected 226 hook records, got {len(hook_records)}"
+    assert len(hook_records) == 228, f"Expected 228 hook records, got {len(hook_records)}"
     by_kind: dict[str, list[dict]] = {}
     for rec in hook_records:
         by_kind.setdefault(rec["kind"], []).append(rec)
-    assert len(by_kind["branch_hook"]) == 164
+    assert len(by_kind["branch_hook"]) == 166
     assert len(by_kind["overlay_jump"]) == 4
     assert len(by_kind["inline_block"]) == 3
     assert len(by_kind["insn_edit"]) == 32
@@ -379,14 +379,14 @@ def suite_m3_0_static_audit(
         assert tgt.text_base <= tgt_addr < text_end
         assert ("rel_vtable_edit", off) in map_by_1g
 
-    # Verify every 226-map record target validity & exact active counts on full 46-feature
+    # Verify every 228-map record target validity & exact active counts on full 46-feature
     if full_40:
         assert len(applied["inline_blocks"]) == 3
         assert len(applied["insn_edits"]) == 32
         assert len(applied["ptr_edits"]) == 12
         assert len(applied["rel_vtable_edits"]) == 11
         assert len(applied["overlay_jumps"]) == 4
-        assert len(applied["branch_hooks"]) == 164
+        assert len(applied["branch_hooks"]) == 166
 
     # Validate ELF sections directly for 0 data, 0 BLX, 0 MUL Rd==Rm, 0 IRAM >= 0x40018000
     assert len(stock_symbols_1g) > 300
@@ -407,7 +407,7 @@ def suite_m3_0_static_audit(
         f"0 collisions & 100% decoded match across {len(applied['branch_hooks'])} BranchHooks, "
         f"{len(applied['overlay_jumps'])} OverlayJumps, {len(applied['inline_blocks'])} InlineBlocks, "
         f"{len(applied['insn_edits'])} InsnEdits, {len(applied['ptr_edits'])} PtrEdits, "
-        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (226-site map SHA verified)."
+        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (228-site map SHA verified)."
     ], syms
 
 
@@ -439,7 +439,7 @@ def suite_m3_1_pixo_i18n_and_parity(
     loc_s = _pixo_locale_directory_1g(stock_1g)
 
     if full_40:
-        exp_counts = {"BMap": 98, "LDTm": 1, "Menu": 42, "Str ": 615, "TCmd": 1, "Type": 116, "View": 374}
+        exp_counts = {"BMap": 98, "LDTm": 1, "Menu": 42, "Str ": 619, "TCmd": 1, "Type": 116, "View": 375}
         got_counts = {k: len(v) for k, v in main_e.items()}
         assert got_counts == exp_counts, f"MAIN counts {got_counts} != {exp_counts}"
         m278d_off, m278d_sz = main_e["Menu"][0x278D]
@@ -451,8 +451,8 @@ def suite_m3_1_pixo_i18n_and_parity(
         m6173_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6173][0] : main_e["Menu"][0x6173][0] + main_e["Menu"][0x6173][1]])
         m6174_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6174][0] : main_e["Menu"][0x6174][0] + main_e["Menu"][0x6174][1]])
         m6175_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6175][0] : main_e["Menu"][0x6175][0] + main_e["Menu"][0x6175][1]])
-        assert len(m6173_r) == 9 and len(m6174_r) == 9 and len(m6175_r) == 2
-        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 29
+        assert len(m6173_r) == 8 and len(m6174_r) == 9 and len(m6175_r) == 2
+        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 28
         assert not any(_word(r, 24) == 0x610B for r in m278d_rows), "Hold Menu 0x610B must not reside in Menu 0x278D"
         m278f_o0, m278f_s0 = main_e["Menu"][0x278F]
         m278f_r0 = b141.pixo_records(enhanced_osos[m278f_o0 : m278f_o0 + m278f_s0])
@@ -666,17 +666,17 @@ def suite_m3_1_pixo_i18n_and_parity(
                 + (3 if "hold_menu" in feat_set else 0)
                 + (12 if "stopwatch" in feat_set else 0)
                 + (9 if "screen_lock" in feat_set else 0)
-                + (1 if "lyrics" in feat_set else 0)
+                + (2 if "lyrics" in feat_set else 0)
                 + (6 if "search" in feat_set else 0)
                 + (3 if "settings_submenus" in feat_set else 0)
                 + (1 if "volume_limit" in feat_set else 0)
-                + (1 if "hw_tone" in feat_set else 0)
+                + (3 if "hw_tone" in feat_set else 0)
             )
             if full_40:
                 assert len(eloc["entries"]) == exp_loc_cnt, f"Locale {code} count {len(eloc['entries'])} != {exp_loc_cnt}"
 
             # Reserved neutral MAIN-only keys must not leak into locales
-            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB)):
+            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB), 0x61EE):
                 assert nid not in eloc["entries"]
 
             for sid in sorted(extra_keys):
@@ -748,7 +748,7 @@ def suite_m3_1_pixo_i18n_and_parity(
                 assert enhanced_osos[o1 : o1 + s1] == enh_2g[o2 : o2 + s2], (
                     f"MAIN {grp} 0x{key:04X} payload mismatch vs Mini 2G"
                 )
-        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (9+9+2=20 rows) + Menu 0x6202 (9 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
+        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (8+9+2=19 rows) + Menu 0x61E0 (6 rows) + Menu 0x6202 (9 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
 
     return True, [
         f"PASS [Suite M3-1]: ALBUM_VIEW_SPANS ({len(span_diffs)} diff bytes), MAIN ({len(main_e['Str '])} Str, "
@@ -1660,21 +1660,22 @@ def suite_m3_3_settings_prefs_chain(
     assert _sset(0x61F0, 0x61F2) == 1 and _sget(0x61F0) == (1, 0x61F2) and em.read8(prefs + 0xB3C) == 1
     assert _sset(0x61F0, 0x61FC) == 1 and _sget(0x61F0) == (1, 0x61FC) and em.read8(prefs + 0xB3C) == 2
 
-    # (5) hw_tone (0x61E0 summary; 0x61E1..0x61E5 settable via 0x283F -> 0xB3D..0xB3E)
+    # (5) hw_tone (0x61E0 summary; 0x61E1..0x61E5 settable via 0x283F -> 0xB3D..0xB3E & Custom 0x61EC)
     assert _sget(0x61E0) == (1, 0x27E4)
     assert _sset(0x61E1, 0x283F) == 1
-    ok_t, t_cstr = _sget(0x61E0, 0x53747220)
-    assert ok_t == 1 and _read_cstr(em, t_cstr).startswith("B+")
+    assert _sget(0x61E0) == (1, 0x61EC) and _sget(0x6202) == (1, 0x61EC)
+    assert em.read8(prefs + 0xB17) == 9
     assert _sget(0x61E3) == (1, 0x61E6)
     assert (em.read8(prefs + 0xB3D) & 0x0F) == 1
-    # (5b) Phase 40B EU Volume Cap (0x6201 -> 0xB16) & EQ Presets (0x6206..0x620E -> 0xB17)
+    # (5b) Phase 40B/40C-B EU Volume Cap (0x6201 -> 0xB16) & Unified EQ Presets (0x6206..0x620E -> 0xB17 + 0xB3D..0xB3E)
     assert _sget(0x6201) == (1, 0x27A2)
     assert _sset(0x6201, 0x283F) == 1 and _sget(0x6201) == (1, 0x27A1) and em.read8(prefs + 0xB16) == 0xA1
     assert _sset(0x6201, 0x283F) == 1 and _sget(0x6201) == (1, 0x27A2) and em.read8(prefs + 0xB16) == 0xA0
-    assert _sget(0x6206) == (1, 0x6205) and _sget(0x6207) == (1, 0)
-    assert _sset(0x620C, 0x283F) == 1 and em.read8(prefs + 0xB17) == 6
+    assert _sget(0x6206) == (1, 0) and _sget(0x6207) == (1, 0)
+    assert _sset(0x620C, 0x283F) == 1 and em.read8(prefs + 0xB17) == 6 and (em.read8(prefs + 0xB3D) & 0x0F) == 4
+    assert _sget(0x61E0) == (1, 0x2842)
     assert _sget(0x620C) == (1, 0x6205) and _sget(0x6206) == (1, 0)
-    assert _sset(0x6206, 0x283F) == 1 and em.read8(prefs + 0xB17) == 0
+    assert _sset(0x6206, 0x283F) == 1 and em.read8(prefs + 0xB17) == 0 and (em.read8(prefs + 0xB3D) & 0x0F) == 0
 
     # (6) jack_resume (0x61D4 -> 0xB3F)
     assert _sset(0x61D4, 0x61D6) == 1 and _sget(0x61D4) == (1, 0x61D6) and em.read8(prefs + 0xB3F) == 1
@@ -3303,8 +3304,8 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     360 if tag == "stopwatch_solo" else
                     92 if tag == "screen_lock_solo" else
                     448 if tag == "stopwatch_screen_lock" else
-                    7316 if tag == "lyrics_solo" else
-                    7404 if tag == "lyrics_screen_lock" else
+                    7320 if tag == "lyrics_solo" else
+                    7408 if tag == "lyrics_screen_lock" else
                     980 if tag == "search_solo" else
                     1068 if tag == "search_screen_lock" else None
                 )

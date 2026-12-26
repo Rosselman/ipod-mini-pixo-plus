@@ -309,7 +309,7 @@ def _default_mini1g_input() -> Path:
 
 
 MINI1G_SYMBOL_MAP_SHA256 = (
-    "614d38306b91ec80983694ef692e6c1347dc4b952e30d1ba0b1128aa08038e1a"
+    "8098ad8d6ba0187ca1201d5601f16ca9e439585f1ac30c52d4c940691009cb1c"
 )
 MINI1G_BUILD_DIR = BUILD_DIR / "mini1g"
 
@@ -1337,7 +1337,8 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
     prop_id = 0x6169
     view_id = 0x616A
     bmp_id = 0x616C
-    for k in (prop_id, view_id, bmp_id):
+    no_lyr_str_id = 0x61EF
+    for k in (prop_id, view_id, bmp_id, no_lyr_str_id):
         for tag in composer.headers:
             if composer.has_key(tag, k):
                 raise ValueError(f"lyrics key {tag} 0x{k:04X} already allocated")
@@ -1391,6 +1392,7 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
     new_rows = rows[:insert_at] + [bytes(lyr_row)] + rows[insert_at:]
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_rows)) + b"".join(new_rows))
     composer.put("Str ", prop_id, b"Lyrics\x00", require_new=True)
+    composer.put("Str ", no_lyr_str_id, b"No lyrics\x00", require_new=True)
 
     # 3. TCmd 0x2380: allocate 13 lyrics atoms & patch 1868, 1893, 1894, 1900
     tcmd_blob = composer.get("TCmd", 0x2380)
@@ -1678,7 +1680,7 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
         "menu": "0x278D",
         "menu_rows": len(new_rows),
         "menu_index": insert_at,
-        "str_ids": [f"0x{prop_id:04X}"],
+        "str_ids": [f"0x{prop_id:04X}", f"0x{no_lyr_str_id:04X}"],
         "tcmd_atoms": list(range(lyr_base, lyr_base + 13)),
     }
     composer.change_log.append(info)
@@ -4598,9 +4600,9 @@ def mutate_np_spoken_meta_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
-    """Replace Settings -> EQ (Menu 0x278D[9]) in-place with 5-row Hardware EQ submenu (0x61E0..0x61EA)
-    and insert scrollable 9-row EQ Presets radio submenu (0x6202..0x620E + BMap 0x6205)."""
-    for k in (*range(0x61E0, 0x61F0), *range(0x6202, 0x620F)):
+    """Replace Settings -> EQ (Menu 0x278D[9]) in-place with unified scrollable 6-row Hardware EQ submenu
+    (0x61E0..0x61EE) and nested scrollable 9-row Preset radio submenu (0x6202..0x620E + BMap 0x6205)."""
+    for k in (*range(0x61E0, 0x61EF), *range(0x6202, 0x620F)):
         for tag in composer.headers:
             if composer.has_key(tag, k):
                 raise ValueError(f"hw_tone key {tag} 0x{k:04X} already allocated")
@@ -4616,19 +4618,10 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     b6205 = b25ad[:28] + b"".join(struct.pack(">HH", r << 4, 0) for r in check_rows)
     composer.put("BMap", 0x6205, b6205, require_new=True)
 
-    # 1. Root View 0x250D + View 0x61E1/0x61E0 (Hardware EQ) + View 0x6203/0x6204/0x6202 (scrollable EQ Presets)
+    # 1. Root View 0x250D + View 0x61E1/0x61EB/0x61E0 (scrollable Hardware EQ) + View 0x6203/0x6204/0x6202 (scrollable Presets)
     _append_root_view_row(composer, 0x2790, 0x61E1)
     root_rows = _append_root_view_row(composer, 0x2790, 0x6203)
-    v261a = bytearray(composer.get("View", 0x261A))
-    if (
-        len(v261a) != 96
-        or word(v261a, 0) != 1
-        or word(v261a, 8) != 0x1800
-        or struct.unpack_from("<3I", v261a, 32) != (0, 0x80000002, 1)
-    ):
-        raise ValueError("Unexpected stock View 0x261A layout for hw_tone")
-    struct.pack_into("<II", v261a, 16, 0x61E0, 0xFFFFFFFF)
-    composer.put("View", 0x61E1, bytes(v261a), require_new=True)
+    _add_menu_screen_views(composer, 0x61E1, 0x61EB, 0x61E0)
     _add_menu_screen_views(composer, 0x6203, 0x6204, 0x6202)
 
     v278d = composer.get("View", 0x278D)
@@ -4658,9 +4651,11 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         + b"\x43\x05"
     )
     screen = (
-        tcmd_call(1744)
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(0x27BE))
+        + tcmd_call(1744)
         + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
         + tcmd_call(1718, tcmd_int(0x61E1))
+        + tcmd_method(0x89, tcmd_int(0x261F), owner=0x8AA)
         + b"\x43\x05"
     )
     eqp_opening = (
@@ -4696,21 +4691,17 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         ),
     )
 
-    # 3. Mutate Settings Menu 0x278D Row 'EQ' in-place, insert 'EQ Presets' chevron row right after EQ,
-    #    build 5-row Menu 0x61E0 and 9-row scrollable radio Menu 0x6202.
+    # 3. Mutate Settings Menu 0x278D Row 'EQ' in-place (single unified EQ row),
+    #    build 6-row scrollable Menu 0x61E0 (Row 0 Preset -> Menu 0x6202) and 9-row scrollable radio Menu 0x6202.
     rows = pixo_records(composer.get("Menu", 0x278D))
     eq_idxs = [
         i for i, r in enumerate(rows)
         if len(r) == 40 and word(r, 24) == 0x27BD and word(r, 32) == 0x27BE
     ]
     repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
-    mainmenu_matches = [
-        r for r in rows
-        if len(r) == 40 and word(r, 24) == 0x278F and word(r, 28) == 0x2780 and word(r, 32) == 0xFFAE
-    ]
-    if len(eq_idxs) != 1 or len(repeat_matches) != 1 or len(mainmenu_matches) != 1:
+    if len(eq_idxs) != 1 or len(repeat_matches) != 1:
         raise ValueError(
-            f"Unexpected Settings Menu 0x278D layout for hw_tone (eq={eq_idxs}, repeat={len(repeat_matches)}, main={len(mainmenu_matches)})"
+            f"Unexpected Settings Menu 0x278D layout for hw_tone (eq={eq_idxs}, repeat={len(repeat_matches)})"
         )
     eq_idx = eq_idxs[0]
     eq_row = bytearray(rows[eq_idx])
@@ -4724,12 +4715,8 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         raise ValueError("Unexpected Settings Menu 0x278D EQ template row")
     struct.pack_into("<I", eq_row, 12, tone_open * 4 + 2)
     struct.pack_into("<I", eq_row, 24, 0x61E0)
-    eqp_chev = bytearray(mainmenu_matches[0])
-    for off, val in ((4, 0x22), (12, eqp_open * 4 + 2), (16, 0), (20, 0x6202), (32, 0x6202)):
-        struct.pack_into("<I", eqp_chev, off, val)
     new_278d = list(rows)
     new_278d[eq_idx] = bytes(eq_row)
-    new_278d.insert(eq_idx + 1, bytes(eqp_chev))
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
 
     template = repeat_matches[0]
@@ -4741,7 +4728,10 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     ):
         raise ValueError("Unexpected Settings Menu 0x278D Repeat template row")
 
-    sub_rows = []
+    preset_row = bytearray(template)
+    for off, val in ((12, eqp_open * 4 + 2), (16, 0), (20, 0x61ED), (24, 0x6202), (32, 0x6202)):
+        struct.pack_into("<I", preset_row, off, val)
+    sub_rows = [bytes(preset_row)]
     for key in (0x61E1, 0x61E2, 0x61E3, 0x61E4):
         row = bytearray(template)
         for off, val in ((16, 0), (20, key), (24, key), (32, key)):
@@ -4763,7 +4753,7 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         eqp_rows.append(bytes(row))
     composer.put("Menu", 0x6202, struct.pack("<I", len(eqp_rows)) + b"".join(eqp_rows), require_new=True)
 
-    # 4. MAIN Str resources 0x61E1..0x61EA + 0x6202
+    # 4. MAIN Str resources 0x61E1..0x61EA + 0x61EC..0x61EE + 0x6202
     entries = (
         (0x61E1, b"Bass\x00"),
         (0x61E2, b"Treble\x00"),
@@ -4775,7 +4765,10 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         (0x61E8, b"200 Hz\x00"),
         (0x61E9, b"8 kHz\x00"),
         (0x61EA, b"4 kHz\x00"),
-        (0x6202, b"EQ Presets\x00"),
+        (0x61EC, b"Custom\x00"),
+        (0x61ED, b"Preset\x00"),
+        (0x61EE, b"10 kHz\x00"),
+        (0x6202, b"Presets\x00"),
     )
     for key, blob in entries:
         composer.put("Str ", key, blob, require_new=True)
@@ -4783,7 +4776,7 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     info = {
         "feature": "hw_tone",
         "root_view_rows": root_rows,
-        "views": ["0x61E0", "0x61E1", "0x6202", "0x6203", "0x6204"],
+        "views": ["0x61E0", "0x61E1", "0x61EB", "0x6202", "0x6203", "0x6204"],
         "menus": ["0x278D", "0x61E0", "0x6202"],
         "bmaps": ["0x6205"],
         "menu_278d_row_index": eq_idx,
@@ -6183,7 +6176,7 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
 def mutate_settings_submenus_resources(composer: PixoResourceComposer) -> dict:
     """Reorganize Settings Menu 0x278D into Sound (0x6173), Display (0x6174), and Playback (0x6175) submenus."""
     specs = (
-        (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x6201, 0x27BE, 0x6202, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
+        (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x6201, 0x27BE, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
         (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
         (0x6175, 0x6112, 0x6115, b"Playback\x00", (0xFFDE, 0x617E, 0x6178, 0x6179)),
     )
@@ -6513,6 +6506,7 @@ def build_gapless_feature(
     ]
 
     branch_hooks = (
+        BranchHook(0x03F630, 0xE92D4010, "gapless_trch_drain_bounded", "b"),
         BranchHook(0x055430, 0xEB00F049, "gapless_mfil_open_sleep_hook", "bl"),
         BranchHook(0x07D1A0, 0x1AFFFFDC, "gapless_skip_timer_hook", "b"),
         BranchHook(0x0A1D04, 0xE92D4070, "gapless_prev_hook", "b"),
@@ -6526,6 +6520,7 @@ def build_gapless_feature(
         BranchHook(0x0A21F8, 0xEB00CCC1, "gapless_dispose_request", "bl"),
         BranchHook(0x0A22BC, 0x15D002B8, "gapless_defer_old_request", "blne"),
         BranchHook(0x0A20F8, 0xEB00CAEE, "gapless_stage_successor", "bl"),
+        BranchHook(0x0B4FA8, 0xE92D4010, "gapless_vfs_unmount_hook", "b"),
         BranchHook(0x0D3E10, 0xE1A01008, "gapless_mp3_probe_hook", "b"),
         BranchHook(0x10CCEC, 0xEB000258, "gapless_decoder_command", "bl"),
         BranchHook(0x10CD60, 0xE3500000, "gapless_check_file_result", "bl"),
@@ -6587,11 +6582,13 @@ def build_gapless_feature(
                 "gapless_store_request_timing",
                 "gapless_advance_is_stale",
                 "g_skip_coalesce",
+                "gapless_is_skip_coalescing",
                 "gapless_on_disk_mode",
                 "gapless_on_toggle_pause",
                 "gapless_on_play_item",
                 "gapless_on_stop",
                 "gapless_reset_handoff_for_stop",
+                "gapless_vfs_unmount_bounded",
             }
         )
     )
@@ -9269,7 +9266,7 @@ def compile_and_link_features(
         + (4 if "sleep_eot" in feat_names else 0)
         + (4 if "jack_resume" in feat_names else 0)
         + (16 if "np_spoken_meta" in feat_names else 0)
-        + (516 if "hw_tone" in feat_names else 0)
+        + (436 if "hw_tone" in feat_names else 0)
         + (2712 if "browse_backstack" in feat_names else 0)
         + (152 if "up_next" in feat_names else 0)
         + (24 if "smart_scrobble" in feat_names else 0)
@@ -9279,7 +9276,7 @@ def compile_and_link_features(
         + (356 if "stopwatch" in feat_names else 0)
         + (88 if "screen_lock" in feat_names else 0)
         + (4 if "hold_menu" in feat_names else 0)
-        + (7312 if "lyrics" in feat_names else 0)
+        + (7316 if "lyrics" in feat_names else 0)
         + (976 if "search" in feat_names else 0)
     )
     if bss_size != expected_bss:

@@ -211,7 +211,11 @@ hw_tone_settings_get_hook:
     ldr r12, =0x000061E0
     sub r12, r2, r12
     cmp r12, #4
-    bhi .Lht_sget_preset
+    bls .Lht_sget_call
+    ldr r12, =0x00006202
+    cmp r2, r12
+    bne .Lht_sget_preset
+.Lht_sget_call:
     sub sp, sp, #8
     push {r0-r3, r11, lr}
     mov r0, r5

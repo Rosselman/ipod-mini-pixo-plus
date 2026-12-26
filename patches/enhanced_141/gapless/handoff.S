@@ -609,6 +609,7 @@ gapless_clear_running:
     strne r0, [r8, #0x940]
     streq r0, [r12, #PHASE]
     streq r0, [r12, #WAKE_COOKIE]
+    streq r0, [r12, #DISPATCHING]
     bx lr
 .size gapless_clear_running, . - gapless_clear_running
 
@@ -703,6 +704,7 @@ gapless_limit_primary_slots:
     mov r0, #0
     str r0, [r12, #PHASE]
     str r0, [r12, #WAKE_COOKIE]
+    str r0, [r12, #DISPATCHING]
     ldr r0, [r12, #ENGINE]
     cmp r1, #5
     beq .Lcancel_reload
@@ -1196,6 +1198,18 @@ gapless_trch_acquire_hook:
     bx lr
 .ltorg
 .size gapless_trch_acquire_hook, . - gapless_trch_acquire_hook
+
+/* B at 0x0B4FA8 (2G) / 0x0B4C94 (1G), orig: push {r4, lr}.
+ * Runs bounded 1,500 ms VFS unmount loop before resuming stock epilogue 0x0B5000 / 0x0B4CEC.
+ */
+.global gapless_vfs_unmount_hook
+.type gapless_vfs_unmount_hook,%function
+gapless_vfs_unmount_hook:
+    push {r4, lr}
+    bl gapless_vfs_unmount_bounded
+    ldr pc, =FW_A_000B5000
+.ltorg
+.size gapless_vfs_unmount_hook, . - gapless_vfs_unmount_hook
 
 #if !defined(GAPLESS_WITH_JACK_RESUME)
 /* Standalone hooks when jack_resume is not linked. Preserve r0-r12, lr, CPSR_f. */

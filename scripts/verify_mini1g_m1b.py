@@ -251,12 +251,12 @@ def suite_2_gapless_hooks_and_overlays(
     assert _word(enhanced_osos, 0x020328) == 0x000C8104 + 21176
     assert _word(enhanced_osos, 0x0004B0) == tgt.bss_base + 21176
 
-    assert len(spec_1g.branch_hooks) == 44
+    assert len(spec_1g.branch_hooks) == 46
     assert len(spec_1g.overlay_jumps) == 4
     assert len(spec_1g.inline_blocks) == 2
     assert len(spec_1g.insn_edits) == 16
 
-    # 44 BranchHooks (incl. v1.3.1 stale-advance guards & Phase 38F-B skip/USB/MFIL hooks)
+    # 46 BranchHooks (incl. v1.3.1 stale-advance guards, Phase 38F-B skip/USB/MFIL hooks & Phase 40C-B bounded failsafes)
     for h in spec_1g.branch_hooks:
         mnem, target = _decode_arm_branch_target(h.offset, _word(enhanced_osos, h.offset))
         assert mnem == h.mnemonic, f"0x{h.offset:06X}: mnem {mnem} != {h.mnemonic}"
@@ -301,14 +301,14 @@ def suite_2_gapless_hooks_and_overlays(
         w = _word(enhanced_osos, e.offset)
         assert (w & 0x0FFF0000) == 0x02840000  # add r{2,3}, r4, #imm
 
-    assert len(manifest["applied"]["branch_hooks"]) == 44
+    assert len(manifest["applied"]["branch_hooks"]) == 46
     assert len(manifest["applied"]["overlay_jumps"]) == 4
     assert len(manifest["applied"]["inline_blocks"]) == 2
     assert len(manifest["applied"]["insn_edits"]) == 16
 
     return True, [
-        "PASS [Suite 2]: All 64 Mini 1G gapless patch sites verified "
-        "(44 BranchHooks, 4 scatter[3] OverlayJumps 0x40015718..0x40015A78, 2 InlineBlocks, 16 InsnEdits, 5 startup/scatter words)."
+        "PASS [Suite 2]: All 66 Mini 1G gapless patch sites verified "
+        "(46 BranchHooks, 4 scatter[3] OverlayJumps 0x40015718..0x40015A78, 2 InlineBlocks, 16 InsnEdits, 5 startup/scatter words)."
     ]
 
 
