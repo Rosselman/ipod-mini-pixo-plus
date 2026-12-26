@@ -163,7 +163,7 @@ hw_tone_reset_outptrs_hook:
 .size hw_tone_reset_outptrs_hook, .-hw_tone_reset_outptrs_hook
 
 /* Hook 4: Preferences::load sole epilogue (0x0AF228, orig: pop {r4, r5, r6, pc}).
- * Live: r4=prefs wrapper base. Syncs persisted prefs[0xB3D..0xB3E] to g_tone_cfg/bank.
+ * Live: r4=prefs wrapper base. Syncs persisted prefs[0xB17,0xB3D..0xB3E] to g_tone_cfg/bank.
  */
 .global hw_tone_prefs_load_hook
 .type hw_tone_prefs_load_hook, %function
@@ -172,6 +172,8 @@ hw_tone_prefs_load_hook:
     bl hw_tone_sync_prefs
 #ifdef HW_TONE_NEXT_PREFS_ARTIST_CHRONO
     b artist_chrono_prefs_load_hook
+#elif defined(HW_TONE_NEXT_PREFS_VOLUME_LIMIT)
+    b volume_prefs_load_hook
 #else
     mov r0, #1
     pop {r4, r5, r6, pc}
@@ -179,19 +181,22 @@ hw_tone_prefs_load_hook:
 .size hw_tone_prefs_load_hook, .-hw_tone_prefs_load_hook
 
 /* Hook 5: Preferences::reset_defaults epilogue (0x088CCC, orig: pop {r3, r4, r5, pc}).
- * Live: r4 = prefs + 8 (0xB3C-byte data struct). Zeroes prefs[0xB3D..0xB3E] at
- * [r4, #0xB35..0xB36] and sets g_tone_cfg = 0.
+ * Live: r4 = prefs + 8 (0xB3C-byte data struct). Zeroes prefs[0xB17] at [r4, #0xB0F]
+ * and prefs[0xB3D..0xB3E] at [r4, #0xB35..0xB36] and sets g_tone_cfg = 0.
  */
 .global hw_tone_prefs_reset_hook
 .type hw_tone_prefs_reset_hook, %function
 hw_tone_prefs_reset_hook:
     mov r12, #0
+    strb r12, [r4, #0xB0F]
     strb r12, [r4, #0xB35]
     strb r12, [r4, #0xB36]
     mov r0, #0
     bl hw_tone_sync_prefs
 #ifdef HW_TONE_NEXT_PREFS_ARTIST_CHRONO
     b artist_chrono_prefs_reset_hook
+#elif defined(HW_TONE_NEXT_PREFS_VOLUME_LIMIT)
+    b volume_prefs_reset_hook
 #else
     pop {r3, r4, r5, pc}
 #endif
@@ -206,7 +211,7 @@ hw_tone_settings_get_hook:
     ldr r12, =0x000061E0
     sub r12, r2, r12
     cmp r12, #4
-    bhi .Lht_sget_next
+    bhi .Lht_sget_preset
     sub sp, sp, #8
     push {r0-r3, r11, lr}
     mov r0, r5
@@ -239,6 +244,35 @@ hw_tone_settings_get_hook:
     cmp r1, r12
     ldreq pc, =FW_A_00070440
     ldr pc, =FW_A_00070A28
+.Lht_sget_preset:
+    ldr r12, =0x00006206
+    sub r12, r2, r12
+    cmp r12, #8
+    bhi .Lht_sget_next
+    ldr r12, =0x424D6170
+    cmp r1, r12
+    bne .Lht_sget_preset_prid
+    push {r0-r3, r11, lr}
+    mov r0, r5
+    mov r1, r2
+    bl hw_tone_get_preset_bmap
+    mov r12, r0
+    pop {r0-r3, r11, lr}
+    cmp r12, #0
+    ldreq pc, =FW_A_00070A28
+    mov r0, r12
+    ldr pc, =FW_A_00070A20
+.Lht_sget_preset_prid:
+    ldr r12, =0x70724944
+    cmp r1, r12
+    ldrne pc, =FW_A_00070A28
+    push {r0-r3, r12, lr}
+    mov r0, r5
+    mov r1, r2
+    bl hw_tone_is_preset_active
+    mov r11, r0
+    pop {r0-r3, r12, lr}
+    ldr pc, =FW_A_00070440
 .Lht_sget_next:
 #if defined(HW_TONE_NEXT_JACK_RESUME)
     b jack_resume_settings_get_hook
@@ -250,6 +284,8 @@ hw_tone_settings_get_hook:
     b repeat_one_get_hook
 #elif defined(HW_TONE_NEXT_ALARM_LIGHT)
     b alarm_get_hook
+#elif defined(HW_TONE_NEXT_VOLUME_LIMIT)
+    b volume_settings_get_hook
 #else
     mov r0, #0
     ldr pc, =FW_A_00070A34
@@ -266,7 +302,12 @@ hw_tone_settings_set_hook:
     ldr r12, =0x000061E1
     sub r12, r6, r12
     cmp r12, #4
+    bls .Lht_sset_match
+    ldr r12, =0x00006206
+    sub r12, r6, r12
+    cmp r12, #8
     bhi .Lht_sset_next
+.Lht_sset_match:
     push {r0-r3, r12, lr}
     mov r0, r4
     mov r2, r6
@@ -286,6 +327,8 @@ hw_tone_settings_set_hook:
     b repeat_one_set_hook
 #elif defined(HW_TONE_NEXT_ALARM_LIGHT)
     b alarm_set_hook
+#elif defined(HW_TONE_NEXT_VOLUME_LIMIT)
+    b volume_settings_set_hook
 #else
     mov r8, #0
     ldr pc, =FW_A_000C5EAC

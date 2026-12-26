@@ -210,7 +210,7 @@ int iem_audio_wm8711_vol(u8 *drv, u32 raw_vol) {
     return iem_audio_apply_locked(drv, raw_vol);
 }
 
-static void iem_audio_reapply_live(void) {
+void iem_audio_reapply_live(void) {
     u8 *drv = WM8711_DRV;
     u32 raw_vol;
 

@@ -121,8 +121,9 @@ def _check_ma_static_and_rd_rm(
 
         if "volume_limit" in feat_set:
             assert branch_hooks.get(0x088D68) == ("bl", "volume_load")
-            gcap = symbols.get("g_vol_limit_cap", 0)
-            assert BSS_BASE <= gcap < BSS_BASE + exp_bss and (gcap & 0x0C000000) == 0x04000000
+            for sym in ("g_vol_limit_cap", "g_eu_cap_state"):
+                gaddr = symbols.get(sym, 0)
+                assert BSS_BASE <= gaddr < BSS_BASE + exp_bss and (gaddr & 0x0C000000) == 0x04000000
         else:
             assert _word(enhanced_osos, 0x088D68) == 0xEB0098DB
 
@@ -588,7 +589,7 @@ def _check_hw_tone_dsp_emu(
         def reset_dsp_state() -> None:
             emu.write32(symbols["g_tone_cfg"], 0)
             emu.write32(symbols["g_tone_reset_seq"], 0)
-            for off in range(0, 72, 4):
+            for off in range(0, 452, 4):
                 emu.write32(symbols["g_tone_state"] + off, 0)
             for off in range(0, 56, 4):
                 emu.write32(symbols["g_tone_bank"] + off, 0)
@@ -601,6 +602,7 @@ def _check_hw_tone_dsp_emu(
                     emu.write32(symbols["g_bt_hp_plugged"], 1)
 
         def set_eq(b_raw: int, t_raw: int) -> None:
+            emu.write8(prefs + 0xB17, 0)
             emu.write8(prefs + 0xB3D, b_raw)
             emu.write8(prefs + 0xB3E, t_raw)
             call_abi(emu, symbols["hw_tone_sync_prefs"], prefs)
@@ -974,3 +976,64 @@ def run_mini2g_audio_verification(
     vl_ok, vl_details = _check_volume_limit_emu(enhanced_osos, symbols, feat_set, emu_cls)
     ht_ok, ht_details = _check_hw_tone_dsp_emu(enhanced_osos, symbols, feat_set, emu_cls)
     return (ma_ok and vl_ok and ht_ok), (ma_details + vl_details + ht_details)
+
+
+def main() -> int:
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import verify_build_141 as vb  # noqa: E402
+
+    all_ok = True
+    lines: list[str] = []
+
+    m2_osos = root / "build" / "mini2g_141_enhanced_osos.bin"
+    m2_elf = root / "build" / "enhanced_141.elf"
+    m2_man = root / "build" / "build_manifest.json"
+    if not (m2_osos.exists() and m2_elf.exists() and m2_man.exists()):
+        print("FAIL: Missing build/mini2g_141_enhanced_osos.bin, build/enhanced_141.elf, or build/build_manifest.json")
+        return 1
+    manifest_2g = json.loads(m2_man.read_text(encoding="utf-8"))
+    dis_2g = subprocess.run(
+        ["arm-none-eabi-objdump", "-d", str(m2_elf)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    ok_2g, det_2g = run_mini2g_audio_verification(
+        m2_osos.read_bytes(), m2_elf, manifest_2g, vb.ARMv4TEmu, vb._load_elf_symbols, dis_2g
+    )
+    all_ok = all_ok and ok_2g
+    lines.extend(det_2g)
+
+    ok_p40_2g, det_p40_2g = vb.verify_phase40b_eu_eq_rom_strict(
+        m2_osos.read_bytes(), m2_elf, manifest_2g["features"], target_name="mini2g", manifest=manifest_2g
+    )
+    all_ok = all_ok and ok_p40_2g
+    lines.extend(det_p40_2g)
+
+    m1_osos = root / "build" / "mini1g" / "mini1g_141_enhanced_osos.bin"
+    m1_elf = root / "build" / "mini1g" / "enhanced_141.elf"
+    m1_man = root / "build" / "mini1g" / "build_manifest.json"
+    if m1_osos.exists() and m1_elf.exists() and m1_man.exists():
+        manifest_1g = json.loads(m1_man.read_text(encoding="utf-8"))
+        ok_p40_1g, det_p40_1g = vb.verify_phase40b_eu_eq_rom_strict(
+            m1_osos.read_bytes(), m1_elf, manifest_1g["features"], target_name="mini1g", manifest=manifest_1g
+        )
+        all_ok = all_ok and ok_p40_1g
+        lines.extend(det_p40_1g)
+
+    if any(ln.startswith("SKIP ") for ln in lines):
+        all_ok = False
+        lines.append("FAIL: Unexpected SKIP line in verify_mini2g_audio.py")
+
+    for ln in lines:
+        print(ln)
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

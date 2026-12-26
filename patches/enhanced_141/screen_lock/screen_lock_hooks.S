@@ -26,6 +26,8 @@ screen_lock_prefs_load_hook:
     b       hw_tone_prefs_load_hook
 #elif defined(SL_NEXT_PREFS_ARTIST_CHRONO)
     b       artist_chrono_prefs_load_hook
+#elif defined(SL_NEXT_PREFS_VOLUME_LIMIT)
+    b       volume_prefs_load_hook
 #else
     mov     r0, #1
     pop     {r4, r5, r6, pc}
@@ -59,6 +61,8 @@ screen_lock_prefs_reset_hook:
     b       hw_tone_prefs_reset_hook
 #elif defined(SL_NEXT_PREFS_ARTIST_CHRONO)
     b       artist_chrono_prefs_reset_hook
+#elif defined(SL_NEXT_PREFS_VOLUME_LIMIT)
+    b       volume_prefs_reset_hook
 #else
     pop     {r3, r4, r5, pc}
 #endif
@@ -105,6 +109,8 @@ screen_lock_settings_get_hook:
     b       repeat_one_get_hook
 #elif defined(SL_NEXT_ALARM_LIGHT)
     b       alarm_get_hook
+#elif defined(SL_NEXT_VOLUME_LIMIT)
+    b       volume_settings_get_hook
 #else
     mov     r0, #0
     ldr     pc, =FW_A_00070A34
@@ -153,6 +159,8 @@ screen_lock_settings_set_hook:
     b       repeat_one_set_hook
 #elif defined(SL_NEXT_ALARM_LIGHT)
     b       alarm_set_hook
+#elif defined(SL_NEXT_VOLUME_LIMIT)
+    b       volume_settings_set_hook
 #else
     mov     r8, #0
     ldr     pc, =FW_A_000C5EAC

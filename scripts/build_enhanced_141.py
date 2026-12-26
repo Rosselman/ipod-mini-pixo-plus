@@ -1998,9 +1998,15 @@ def mutate_search_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_volume_limit_resources(composer: PixoResourceComposer) -> dict:
-    """Compose Option-A Volume Limit View/Menu/Str/TCmd resources into PixoResourceComposer."""
-    view_id, slider_id, err_id = 0x6120, 0x6121, 0x6122
+    """Compose Option-A Volume Limit View/Menu/Str/TCmd resources + EU Volume Cap row (0x6201)."""
+    view_id, slider_id, err_id, eu_cap_id = 0x6120, 0x6121, 0x6122, 0x6201
     open_atom, screen_atom, wheel_atom, up_atom, down_atom, save_atom = range(2287, 2293)
+    for tag in composer.headers:
+        if composer.has_key(tag, eu_cap_id):
+            raise ValueError(f"volume_limit key {tag} 0x{eu_cap_id:04X} already allocated")
+    for code in composer.locales:
+        if composer.has_locale_str(code, eu_cap_id):
+            raise ValueError(f"volume_limit locale {code!r} Str 0x{eu_cap_id:04X} already allocated")
 
     # 1. Root View 0x250D: append row cloned from 0x27B4 with prop = 0x6120
     root_blob = composer.get("View", 0x250D)
@@ -2040,7 +2046,7 @@ def mutate_volume_limit_resources(composer: PixoResourceComposer) -> dict:
     struct.pack_into("<4I", slider, 80, 256, 0, 256, 0)          # initial=256, min=0, max=256, dyn=0
     composer.put("View", view_id, struct.pack("<I", 3) + bytes(small) + bytes(slider) + bytes(large), require_new=True)
 
-    # 3. Settings Menu 0x278D: clone Contrast row [8], insert at index 4 (directly below Repeat)
+    # 3. Settings Menu 0x278D: clone Contrast row [8] (Volume Limit) + Repeat row [3] (EU Volume Cap 0x6201)
     menu = composer.get("Menu", 0x278D)
     if len(menu) != 604 or word(menu, 0) != 15:
         raise ValueError(f"Unexpected 1.4.1 Menu 0x278D layout (len={len(menu)}, count={word(menu, 0)})")
@@ -2049,11 +2055,27 @@ def mutate_volume_limit_resources(composer: PixoResourceComposer) -> dict:
         raise ValueError("Unexpected Contrast entry at Menu 0x278D[8]")
     for off, val in ((4, 0x22), (12, open_atom * 4 + 2), (20, view_id), (32, view_id)):
         struct.pack_into("<I", contrast_row, off, val)
-    composer.put("Menu", 0x278D, struct.pack("<I", 16) + menu[4:164] + bytes(contrast_row) + menu[164:])
+    repeat_row = bytearray(menu[4 + 3 * 40 : 4 + 4 * 40])
+    if (word(repeat_row, 4), word(repeat_row, 8), word(repeat_row, 12), word(repeat_row, 24), word(repeat_row, 28)) != (
+        0x26,
+        0x1B42,
+        2007 * 4 + 2,
+        0x27B9,
+        0x2780,
+    ):
+        raise ValueError("Unexpected Repeat entry at Menu 0x278D[3]")
+    for off, val in ((16, 0), (20, eu_cap_id), (24, eu_cap_id), (32, eu_cap_id)):
+        struct.pack_into("<I", repeat_row, off, val)
+    composer.put(
+        "Menu",
+        0x278D,
+        struct.pack("<I", 17) + menu[4:164] + bytes(contrast_row) + bytes(repeat_row) + menu[164:],
+    )
 
     # 4. Str resources
     composer.put("Str ", view_id, b"Volume Limit\x00", require_new=True)
     composer.put("Str ", err_id, b"Couldn't Set Limit\x00", require_new=True)
+    composer.put("Str ", eu_cap_id, b"EU Volume Cap\x00", require_new=True)
 
     # 5. TCmd 0x2380: extend (reading any prior hold_menu edit already in composer)
     tcmd_blob = composer.get("TCmd", 0x2380)
@@ -3302,7 +3324,8 @@ def mutate_skip_guard_resources(composer: PixoResourceComposer) -> dict:
     ab_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 24) == 0x27AB]
     repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
     mainmenu_matches = [
-        r for r in rows if len(r) == 40 and word(r, 24) == 0x278F and word(r, 28) == 0x2780
+        r for r in rows
+        if len(r) == 40 and word(r, 24) == 0x278F and word(r, 28) == 0x2780 and word(r, 32) == 0xFFAE
     ]
     if len(ab_idxs) != 1 or len(repeat_matches) != 1 or len(mainmenu_matches) != 1:
         raise ValueError(
@@ -4575,8 +4598,9 @@ def mutate_np_spoken_meta_resources(composer: PixoResourceComposer) -> dict:
 
 
 def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
-    """Replace Settings -> EQ (Menu 0x278D[9]) in-place with 5-row Hardware EQ submenu (0x61E0..0x61EA)."""
-    for k in range(0x61E0, 0x61F0):
+    """Replace Settings -> EQ (Menu 0x278D[9]) in-place with 5-row Hardware EQ submenu (0x61E0..0x61EA)
+    and insert scrollable 9-row EQ Presets radio submenu (0x6202..0x620E + BMap 0x6205)."""
+    for k in (*range(0x61E0, 0x61F0), *range(0x6202, 0x620F)):
         for tag in composer.headers:
             if composer.has_key(tag, k):
                 raise ValueError(f"hw_tone key {tag} 0x{k:04X} already allocated")
@@ -4584,8 +4608,17 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
             if composer.has_locale_str(code, k):
                 raise ValueError(f"hw_tone locale {code!r} Str 0x{k:04X} already allocated")
 
-    # 1. Root View 0x250D + View 0x61E1 (screen container from View 0x261A) + View 0x61E0 (list from View 0x278D)
-    root_rows = _append_root_view_row(composer, 0x2790, 0x61E1)
+    # 0. BMap 0x6205: 12x9 1bpp auto-inverting checkmark cloned from BMap 0x25AD header
+    b25ad = composer.get("BMap", 0x25AD)
+    if len(b25ad) != 64 or struct.unpack_from("<4I2H2I", b25ad, 0) != (0, 0, 9, 12, 4, 1, 0, 36):
+        raise ValueError("Unexpected stock BMap 0x25AD header for EQ Presets checkmark")
+    check_rows = (0x000, 0x006, 0x00E, 0x01C, 0x638, 0x770, 0x3E0, 0x1C0, 0x080)
+    b6205 = b25ad[:28] + b"".join(struct.pack(">HH", r << 4, 0) for r in check_rows)
+    composer.put("BMap", 0x6205, b6205, require_new=True)
+
+    # 1. Root View 0x250D + View 0x61E1/0x61E0 (Hardware EQ) + View 0x6203/0x6204/0x6202 (scrollable EQ Presets)
+    _append_root_view_row(composer, 0x2790, 0x61E1)
+    root_rows = _append_root_view_row(composer, 0x2790, 0x6203)
     v261a = bytearray(composer.get("View", 0x261A))
     if (
         len(v261a) != 96
@@ -4596,6 +4629,7 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         raise ValueError("Unexpected stock View 0x261A layout for hw_tone")
     struct.pack_into("<II", v261a, 16, 0x61E0, 0xFFFFFFFF)
     composer.put("View", 0x61E1, bytes(v261a), require_new=True)
+    _add_menu_screen_views(composer, 0x6203, 0x6204, 0x6202)
 
     v278d = composer.get("View", 0x278D)
     v278d_recs = pixo_records(v278d)
@@ -4607,13 +4641,15 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     ):
         raise ValueError("Unexpected stock View 0x278D layout for hw_tone")
     composer.put("View", 0x61E0, v278d, require_new=True)
+    composer.put("View", 0x6202, v278d, require_new=True)
 
-    # 2. TCmd 0x2380: dynamically allocate tone_open / tone_screen after max_atom (>= 2287)
+    # 2. TCmd 0x2380: dynamically allocate tone_open/tone_screen + eqp_open/eqp_screen after max_atom (>= 2287)
     tcmd_blob = composer.get("TCmd", 0x2380)
     max_atom, head, _, _, explicit_ids, footer, orig_funcs = tcmd_parse(tcmd_blob)
     tone_base = max(max_atom, 2287)
-    tone_open, tone_screen = tone_base, tone_base + 1
+    tone_open, tone_screen, eqp_open, eqp_screen = tone_base, tone_base + 1, tone_base + 2, tone_base + 3
     composer.meta["hw_tone_atoms"] = (tone_open, tone_screen)
+    composer.meta["eq_presets_atoms"] = (eqp_open, eqp_screen)
 
     opening = (
         tcmd_call(1751, tcmd_int(0x80), tcmd_int(0x27BE))
@@ -4627,33 +4663,54 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         + tcmd_call(1718, tcmd_int(0x61E1))
         + b"\x43\x05"
     )
+    eqp_opening = (
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(0x6202))
+        + tcmd_method(0x74, tcmd_sym(eqp_screen), owner=0x8A9)
+        + tcmd_call(1802)
+        + b"\x43\x05"
+    )
+    eqp_screen_code = (
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(0x6202))
+        + tcmd_call(1744)
+        + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
+        + tcmd_call(1718, tcmd_int(0x6203))
+        + tcmd_method(0x89, tcmd_int(0x261F), owner=0x8AA)
+        + b"\x43\x05"
+    )
     added = [
         (tone_open, 1, 0, 4, opening),
         (tone_screen, 1, 0, 4, screen),
+        (eqp_open, 1, 0, 4, eqp_opening),
+        (eqp_screen, 1, 0, 4, eqp_screen_code),
     ]
     composer.put(
         "TCmd",
         0x2380,
         tcmd_serialize(
             tcmd_blob,
-            tone_screen + 1,
+            eqp_screen + 1,
             head,
-            explicit_ids + (tone_open, tone_screen),
+            explicit_ids + (tone_open, tone_screen, eqp_open, eqp_screen),
             footer,
             list(orig_funcs) + added,
         ),
     )
 
-    # 3. Mutate Settings Menu 0x278D Row 'EQ' in-place (preserves exact row count) + build 5-row Menu 0x61E0
+    # 3. Mutate Settings Menu 0x278D Row 'EQ' in-place, insert 'EQ Presets' chevron row right after EQ,
+    #    build 5-row Menu 0x61E0 and 9-row scrollable radio Menu 0x6202.
     rows = pixo_records(composer.get("Menu", 0x278D))
     eq_idxs = [
         i for i, r in enumerate(rows)
         if len(r) == 40 and word(r, 24) == 0x27BD and word(r, 32) == 0x27BE
     ]
     repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
-    if len(eq_idxs) != 1 or len(repeat_matches) != 1:
+    mainmenu_matches = [
+        r for r in rows
+        if len(r) == 40 and word(r, 24) == 0x278F and word(r, 28) == 0x2780 and word(r, 32) == 0xFFAE
+    ]
+    if len(eq_idxs) != 1 or len(repeat_matches) != 1 or len(mainmenu_matches) != 1:
         raise ValueError(
-            f"Unexpected Settings Menu 0x278D layout for hw_tone (eq={eq_idxs}, repeat={len(repeat_matches)})"
+            f"Unexpected Settings Menu 0x278D layout for hw_tone (eq={eq_idxs}, repeat={len(repeat_matches)}, main={len(mainmenu_matches)})"
         )
     eq_idx = eq_idxs[0]
     eq_row = bytearray(rows[eq_idx])
@@ -4667,8 +4724,12 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         raise ValueError("Unexpected Settings Menu 0x278D EQ template row")
     struct.pack_into("<I", eq_row, 12, tone_open * 4 + 2)
     struct.pack_into("<I", eq_row, 24, 0x61E0)
+    eqp_chev = bytearray(mainmenu_matches[0])
+    for off, val in ((4, 0x22), (12, eqp_open * 4 + 2), (16, 0), (20, 0x6202), (32, 0x6202)):
+        struct.pack_into("<I", eqp_chev, off, val)
     new_278d = list(rows)
     new_278d[eq_idx] = bytes(eq_row)
+    new_278d.insert(eq_idx + 1, bytes(eqp_chev))
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
 
     template = repeat_matches[0]
@@ -4692,7 +4753,17 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     sub_rows.append(bytes(rst_row))
     composer.put("Menu", 0x61E0, struct.pack("<I", len(sub_rows)) + b"".join(sub_rows), require_new=True)
 
-    # 4. MAIN Str resources 0x61E1..0x61EA
+    preset_sids = (0x27E4, 0x2851, 0x2841, 0x284A, 0x2844, 0x2847, 0x2842, 0x2856, 0x2854)
+    eqp_rows = []
+    for idx, sid in enumerate(preset_sids):
+        prop = 0x6206 + idx
+        row = bytearray(template)
+        for off, val in ((16, 0), (20, sid), (24, prop), (32, prop)):
+            struct.pack_into("<I", row, off, val)
+        eqp_rows.append(bytes(row))
+    composer.put("Menu", 0x6202, struct.pack("<I", len(eqp_rows)) + b"".join(eqp_rows), require_new=True)
+
+    # 4. MAIN Str resources 0x61E1..0x61EA + 0x6202
     entries = (
         (0x61E1, b"Bass\x00"),
         (0x61E2, b"Treble\x00"),
@@ -4704,6 +4775,7 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
         (0x61E8, b"200 Hz\x00"),
         (0x61E9, b"8 kHz\x00"),
         (0x61EA, b"4 kHz\x00"),
+        (0x6202, b"EQ Presets\x00"),
     )
     for key, blob in entries:
         composer.put("Str ", key, blob, require_new=True)
@@ -4711,12 +4783,14 @@ def mutate_hw_tone_resources(composer: PixoResourceComposer) -> dict:
     info = {
         "feature": "hw_tone",
         "root_view_rows": root_rows,
-        "views": ["0x61E0", "0x61E1"],
-        "menus": ["0x278D", "0x61E0"],
+        "views": ["0x61E0", "0x61E1", "0x6202", "0x6203", "0x6204"],
+        "menus": ["0x278D", "0x61E0", "0x6202"],
+        "bmaps": ["0x6205"],
         "menu_278d_row_index": eq_idx,
         "menu_278d_rows": len(new_278d),
         "menu_61e0_rows": len(sub_rows),
-        "tcmd_atoms": [tone_open, tone_screen],
+        "menu_6202_rows": len(eqp_rows),
+        "tcmd_atoms": [tone_open, tone_screen, eqp_open, eqp_screen],
         "str_ids": [f"0x{key:04X}" for key, _ in entries],
     }
     composer.change_log.append(info)
@@ -5375,13 +5449,22 @@ def mutate_iem_audio_resources(composer: PixoResourceComposer) -> dict:
         ),
     )
 
-    # 3. Insert Audio Output chevron row in Settings Menu 0x278D right after EQ + build 4-row Menu 0x6182
+    # 3. Insert Audio Output chevron row in Settings Menu 0x278D right after EQ Presets (0x6202) or EQ (0x27BE)
     rows = pixo_records(composer.get("Menu", 0x278D))
+    eqp_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 32) == 0x6202]
     eq_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 32) == 0x27BE]
     repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
-    if len(eq_idxs) != 1 or len(repeat_matches) != 1:
+    if len(eqp_idxs) == 1:
+        insert_at = eqp_idxs[0] + 1
+    elif len(eqp_idxs) == 0 and len(eq_idxs) == 1:
+        insert_at = eq_idxs[0] + 1
+    else:
         raise ValueError(
-            f"Unexpected Settings Menu 0x278D layout for iem_audio (eq={eq_idxs}, repeat={len(repeat_matches)})"
+            f"Unexpected Settings Menu 0x278D layout for iem_audio (eqp={eqp_idxs}, eq={eq_idxs})"
+        )
+    if len(repeat_matches) != 1:
+        raise ValueError(
+            f"Unexpected Settings Menu 0x278D layout for iem_audio (repeat={len(repeat_matches)})"
         )
     template = repeat_matches[0]
     if (word(template, 4), word(template, 8), word(template, 12), word(template, 28)) != (
@@ -5395,7 +5478,6 @@ def mutate_iem_audio_resources(composer: PixoResourceComposer) -> dict:
     chev = bytearray(template)
     for off, val in ((12, iem_open * 4 + 2), (16, 0), (20, 0x6182), (24, 0x6182), (32, 0x6182)):
         struct.pack_into("<I", chev, off, val)
-    insert_at = eq_idxs[0] + 1
     new_278d = rows[:insert_at] + [bytes(chev)] + rows[insert_at:]
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
 
@@ -6101,7 +6183,7 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
 def mutate_settings_submenus_resources(composer: PixoResourceComposer) -> dict:
     """Reorganize Settings Menu 0x278D into Sound (0x6173), Display (0x6174), and Playback (0x6175) submenus."""
     specs = (
-        (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x27BE, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
+        (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x6201, 0x27BE, 0x6202, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
         (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
         (0x6175, 0x6112, 0x6115, b"Playback\x00", (0xFFDE, 0x617E, 0x6178, 0x6179)),
     )
@@ -6632,6 +6714,7 @@ def build_hold_menu_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
 ) -> FeatureSpec:
@@ -6645,6 +6728,7 @@ def build_hold_menu_feature(
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
         ("ARTIST_CHRONO", with_artist_chrono),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"HM_NEXT_PREFS_{cname}")
@@ -6662,6 +6746,7 @@ def build_hold_menu_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"HM_NEXT_{cname}")
@@ -6698,26 +6783,55 @@ def build_hold_menu_feature(
 
 
 def build_volume_limit_feature(
-    with_iem_audio: bool = False, with_bt_accessory: bool = False
+    with_iem_audio: bool = False,
+    with_bt_accessory: bool = False,
+    has_upstream_prefs: bool = False,
+    has_upstream_settings: bool = False,
 ) -> FeatureSpec:
-    """Return the modular FeatureSpec for 1.4.1 persistent Volume Limit + WM8711LG post-trim ceiling."""
+    """Return the modular FeatureSpec for 1.4.1 persistent Volume Limit, EU Volume Cap & WM8711LG post-trim ceiling."""
     vdir = PATCHES_DIR / "volume_limit"
     c_sources = [vdir / "volume.c"]
-    asm_sources: list[Path] = []
-    defines = ("VOL_LIMIT_WITH_BT_ACC",) if with_bt_accessory else ()
-    keep_syms = ["volume_load", "volume_control", "g_vol_limit_cap"]
+    asm_sources = [vdir / "volume_hooks.S"]
+    defines: list[str] = []
+    if with_bt_accessory:
+        defines.append("VOL_LIMIT_WITH_BT_ACC")
+    if with_iem_audio:
+        defines.append("VOL_LIMIT_WITH_IEM_AUDIO")
+    keep_syms = [
+        "volume_load",
+        "volume_control",
+        "volume_prefs_load_hook",
+        "volume_prefs_reset_hook",
+        "volume_settings_get_hook",
+        "volume_settings_set_hook",
+        "volume_sync_prefs",
+        "volume_reset_prefs",
+        "volume_get",
+        "volume_set",
+        "g_vol_limit_cap",
+        "g_eu_cap_state",
+    ]
     branch_hooks = [BranchHook(0x088D68, 0xEB0098DB, "volume_load", "bl")]
+    if not has_upstream_prefs:
+        branch_hooks.extend([
+            BranchHook(0x0AF228, 0xE8BD8070, "volume_prefs_load_hook", "b"),
+            BranchHook(0x088CCC, 0xE8BD8038, "volume_prefs_reset_hook", "b"),
+        ])
+    if not has_upstream_settings:
+        branch_hooks.extend([
+            BranchHook(0x070A30, 0xE3A00000, "volume_settings_get_hook", "b"),
+            BranchHook(0x0C5EA8, 0xE3A08000, "volume_settings_set_hook", "b"),
+        ])
     if not with_iem_audio:
         c_sources.append(vdir / "volume_output.c")
-        asm_sources.append(vdir / "volume_hooks.S")
-        keep_syms.extend(["volume_wm8711_vol_hook", "volume_wm8711_vol"])
+        keep_syms.extend(["volume_wm8711_vol_hook", "volume_wm8711_vol", "volume_reapply_live"])
         if not with_bt_accessory:
             branch_hooks.append(BranchHook(0x146440, 0xE92D407C, "volume_wm8711_vol_hook", "b"))
     return FeatureSpec(
         name="volume_limit",
         c_sources=tuple(c_sources),
         asm_sources=tuple(asm_sources),
-        defines=defines,
+        defines=tuple(defines),
         keep_symbols=tuple(keep_syms),
         branch_hooks=tuple(branch_hooks),
         ptr_edits=(PtrEdit(0x1C7DC8, 0x0001BACC, "volume_control"),),
@@ -7019,11 +7133,13 @@ def build_alarm_light_feature(
     with_stopwatch: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
+    with_volume_limit: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 Alarm Backlight wake illumination & Settings toggle."""
     cdir = PATCHES_DIR / "clock_pomodoro"
+    defines: list[str] = ["ALARM_LIGHT_NEXT_VOLUME_LIMIT"] if with_volume_limit else []
     branch_hooks = [
         BranchHook(0x1504A4, 0x1BFD115F, "alarm_wake", "blne"),
         BranchHook(0x15051C, 0x1BFD1141, "alarm_wake", "blne"),
@@ -7038,6 +7154,7 @@ def build_alarm_light_feature(
         name="alarm_light",
         c_sources=(cdir / "alarm_light.c",),
         asm_sources=(cdir / "alarm_light_hooks.S",),
+        defines=tuple(defines),
         keep_symbols=(
             "alarm_wake",
             "alarm_get_hook",
@@ -7053,6 +7170,7 @@ def build_alarm_light_feature(
 def build_media_actions_feature(
     with_otg: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_skip_guard: bool = False,
     with_stopwatch: bool = False,
     with_screen_lock: bool = False,
@@ -7067,6 +7185,8 @@ def build_media_actions_feature(
         defines.append("MEDIA_ACTIONS_WITH_OTG")
     if with_alarm_light:
         defines.append("MEDIA_ACTIONS_WITH_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("MEDIA_ACTIONS_NEXT_VOLUME_LIMIT")
     return FeatureSpec(
         name="media_actions",
         c_sources=(mdir / "media_actions.c",),
@@ -7094,6 +7214,7 @@ def build_media_actions_feature(
 def build_skip_guard_feature(
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_header_battery: bool = False,
     with_stopwatch: bool = False,
     with_screen_lock: bool = False,
@@ -7108,6 +7229,8 @@ def build_skip_guard_feature(
         defines.append("SKIP_GUARD_NEXT_MEDIA_ACTIONS")
     elif with_alarm_light:
         defines.append("SKIP_GUARD_NEXT_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("SKIP_GUARD_NEXT_VOLUME_LIMIT")
     return FeatureSpec(
         name="skip_guard",
         c_sources=(sdir / "skip_guard.c",),
@@ -7386,6 +7509,7 @@ def build_header_battery_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_jack_resume: bool = False,
     with_hw_tone: bool = False,
     with_artist_chrono: bool = False,
@@ -7409,6 +7533,8 @@ def build_header_battery_feature(
         defines.append("HEADER_BATTERY_NEXT_MEDIA_ACTIONS")
     elif with_alarm_light:
         defines.append("HEADER_BATTERY_NEXT_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("HEADER_BATTERY_NEXT_VOLUME_LIMIT")
     branch_hooks = [
         BranchHook(0x03BEB4, 0xE92D4038, "header_battery_select_hook", "b"),
         BranchHook(0x0DA800, 0xE92D40F8, "header_battery_update_all_hook", "b"),
@@ -7534,6 +7660,7 @@ def build_jack_resume_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_hw_tone: bool = False,
     with_artist_chrono: bool = False,
     with_iem_audio: bool = False,
@@ -7559,6 +7686,8 @@ def build_jack_resume_feature(
         defines.append("JACK_RESUME_NEXT_MEDIA_ACTIONS")
     elif with_alarm_light:
         defines.append("JACK_RESUME_NEXT_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("JACK_RESUME_NEXT_VOLUME_LIMIT")
     branch_hooks = [
         BranchHook(0x07AA6C, 0xE92D4010, "jack_resume_jack_hook", "b"),
         BranchHook(0x0A2E00, 0xE92D40F8, "jack_resume_toggle_pause_hook", "b"),
@@ -7652,6 +7781,7 @@ def build_hw_tone_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_artist_chrono: bool = False,
     with_iem_audio: bool = False,
     with_bt_accessory: bool = False,
@@ -7671,6 +7801,8 @@ def build_hw_tone_feature(
         defines.append("HW_TONE_WITH_BT_ACC")
     if with_artist_chrono:
         defines.append("HW_TONE_NEXT_PREFS_ARTIST_CHRONO")
+    elif with_volume_limit:
+        defines.append("HW_TONE_NEXT_PREFS_VOLUME_LIMIT")
     if with_jack_resume:
         defines.append("HW_TONE_NEXT_JACK_RESUME")
     elif with_header_battery:
@@ -7681,6 +7813,8 @@ def build_hw_tone_feature(
         defines.append("HW_TONE_NEXT_MEDIA_ACTIONS")
     elif with_alarm_light:
         defines.append("HW_TONE_NEXT_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("HW_TONE_NEXT_VOLUME_LIMIT")
     branch_hooks = [
         BranchHook(0x151424, 0xEBFB3E19, "hw_tone_pcm_hook", "bl"),
         BranchHook(0x14E8B8, 0xE92D4070, "hw_tone_output_stop_hook", "b"),
@@ -7723,6 +7857,8 @@ def build_hw_tone_feature(
             "hw_tone_sync_prefs",
             "hw_tone_process_pcm",
             "hw_tone_get",
+            "hw_tone_get_preset_bmap",
+            "hw_tone_is_preset_active",
             "hw_tone_set",
             "hw_tone_biquad_ch",
             "hw_tone_biquad_mono",
@@ -7755,6 +7891,7 @@ def build_artist_chrono_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_iem_audio: bool = False,
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
@@ -7773,6 +7910,8 @@ def build_artist_chrono_feature(
         defines.append("ARTIST_CHRONO_WITH_LETTERS_SCROLL")
         if with_disc_headings:
             defines.append("ARTIST_CHRONO_WHEEL_NEXT_DISCS")
+    if with_volume_limit:
+        defines.append("ARTIST_CHRONO_NEXT_PREFS_VOLUME_LIMIT")
     if with_hw_tone:
         defines.append("ARTIST_CHRONO_NEXT_HW_TONE")
     elif with_jack_resume:
@@ -7785,6 +7924,8 @@ def build_artist_chrono_feature(
         defines.append("ARTIST_CHRONO_NEXT_MEDIA_ACTIONS")
     elif with_alarm_light:
         defines.append("ARTIST_CHRONO_NEXT_ALARM_LIGHT")
+    elif with_volume_limit:
+        defines.append("ARTIST_CHRONO_NEXT_VOLUME_LIMIT")
 
     branch_hooks = [
         BranchHook(0x048F58, 0xEB023C84, "artist_chrono_album_index_hook", "bl"),
@@ -8050,6 +8191,8 @@ def build_iem_audio_feature(
         defines.append("IEM_NEXT_HW_TONE_PREFS")
     elif with_artist_chrono:
         defines.append("IEM_NEXT_PREFS_ARTIST_CHRONO")
+    elif with_volume_limit:
+        defines.append("IEM_NEXT_PREFS_VOLUME_LIMIT")
     for cname, enabled in (
         ("ARTIST_CHRONO", with_artist_chrono),
         ("HW_TONE", with_hw_tone),
@@ -8058,6 +8201,7 @@ def build_iem_audio_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"IEM_NEXT_{cname}")
@@ -8071,6 +8215,7 @@ def build_iem_audio_feature(
         "iem_audio_settings_get_hook",
         "iem_audio_settings_set_hook",
         "iem_audio_wm8711_vol",
+        "iem_audio_reapply_live",
         "iem_audio_process_pcm",
         "iem_audio_on_hp_change",
         "iem_audio_sync_prefs",
@@ -8157,6 +8302,8 @@ def build_bt_accessory_feature(
         defines.append("BT_ACC_WITH_LYRICS")
     if not with_iem_audio and not with_hw_tone and with_artist_chrono:
         defines.append("BT_ACC_NEXT_PREFS_ARTIST_CHRONO")
+    elif not with_iem_audio and not with_hw_tone and with_volume_limit:
+        defines.append("BT_ACC_NEXT_PREFS_VOLUME_LIMIT")
     for cname, enabled in (
         ("IEM_AUDIO", with_iem_audio),
         ("ARTIST_CHRONO", with_artist_chrono),
@@ -8166,6 +8313,7 @@ def build_bt_accessory_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"BT_ACC_NEXT_{cname}")
@@ -8242,6 +8390,7 @@ def build_display_opts_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_stopwatch: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
@@ -8260,6 +8409,7 @@ def build_display_opts_feature(
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
         ("ARTIST_CHRONO", with_artist_chrono),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"DISPLAY_OPTS_NEXT_PREFS_{cname}")
@@ -8274,6 +8424,7 @@ def build_display_opts_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"DISPLAY_OPTS_NEXT_{cname}")
@@ -8353,6 +8504,7 @@ def build_stopwatch_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_up_next: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
@@ -8383,6 +8535,7 @@ def build_stopwatch_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"STOPWATCH_NEXT_{cname}")
@@ -8450,6 +8603,7 @@ def build_screen_lock_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_browse_backstack: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -8484,6 +8638,7 @@ def build_screen_lock_feature(
         ("IEM_AUDIO", with_iem_audio),
         ("HW_TONE", with_hw_tone),
         ("ARTIST_CHRONO", with_artist_chrono),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"SL_NEXT_PREFS_{cname}")
@@ -8501,6 +8656,7 @@ def build_screen_lock_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"SL_NEXT_{cname}")
@@ -8604,6 +8760,7 @@ def build_lyrics_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_search: bool = False,
     with_browse_backstack: bool = False,
     with_np_actions: bool = False,
@@ -8645,6 +8802,7 @@ def build_lyrics_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"LYRICS_NEXT_SETTINGS_{cname}")
@@ -8757,6 +8915,7 @@ def build_search_feature(
     with_skip_guard: bool = False,
     with_media_actions: bool = False,
     with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
     with_np_actions: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for Phase 35B Music -> Search."""
@@ -8796,6 +8955,7 @@ def build_search_feature(
         ("SKIP_GUARD", with_skip_guard),
         ("MEDIA_ACTIONS", with_media_actions),
         ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
     ):
         if enabled:
             defines.append(f"SEARCH_NEXT_SETTINGS_{cname}")
@@ -9100,7 +9260,7 @@ def compile_and_link_features(
         (21176 if "gapless" in feat_names else 0)
         + (4 if (feat_names & modal_mask_features) else 0)
         + (60 if "np_actions" in feat_names else 0)
-        + (4 if "volume_limit" in feat_names else 0)
+        + (8 if "volume_limit" in feat_names else 0)
         + (4 if "lcd_serialization" in feat_names else 0)
         + (4 if "alarm_pattern" in feat_names else 0)
         + (720 if "pomodoro" in feat_names else 0)
@@ -9109,7 +9269,7 @@ def compile_and_link_features(
         + (4 if "sleep_eot" in feat_names else 0)
         + (4 if "jack_resume" in feat_names else 0)
         + (16 if "np_spoken_meta" in feat_names else 0)
-        + (136 if "hw_tone" in feat_names else 0)
+        + (516 if "hw_tone" in feat_names else 0)
         + (2712 if "browse_backstack" in feat_names else 0)
         + (152 if "up_next" in feat_names else 0)
         + (24 if "smart_scrobble" in feat_names else 0)
@@ -10014,9 +10174,34 @@ def main() -> int:
                 with_skip_shuffle=("skip_shuffle" in feature_set),
             )
         if name == "volume_limit":
+            upstream_prefs = any(
+                f in feature_set
+                for f in ("hold_menu", "screen_lock", "bt_accessory", "iem_audio", "hw_tone", "artist_chrono")
+            ) or has_display_opts
+            upstream_settings = any(
+                f in feature_set
+                for f in (
+                    "search",
+                    "lyrics",
+                    "hold_menu",
+                    "screen_lock",
+                    "stopwatch",
+                    "bt_accessory",
+                    "iem_audio",
+                    "artist_chrono",
+                    "hw_tone",
+                    "jack_resume",
+                    "header_battery",
+                    "skip_guard",
+                    "media_actions",
+                    "alarm_light",
+                )
+            ) or has_display_opts
             return build_volume_limit_feature(
                 with_iem_audio=("iem_audio" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
+                has_upstream_prefs=upstream_prefs,
+                has_upstream_settings=upstream_settings,
             )
         if name == "np_actions":
             return build_np_actions_feature(
@@ -10045,6 +10230,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
             )
@@ -10064,6 +10250,7 @@ def main() -> int:
                 with_stopwatch=("stopwatch" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
             )
@@ -10071,6 +10258,7 @@ def main() -> int:
             return build_media_actions_feature(
                 with_otg=("otg_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_skip_guard=(
                     has_display_opts
                     or "skip_guard" in feature_set
@@ -10091,6 +10279,7 @@ def main() -> int:
             return build_skip_guard_feature(
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_header_battery=(
                     has_display_opts
                     or "header_battery" in feature_set
@@ -10116,6 +10305,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_jack_resume=("jack_resume" in feature_set),
                 with_hw_tone=("hw_tone" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
@@ -10134,6 +10324,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_hw_tone=("hw_tone" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
@@ -10153,6 +10344,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_artist_chrono=("artist_chrono" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
@@ -10174,6 +10366,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_iem_audio=("iem_audio" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
@@ -10266,6 +10459,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_up_next=("up_next" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
@@ -10288,6 +10482,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10313,6 +10508,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_search=("search" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_np_actions=("np_actions" in feature_set),
@@ -10338,6 +10534,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_np_actions=("np_actions" in feature_set),
             )
         if name == "play_next":
@@ -10396,6 +10593,7 @@ def main() -> int:
                 with_skip_guard=("skip_guard" in feature_set),
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),

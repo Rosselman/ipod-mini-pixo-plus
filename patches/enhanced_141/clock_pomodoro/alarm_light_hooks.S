@@ -31,8 +31,12 @@ alarm_get_hook:
     ldreq pc, =FW_A_000709DC
     ldr pc, =FW_A_00070A28
 .Lunknown_get:
+#ifdef ALARM_LIGHT_NEXT_VOLUME_LIMIT
+    b volume_settings_get_hook
+#else
     mov r0, #0
     ldr pc, =FW_A_00070A34
+#endif
 .size alarm_get_hook, .-alarm_get_hook
 .ltorg
 
@@ -52,7 +56,11 @@ alarm_set_hook:
     pop {r0-r3, r12, lr}
     ldr pc, =FW_A_000C5EAC
 .Lunknown_set:
+#ifdef ALARM_LIGHT_NEXT_VOLUME_LIMIT
+    b volume_settings_set_hook
+#else
     mov r8, #0
     ldr pc, =FW_A_000C5EAC
+#endif
 .size alarm_set_hook, .-alarm_set_hook
 .ltorg

@@ -15,6 +15,12 @@ typedef short s16;
 #define CALL(a, t) ((t)(a))
 
 extern volatile u32 g_vol_limit_cap;
+#ifdef VOL_LIMIT_WITH_BT_ACC
+extern u32 bt_acc_current_raw_vol(void);
+extern void bt_acc_refresh_lo(u32 raw_vol);
+#endif
+
+#define WM8711_DRV ((u8 *)FW_A_14503D54)
 
 static u32 vol_udiv(u32 num, u32 den) {
     u32 q = 0u;
@@ -84,4 +90,25 @@ int volume_wm8711_vol(u8 *drv, u32 raw_vol) {
     sh_l = HALF(drv, 0x4Cu + (reg_l << 1));
     val_l = (sh_l & ~0x7Fu) | reg | 0x180u;
     return CALL(FW_A_00156E58, int (*)(u8 *, u32, u32))(drv, reg_l, val_l) != 0 ? 1 : 0;
+}
+
+void volume_reapply_live(void) {
+    u8 *drv = WM8711_DRV;
+    u32 raw_vol;
+
+#ifdef VOL_LIMIT_WITH_BT_ACC
+    bt_acc_refresh_lo(bt_acc_current_raw_vol());
+#endif
+    if (CALL(FW_A_00105B9C, u32 (*)(void))() == 0u)
+        return;
+    if (WORD(drv, 0x60u) == 0u || WORD(drv, 0x18u) == 0u)
+        return;
+
+    raw_vol = (u32)HALF((u8 *)FW_A_10390514, 0u);
+    if (raw_vol > 127u)
+        raw_vol = 127u;
+
+    CALL(FW_A_00112544, void (*)(u8 *))(drv + 0x20u);
+    volume_wm8711_vol(drv, raw_vol);
+    CALL(FW_A_00114D3C, void (*)(u8 *))(drv + 0x20u);
 }

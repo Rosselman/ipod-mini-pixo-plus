@@ -1,20 +1,84 @@
-/* Volume Limit for Mini 2G 1.4.1: the visible native slider owns the draft;
- * prefs+0xb48 owns the effective runtime ceiling. Two checked Device records
- * retain the preceding valid setting across a short write. Single 4B uncached
- * mirror word g_vol_limit_cap synchronizes CPU prefs -> COP/CPU codec hooks.
+/* Volume Limit & EU Volume Cap for Mini 2G/1G 1.4.1: the visible native slider
+ * owns the Volume Limit draft; prefs[0xB16] persists EU Volume Cap (0xA0 Off /
+ * 0xA1 On, seeded from hardware SysCfg[+0x138] & 1); prefs+0xb48 owns the
+ * effective runtime ceiling = min(regional_max, user_vol_limit). Two checked
+ * Device records retain the preceding valid Volume Limit across a short write.
+ * Uncached mirror words g_vol_limit_cap & g_eu_cap_state synchronize CPU prefs
+ * to COP/CPU codec hooks.
  */
 #include "../common/fw_addrs.h"
 typedef unsigned char u8;
+typedef unsigned short u16;
 typedef unsigned int u32;
 #define WORD(p, o) (*(u32 *)((u8 *)(p) + (o)))
 #define CALL(a, t) ((t)(a))
 
-/* Uncached 0x1452xxxx mirror: 0 = uninitialized, else 0x80000000 | cap_256. */
+/* Uncached 0x1452xxxx mirrors (8 B .bss total):
+ *   g_vol_limit_cap: 0 = uninitialized, else 0x80000000 | effective_cap_256.
+ *   g_eu_cap_state:  bit 31 = init, bits [16:8] = user_vol_limit (0..256), bit 0 = eu_on.
+ */
 volatile u32 g_vol_limit_cap;
+volatile u32 g_eu_cap_state;
+
 #ifdef VOL_LIMIT_WITH_BT_ACC
 extern u32 bt_acc_current_raw_vol(void);
 extern void bt_acc_refresh_lo(u32 raw_vol);
 #endif
+#ifdef VOL_LIMIT_WITH_IEM_AUDIO
+extern void iem_audio_reapply_live(void);
+#else
+extern void volume_reapply_live(void);
+#endif
+
+static u32 resolve_eu_on(u8 *prefs) {
+    if (prefs) {
+        u8 raw = prefs[0xB16u];
+        if ((raw & 0xFEu) != 0xA0u) {
+            u32 hw = CALL(FW_A_00075EFC, int (*)(void))() ? 1u : 0u;
+            prefs[0xB16u] = (u8)(0xA0u | hw);
+            return hw;
+        }
+        return (u32)(raw & 1u);
+    }
+    if ((g_eu_cap_state & 0x80000000u) != 0u)
+        return g_eu_cap_state & 1u;
+    return CALL(FW_A_00075EFC, int (*)(void))() ? 1u : 0u;
+}
+
+static u32 current_user_limit(void) {
+    if ((g_eu_cap_state & 0x80000000u) != 0u) {
+        u32 cap = (g_eu_cap_state >> 8) & 0x1FFu;
+        return (cap <= 256u) ? cap : 256u;
+    }
+    return 256u;
+}
+
+static u32 calc_eff_cap(u32 eu_on, u32 user_cap) {
+    u32 rmax = eu_on ? 216u : 256u;
+    return (user_cap < rmax) ? user_cap : rmax;
+}
+
+static void refresh_live_output(void) {
+#ifdef VOL_LIMIT_WITH_IEM_AUDIO
+    iem_audio_reapply_live();
+#else
+    volume_reapply_live();
+#endif
+}
+
+static u8 *safe_resolve_media_ui(void) {
+    u8 *svc = CALL(FW_A_000623FC, u8 *(*)(u32))(0x3300u);
+    if (!svc || WORD(svc, 0u) == 0u)
+        return 0;
+    return CALL(FW_A_0005B224, u8 *(*)(u8 *, u32))(svc, 0x3300u);
+}
+
+static void notify_settings_prop(u8 *settings, u32 prop) {
+    u32 vt = settings ? WORD(settings, 0u) : 0u;
+    if (!vt)
+        return;
+    CALL(vt + WORD((u8 *)vt, 0x48u), void (*)(u8 *, u32, u32))(settings, 0x2A2A2A2Au, prop);
+}
 
 typedef struct {
     u32 magic, generation, generation_inverse, cap, cap_inverse;
@@ -106,18 +170,103 @@ static int save_record(u32 cap) {
 /* Hook BL 0x0af0dc at 0x088d68 in prefs constructor. */
 int volume_load(u8 *prefs) {
     int result = CALL(FW_A_000AF0DC, int (*)(u8 *))(prefs);
+    u32 eu_on = resolve_eu_on(prefs);
     Record records[2];
     int latest = newest(records, 0);
-    if (latest >= 0 && records[latest].cap < WORD(prefs, 0xb48))
-        WORD(prefs, 0xb48) = records[latest].cap;
-    u32 cap = WORD(prefs, 0xb48);
-    if (cap > 256u)
-        cap = 256u;
-    g_vol_limit_cap = 0x80000000u | cap;
+    u32 user_cap = (latest >= 0 && records[latest].cap <= 256u) ? records[latest].cap : 256u;
+    u32 eff_cap = calc_eff_cap(eu_on, user_cap);
+    WORD(prefs, 0xb48) = eff_cap;
+    g_eu_cap_state = 0x80000000u | ((user_cap & 0x1FFu) << 8) | (eu_on & 1u);
+    g_vol_limit_cap = 0x80000000u | eff_cap;
 #ifdef VOL_LIMIT_WITH_BT_ACC
     bt_acc_refresh_lo(bt_acc_current_raw_vol());
 #endif
     return result;
+}
+
+/* Tail hook at Preferences::load sole epilogue (0x0AF228 2G / 0x0AEF14 1G). */
+__attribute__((noinline)) static int volume_apply_cap(
+    u8 *prefs,
+    u8 *ui,
+    u32 eu_on,
+    u32 user_cap,
+    int force_audio
+) {
+    u32 eff_cap = calc_eff_cap(eu_on, user_cap);
+    u32 previous = prefs ? WORD(prefs, 0xb48) : eff_cap;
+    int result = 0;
+
+    if (prefs)
+        WORD(prefs, 0xb48) = eff_cap;
+    g_eu_cap_state = 0x80000000u | ((user_cap & 0x1FFu) << 8) | (eu_on & 1u);
+    g_vol_limit_cap = 0x80000000u | eff_cap;
+    if (ui) {
+        WORD(ui, 0x184c) = eff_cap;
+        if (WORD(ui, 0x1844) > eff_cap)
+            WORD(ui, 0x1844) = eff_cap;
+    }
+    if (prefs && force_audio >= 0) {
+        u8 *audio = (u8 *)WORD(prefs, 4u);
+        if (audio && (force_audio > 0 || eff_cap != previous))
+            result = CALL(FW_A_000A4008, int (*)(u8 *, int, int, int))
+                (audio, (int)WORD(audio, 0x2770), (int)WORD(audio, 0x2774), 1);
+    }
+    refresh_live_output();
+    if (ui)
+        CALL(FW_A_000397C8, void (*)(u8 *, u32, int))(ui, 0x436e746c, 0x333e);
+    return result;
+}
+
+void volume_sync_prefs(u8 *prefs) {
+    if (!prefs)
+        return;
+    volume_apply_cap(prefs, 0, resolve_eu_on(prefs), current_user_limit(), -1);
+}
+
+/* Tail hook at Preferences::reset_defaults epilogue (0x088CCC 2G / 0x088998 1G).
+ * prefs_body = r4 = prefs + 8 -> prefs_body[0xB0E] == prefs[0xB16].
+ */
+void volume_reset_prefs(u8 *prefs_body) {
+    u32 eu_on = CALL(FW_A_00075EFC, int (*)(void))() ? 1u : 0u;
+    if (prefs_body)
+        prefs_body[0xB0Eu] = (u8)(0xA0u | eu_on);
+    u8 *ui = safe_resolve_media_ui();
+    u8 *full_prefs = ui ? (u8 *)WORD(ui, 0x18u) : 0;
+    if (!full_prefs || (full_prefs + 8u) != prefs_body) {
+        ui = 0;
+        full_prefs = 0;
+    }
+    volume_apply_cap(full_prefs, ui, eu_on, current_user_limit(), 1);
+}
+
+u32 volume_get(u8 *settings) {
+    u8 *bridge = settings ? (u8 *)WORD(settings, 0x58u) : 0;
+    u8 *prefs = bridge ? (u8 *)WORD(bridge, 0u) : 0;
+    return resolve_eu_on(prefs) ? 0x27A1u : 0x27A2u;
+}
+
+u32 volume_set(u8 *settings, u32 tag, u32 prop, const u16 *value) {
+    if (!settings || tag != 0x70724944u || prop != 0x6201u || !value)
+        return 0u;
+    u8 *bridge = (u8 *)WORD(settings, 0x58u);
+    u8 *prefs = bridge ? (u8 *)WORD(bridge, 0u) : 0;
+    if (!prefs)
+        return 0u;
+    u32 old_eu = resolve_eu_on(prefs);
+    u32 new_eu;
+    if (*value == 0x283Fu)
+        new_eu = old_eu ^ 1u;
+    else if (*value == 0x27A1u)
+        new_eu = 1u;
+    else if (*value == 0x27A2u)
+        new_eu = 0u;
+    else
+        return 0u;
+    prefs[0xB16u] = (u8)(0xA0u | new_eu);
+    CALL(FW_A_000992B0, void (*)(u8 *))(prefs);
+    volume_apply_cap(prefs, safe_resolve_media_ui(), new_eu, current_user_limit(), 1);
+    notify_settings_prop(settings, 0x6201u);
+    return 1u;
 }
 
 static u8 *slider_for(u8 *renderer) {
@@ -139,11 +288,15 @@ int volume_control(u8 *renderer, int operation) {
     u8 *slider = slider_for(renderer);
     if (!prefs || !slider)
         return 0;
-    u32 maximum = CALL(FW_A_00075EFC, int (*)(void))() ? 216 : 256;
+    u32 eu_on = resolve_eu_on(prefs);
+    u32 maximum = eu_on ? 216u : 256u;
     if (operation == -1) {
+        u32 init_val = WORD(prefs, 0xb48);
+        if (init_val > maximum)
+            init_val = maximum;
         CALL(FW_A_000C4574, void (*)(u8 *, int))(slider, 0);
         CALL(FW_A_000C43E8, void (*)(u8 *, int))(slider, (int)maximum);
-        CALL(FW_A_000C7224, void (*)(u8 *, int, int))(slider, (int)WORD(prefs, 0xb48), 0);
+        CALL(FW_A_000C7224, void (*)(u8 *, int, int))(slider, (int)init_val, 0);
     } else if (operation == -2 || operation == -3 || operation <= -16) {
         int value = (int)WORD(slider, 0x6c);
         u32 magnitude = 1;
@@ -160,22 +313,10 @@ int volume_control(u8 *renderer, int operation) {
             (slider, value + (decrease ? -(int)magnitude : (int)magnitude), 0);
     } else {
         u32 cap = WORD(slider, 0x6c);
-        if (cap > maximum || !save_record(cap == maximum ? 256 : cap))
+        u32 saved_user_cap = (cap == maximum) ? 256u : cap;
+        if (cap > maximum || !save_record(saved_user_cap))
             return 0;
-        u32 previous = WORD(prefs, 0xb48);
-        WORD(prefs, 0xb48) = cap;
-        WORD(ui, 0x184c) = cap;
-        g_vol_limit_cap = 0x80000000u | cap;
-#ifdef VOL_LIMIT_WITH_BT_ACC
-        bt_acc_refresh_lo(bt_acc_current_raw_vol());
-#endif
-        u8 *audio = (u8 *)WORD(prefs, 4);
-        int result = 0;
-        if (audio && cap != previous)
-            result = CALL(FW_A_000A4008, int (*)(u8 *, int, int, int))
-                (audio, (int)WORD(audio, 0x2770), (int)WORD(audio, 0x2774), 1);
-        CALL(FW_A_000397C8, void (*)(u8 *, u32, int))(ui, 0x436e746c, 0x333e);
-        return result == 0;
+        return volume_apply_cap(prefs, ui, eu_on, saved_user_cap, 0) == 0;
     }
     CALL(FW_A_000C4650, void (*)(u8 *))(slider);
     return 1;

@@ -43,6 +43,8 @@ skip_guard_get_hook:
     b repeat_one_get_hook
 #elif defined(SKIP_GUARD_NEXT_ALARM_LIGHT)
     b alarm_get_hook
+#elif defined(SKIP_GUARD_NEXT_VOLUME_LIMIT)
+    b volume_settings_get_hook
 #else
     mov r0, #0
     ldr pc, =FW_A_00070A34
@@ -71,6 +73,8 @@ skip_guard_set_hook:
     b repeat_one_set_hook
 #elif defined(SKIP_GUARD_NEXT_ALARM_LIGHT)
     b alarm_set_hook
+#elif defined(SKIP_GUARD_NEXT_VOLUME_LIMIT)
+    b volume_settings_set_hook
 #else
     mov r8, #0
     ldr pc, =FW_A_000C5EAC

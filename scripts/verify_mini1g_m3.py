@@ -43,6 +43,7 @@ from verify_build_141 import (  # noqa: E402
     verify_lyrics_rom_strict,
     verify_phase37b_hotpath_rom_strict,
     verify_phase38fb_audio_skip_usb_rom_strict,
+    verify_phase40b_eu_eq_rom_strict,
     verify_portuguese_locale_rom_strict,
     verify_v131_gapless_stale_and_np_ctx_timeout,
     verify_screen_lock_rom_strict,
@@ -223,18 +224,18 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 33808 if full_40 else None
+    expected_bss = 34192 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 142924
-        assert int(manifest["sections"]["rodata"]) == 8656
-        assert int(manifest["sections"]["resource_tail"]) == 144808
+        assert int(manifest["sections"]["text"]) == 146896
+        assert int(manifest["sections"]["rodata"]) == 9140
+        assert int(manifest["sections"]["resource_tail"]) == 146268
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 36180
-        assert heap_start == 0x105387C0, f"Unexpected heap_floor 0x{heap_start:08X}"
+        assert int(manifest["remaining_tail_bytes"]) == 30264
+        assert heap_start == 0x10538940, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
@@ -438,7 +439,7 @@ def suite_m3_1_pixo_i18n_and_parity(
     loc_s = _pixo_locale_directory_1g(stock_1g)
 
     if full_40:
-        exp_counts = {"BMap": 97, "LDTm": 1, "Menu": 41, "Str ": 613, "TCmd": 1, "Type": 116, "View": 371}
+        exp_counts = {"BMap": 98, "LDTm": 1, "Menu": 42, "Str ": 615, "TCmd": 1, "Type": 116, "View": 374}
         got_counts = {k: len(v) for k, v in main_e.items()}
         assert got_counts == exp_counts, f"MAIN counts {got_counts} != {exp_counts}"
         m278d_off, m278d_sz = main_e["Menu"][0x278D]
@@ -450,8 +451,8 @@ def suite_m3_1_pixo_i18n_and_parity(
         m6173_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6173][0] : main_e["Menu"][0x6173][0] + main_e["Menu"][0x6173][1]])
         m6174_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6174][0] : main_e["Menu"][0x6174][0] + main_e["Menu"][0x6174][1]])
         m6175_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6175][0] : main_e["Menu"][0x6175][0] + main_e["Menu"][0x6175][1]])
-        assert len(m6173_r) == 7 and len(m6174_r) == 9 and len(m6175_r) == 2
-        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 27
+        assert len(m6173_r) == 9 and len(m6174_r) == 9 and len(m6175_r) == 2
+        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 29
         assert not any(_word(r, 24) == 0x610B for r in m278d_rows), "Hold Menu 0x610B must not reside in Menu 0x278D"
         m278f_o0, m278f_s0 = main_e["Menu"][0x278F]
         m278f_r0 = b141.pixo_records(enhanced_osos[m278f_o0 : m278f_o0 + m278f_s0])
@@ -603,9 +604,9 @@ def suite_m3_1_pixo_i18n_and_parity(
             *range(0x6133, 0x613E),
             0x6144, 0x6145, 0x614B, *range(0x6151, 0x6159), 0x6166, 0x6167,
             0x6172, *range(0x6173, 0x6177), 0x6186, 0x6196, 0x6197, 0x61A3, 0x61A4, 0x61A5, 0x61A9, 0x61AA,
-            0x61C0, 0x61D0, 0x61E5, 0x61F5, 0x61F6, 0x61F7, 0x61FD,
+            0x61C0, 0x61D0, 0x61E5, 0x61F5, 0x61F6, 0x61F7, 0x61FD, 0x6202,
         }
-        toggle_keys = {0x6116, 0x6117, 0x6118, 0x6147, 0x6148, 0x6149, 0x614A, 0x6150, 0x6168, 0x6169, 0x6183, 0x6184, 0x61B0, 0x61BA, 0x61BB}
+        toggle_keys = {0x6116, 0x6117, 0x6118, 0x6147, 0x6148, 0x6149, 0x614A, 0x6150, 0x6168, 0x6169, 0x6183, 0x6184, 0x61B0, 0x61BA, 0x61BB, 0x6201}
         manifest_locales = manifest.get("applied", {}).get("resources", {}).get("locales", {})
         assert set(manifest_locales) == set(configured_locales)
 
@@ -668,6 +669,8 @@ def suite_m3_1_pixo_i18n_and_parity(
                 + (1 if "lyrics" in feat_set else 0)
                 + (6 if "search" in feat_set else 0)
                 + (3 if "settings_submenus" in feat_set else 0)
+                + (1 if "volume_limit" in feat_set else 0)
+                + (1 if "hw_tone" in feat_set else 0)
             )
             if full_40:
                 assert len(eloc["entries"]) == exp_loc_cnt, f"Locale {code} count {len(eloc['entries'])} != {exp_loc_cnt}"
@@ -745,7 +748,7 @@ def suite_m3_1_pixo_i18n_and_parity(
                 assert enhanced_osos[o1 : o1 + s1] == enh_2g[o2 : o2 + s2], (
                     f"MAIN {grp} 0x{key:04X} payload mismatch vs Mini 2G"
                 )
-        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (7+8+2=17 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
+        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (9+9+2=20 rows) + Menu 0x6202 (9 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
 
     return True, [
         f"PASS [Suite M3-1]: ALBUM_VIEW_SPANS ({len(span_diffs)} diff bytes), MAIN ({len(main_e['Str '])} Str, "
@@ -1429,6 +1432,8 @@ def suite_m3_3_settings_prefs_chain(
     em.stubs[_a1g(0x0006D27C)] = lambda m: setattr_reg0(m, 0)  # app instance (0 -> skip live relayout)
     em.stubs[_a1g(0x00069B2C)] = lambda m: setattr_reg0(m, 0)  # locale string table (0 -> B/T fallback)
     em.stubs[_a1g(0x000831D4)] = lambda m: setattr_reg0(m, 1)  # stock hp sense
+    em.stubs[_a1g(0x00105B9C)] = lambda m: setattr_reg0(m, 0)  # codec asleep during unit chain test
+    em.write32(0x1039DA18 + 0x138, 0)  # SysCfg PolicyFlags = 0 (US board default)
     em.stubs[_a1g(0x00112544)] = lambda m: None  # codec mutex lock
     em.stubs[_a1g(0x00114D3C)] = lambda m: None  # codec mutex unlock
     em.stubs[_a1g(0x00146440)] = lambda m: None  # wm87xx_set_volume
@@ -1517,6 +1522,8 @@ def suite_m3_3_settings_prefs_chain(
         assert (em.read32(prefs + 0xB34) & ~0x07000000) == 0x5800C381
 
     # 1. Chained Preferences::load (0x0AEF14)
+    em.write8(prefs + 0xB16, 0x00)  # uninit -> migrates to 0xA0 | hw_eu (0xA0)
+    em.write8(prefs + 0xB17, 0xFF)  # invalid EQ preset -> sanitizes to 0
     em.write8(prefs + 0xB22, 0xFF)  # invalid mode -> sanitizes to 0xF1 (preserves bits 4..7, clears bits 1..3)
     em.write8(prefs + 0xB23, 0x42)  # valid BCD PIN d0=4, d1=2 -> preserves bit 7
     em.write8(prefs + 0xB29, 0x19)  # valid BCD PIN d2=1, d3=9
@@ -1532,6 +1539,7 @@ def suite_m3_3_settings_prefs_chain(
     em.write32(em.regs[13] + 12, ARMv4TEmu.SENTINEL_LR)
     em.run(_a1g(0x000AF228))
     assert em.regs[0] == 1
+    assert em.read8(prefs + 0xB16) == 0xA0 and em.read8(prefs + 0xB17) == 0
     assert em.read8(prefs + 0xB22) == 0xF1
     assert em.read8(prefs + 0xB23) == 0x42 and em.read8(prefs + 0xB29) == 0x19
     assert em.read8(prefs + 0xB43) == 0xFB and em.read32(syms["g_hold_menu_mode"]) == 1
@@ -1541,6 +1549,8 @@ def suite_m3_3_settings_prefs_chain(
     _assert_canaries()
 
     # 2. Chained Preferences::reset_defaults (0x088998, r4 = prefs + 8)
+    em.write8(prefs + 0xB16, 0xA1)
+    em.write8(prefs + 0xB17, 0x05)
     em.write8(prefs + 0xB22, 0xB5)
     em.write8(prefs + 0xB23, 0x42)
     em.write8(prefs + 0xB29, 0x19)
@@ -1555,8 +1565,9 @@ def suite_m3_3_settings_prefs_chain(
     em.regs[13] -= 16
     em.write32(em.regs[13] + 12, ARMv4TEmu.SENTINEL_LR)
     em.run(_a1g(0x00088CCC))
-    for off in (0xB22, 0xB23, 0xB29, 0xB39, 0xB3A, 0xB3B, 0xB3D, 0xB3E):
+    for off in (0xB17, 0xB22, 0xB23, 0xB29, 0xB39, 0xB3A, 0xB3B, 0xB3D, 0xB3E):
         assert em.read8(prefs + off) == 0, f"reset_defaults missed prefs[0x{off:X}]"
+    assert em.read8(prefs + 0xB16) == 0xA0, "reset_defaults did not re-seed prefs[0xB16] from SysCfg"
     assert em.read8(prefs + 0xB43) == 0x01 and em.read32(syms["g_hold_menu_mode"]) == 0
     assert em.read32(syms["g_display_opts"]) == 0
     _assert_canaries()
@@ -1656,6 +1667,14 @@ def suite_m3_3_settings_prefs_chain(
     assert ok_t == 1 and _read_cstr(em, t_cstr).startswith("B+")
     assert _sget(0x61E3) == (1, 0x61E6)
     assert (em.read8(prefs + 0xB3D) & 0x0F) == 1
+    # (5b) Phase 40B EU Volume Cap (0x6201 -> 0xB16) & EQ Presets (0x6206..0x620E -> 0xB17)
+    assert _sget(0x6201) == (1, 0x27A2)
+    assert _sset(0x6201, 0x283F) == 1 and _sget(0x6201) == (1, 0x27A1) and em.read8(prefs + 0xB16) == 0xA1
+    assert _sset(0x6201, 0x283F) == 1 and _sget(0x6201) == (1, 0x27A2) and em.read8(prefs + 0xB16) == 0xA0
+    assert _sget(0x6206) == (1, 0x6205) and _sget(0x6207) == (1, 0)
+    assert _sset(0x620C, 0x283F) == 1 and em.read8(prefs + 0xB17) == 6
+    assert _sget(0x620C) == (1, 0x6205) and _sget(0x6206) == (1, 0)
+    assert _sset(0x6206, 0x283F) == 1 and em.read8(prefs + 0xB17) == 0
 
     # (6) jack_resume (0x61D4 -> 0xB3F)
     assert _sset(0x61D4, 0x61D6) == 1 and _sget(0x61D4) == (1, 0x61D6) and em.read8(prefs + 0xB3F) == 1
@@ -3547,6 +3566,15 @@ def run_verification(
         details.extend(det)
     else:
         details.append("SKIP [USB-DM/GP-FASTSKIP/GP-MANUAL/GP-AUTO-SPLICE]: Partial feature slice omits Phase 38F-B/C modules.")
+
+    if {"volume_limit", "hw_tone", "iem_audio", "bt_accessory", "settings_submenus", "i18n"} <= feat_set:
+        ok, det = verify_phase40b_eu_eq_rom_strict(
+            enhanced_osos, elf_path, list(manifest["features"]), target_name="mini1g", manifest=manifest
+        )
+        all_ok = all_ok and ok
+        details.extend(det)
+    else:
+        details.append("SKIP [EU-ROM/HT-EQ/MA-2]: Partial feature slice omits Phase 40B modules.")
 
     ok, det = suite_m3_6_containers_slices_and_ipepatch(
         enhanced_osos, manifest, run_modular_slices=full_40

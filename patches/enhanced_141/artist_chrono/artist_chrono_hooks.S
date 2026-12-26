@@ -168,6 +168,8 @@ artist_chrono_settings_get_hook:
     b repeat_one_get_hook
 #elif defined(ARTIST_CHRONO_NEXT_ALARM_LIGHT)
     b alarm_get_hook
+#elif defined(ARTIST_CHRONO_NEXT_VOLUME_LIMIT)
+    b volume_settings_get_hook
 #else
     mov r0, #0
     ldr pc, =FW_A_00070A34
@@ -207,6 +209,8 @@ artist_chrono_settings_set_hook:
     b repeat_one_set_hook
 #elif defined(ARTIST_CHRONO_NEXT_ALARM_LIGHT)
     b alarm_set_hook
+#elif defined(ARTIST_CHRONO_NEXT_VOLUME_LIMIT)
+    b volume_settings_set_hook
 #else
     mov r8, #0
     ldr pc, =FW_A_000C5EAC
@@ -236,8 +240,12 @@ artist_chrono_prefs_load_hook:
     cmp r1, r0
     strneb r1, [r4, #0xB3C]
 .Lac_pload_done:
+#ifdef ARTIST_CHRONO_NEXT_PREFS_VOLUME_LIMIT
+    b volume_prefs_load_hook
+#else
     mov r0, #1
     pop {r4, r5, r6, pc}
+#endif
 .size artist_chrono_prefs_load_hook, .-artist_chrono_prefs_load_hook
 
 /* Preferences::reset_defaults epilogue (0x088CCC 2G / 0x088998 1G, orig: pop {r3, r4, r5, pc}).
@@ -249,7 +257,11 @@ artist_chrono_prefs_reset_hook:
     cmp r4, #0
     movne r12, #0
     strneb r12, [r4, #0xB34]
+#ifdef ARTIST_CHRONO_NEXT_PREFS_VOLUME_LIMIT
+    b volume_prefs_reset_hook
+#else
     pop {r3, r4, r5, pc}
+#endif
 .size artist_chrono_prefs_reset_hook, .-artist_chrono_prefs_reset_hook
 
 #ifdef ARTIST_CHRONO_WITH_LETTERS_SCROLL

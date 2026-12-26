@@ -28,6 +28,8 @@ repeat_one_get_hook:
 .Lunknown_repeat_get:
 #ifdef MEDIA_ACTIONS_WITH_ALARM_LIGHT
     b alarm_get_hook
+#elif defined(MEDIA_ACTIONS_NEXT_VOLUME_LIMIT)
+    b volume_settings_get_hook
 #else
     mov r0, #0
     ldr pc, =FW_A_00070A34
@@ -54,6 +56,8 @@ repeat_one_set_hook:
 .Lunknown_repeat_set:
 #ifdef MEDIA_ACTIONS_WITH_ALARM_LIGHT
     b alarm_set_hook
+#elif defined(MEDIA_ACTIONS_NEXT_VOLUME_LIMIT)
+    b volume_settings_set_hook
 #else
     mov r8, #0
     ldr pc, =FW_A_000C5EAC
