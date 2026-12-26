@@ -29,6 +29,9 @@ bb_pop_post_trampoline:
 bb_query_clear_all_trampoline:
     push    {r0, r1, r2, r3, r12, lr}
     bl      bb_reset_all
+#ifdef BB_WITH_GAPLESS
+    bl      gapless_on_disk_mode
+#endif
 #ifdef BB_WITH_SCREEN_LOCK
     bl      screen_lock_on_disk_mode
 #endif

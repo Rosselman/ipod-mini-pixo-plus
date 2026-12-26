@@ -9,7 +9,6 @@ on:
       tag:
         description: "Release tag to build and upload binaries to"
         required: true
-        default: "v1.3.2"
 
 concurrency:
   group: release-binaries-${{ inputs.tag || github.ref_name }}
@@ -18,16 +17,20 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  PIP_NO_INPUT: "1"
+  OBJC_DISABLE_INITIALIZE_FORK_SAFETY: "YES"
+
 jobs:
-  build:
+  build_linux_win:
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-22.04, name: linux-x64, ext: "", sep: ":" }
           - { os: windows-latest, name: windows-x64, ext: ".exe", sep: ";" }
-          - { os: macos-15, name: macos, ext: "", sep: ":" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,21 +39,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Resolve patch metadata
+        id: meta
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import importlib.util, pathlib
+          spec = importlib.util.spec_from_file_location("ap", "scripts/apply_patch.py")
+          ap = importlib.util.module_from_spec(spec); spec.loader.exec_module(ap)
+          tag = "${{ inputs.tag || github.ref_name }}"
+          p2 = pathlib.Path(f"dist/pixo-plus-{tag}-mini2g.ipepatch")
+          p1 = pathlib.Path(f"dist/pixo-plus-{tag}-mini1g.ipepatch")
+          assert p2.is_file() and p1.is_file(), (p2, p1)
+          sha2g = ap.TARGET_SPECS["mini2g"]["dst_osos_sha256"][:8]
+          sha1g = ap.TARGET_SPECS["mini1g"]["dst_osos_sha256"][:8]
+          assert len(sha2g) == 8 and all(c in "0123456789abcdef" for c in sha2g), sha2g
+          assert len(sha1g) == 8 and all(c in "0123456789abcdef" for c in sha1g), sha1g
+          print(f"p2g={p2.as_posix()}")
+          print(f"p1g={p1.as_posix()}")
+          print(f"sha2g={sha2g}")
+          print(f"sha1g={sha1g}")
+          PY
       - name: Install PyInstaller
-        run: python -m pip install pyinstaller
+        run: python3 -m pip install --no-input pyinstaller
       - name: Build one-file patcher
         run: >
           pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild
           --name pixo-plus-patcher-${{ matrix.name }}
-          --add-data "../dist/pixo-plus-v1.3.2-mini2g.ipepatch${{ matrix.sep }}."
-          --add-data "../dist/pixo-plus-v1.3.2-mini1g.ipepatch${{ matrix.sep }}."
+          --add-data "../${{ steps.meta.outputs.p2g }}${{ matrix.sep }}."
+          --add-data "../${{ steps.meta.outputs.p1g }}${{ matrix.sep }}."
           --paths scripts scripts/pixo_patcher.py
       - name: Build one-file flasher
         run: >
           pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild
           --name pixo-plus-flasher-${{ matrix.name }}
-          --add-data "../dist/pixo-plus-v1.3.2-mini2g.ipepatch${{ matrix.sep }}."
-          --add-data "../dist/pixo-plus-v1.3.2-mini1g.ipepatch${{ matrix.sep }}."
+          --add-data "../${{ steps.meta.outputs.p2g }}${{ matrix.sep }}."
+          --add-data "../${{ steps.meta.outputs.p1g }}${{ matrix.sep }}."
           --paths scripts scripts/pixo_flasher.py
       - name: Smoke tests
         shell: bash
@@ -60,8 +84,8 @@ jobs:
           echo "$out" | grep -qi "patch refused"
           selftest=$(./out/pixo-plus-flasher-${{ matrix.name }}${{ matrix.ext }} --self-test)
           echo "$selftest"
-          echo "$selftest" | grep -q "e67b2671"
-          echo "$selftest" | grep -q "25739f09"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha2g }}"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha1g }}"
       - uses: actions/upload-artifact@v4
         with:
           name: pixo-plus-tools-${{ matrix.name }}
@@ -69,9 +93,137 @@ jobs:
             out/pixo-plus-patcher-${{ matrix.name }}${{ matrix.ext }}
             out/pixo-plus-flasher-${{ matrix.name }}${{ matrix.ext }}
 
+  build_macos_primary:
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Resolve patch metadata
+        id: meta
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import importlib.util, pathlib
+          spec = importlib.util.spec_from_file_location("ap", "scripts/apply_patch.py")
+          ap = importlib.util.module_from_spec(spec); spec.loader.exec_module(ap)
+          tag = "${{ inputs.tag || github.ref_name }}"
+          p2 = pathlib.Path(f"dist/pixo-plus-{tag}-mini2g.ipepatch")
+          p1 = pathlib.Path(f"dist/pixo-plus-{tag}-mini1g.ipepatch")
+          assert p2.is_file() and p1.is_file(), (p2, p1)
+          sha2g = ap.TARGET_SPECS["mini2g"]["dst_osos_sha256"][:8]
+          sha1g = ap.TARGET_SPECS["mini1g"]["dst_osos_sha256"][:8]
+          assert len(sha2g) == 8 and all(c in "0123456789abcdef" for c in sha2g), sha2g
+          assert len(sha1g) == 8 and all(c in "0123456789abcdef" for c in sha1g), sha1g
+          print(f"p2g={p2.as_posix()}")
+          print(f"p1g={p1.as_posix()}")
+          print(f"sha2g={sha2g}")
+          print(f"sha1g={sha1g}")
+          PY
+      - name: Build, sign, and smoke-test macOS ARM64 tools
+        shell: bash
+        run: |
+          python3 -m pip install --no-input pyinstaller
+          pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild \
+            --name pixo-plus-patcher-macos \
+            --add-data "../${{ steps.meta.outputs.p2g }}:." \
+            --add-data "../${{ steps.meta.outputs.p1g }}:." \
+            --paths scripts scripts/pixo_patcher.py
+          pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild \
+            --name pixo-plus-flasher-macos \
+            --add-data "../${{ steps.meta.outputs.p2g }}:." \
+            --add-data "../${{ steps.meta.outputs.p1g }}:." \
+            --paths scripts scripts/pixo_flasher.py
+          codesign --force --sign - out/pixo-plus-patcher-macos out/pixo-plus-flasher-macos
+          out=$(./out/pixo-plus-patcher-macos does-not-exist.bin 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -qi "patch refused"
+          selftest=$(./out/pixo-plus-flasher-macos --self-test)
+          echo "$selftest"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha2g }}"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha1g }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixo-plus-tools-macos
+          path: |
+            out/pixo-plus-patcher-macos
+            out/pixo-plus-flasher-macos
+
+  build_macos_fallback:
+    needs: build_macos_primary
+    if: always() && (needs.build_macos_primary.result == 'failure' || needs.build_macos_primary.result == 'cancelled')
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Resolve patch metadata
+        id: meta
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import importlib.util, pathlib
+          spec = importlib.util.spec_from_file_location("ap", "scripts/apply_patch.py")
+          ap = importlib.util.module_from_spec(spec); spec.loader.exec_module(ap)
+          tag = "${{ inputs.tag || github.ref_name }}"
+          p2 = pathlib.Path(f"dist/pixo-plus-{tag}-mini2g.ipepatch")
+          p1 = pathlib.Path(f"dist/pixo-plus-{tag}-mini1g.ipepatch")
+          assert p2.is_file() and p1.is_file(), (p2, p1)
+          sha2g = ap.TARGET_SPECS["mini2g"]["dst_osos_sha256"][:8]
+          sha1g = ap.TARGET_SPECS["mini1g"]["dst_osos_sha256"][:8]
+          assert len(sha2g) == 8 and all(c in "0123456789abcdef" for c in sha2g), sha2g
+          assert len(sha1g) == 8 and all(c in "0123456789abcdef" for c in sha1g), sha1g
+          print(f"p2g={p2.as_posix()}")
+          print(f"p1g={p1.as_posix()}")
+          print(f"sha2g={sha2g}")
+          print(f"sha1g={sha1g}")
+          PY
+      - name: Build, sign, and smoke-test macOS x64 fallback tools
+        shell: bash
+        run: |
+          python3 -m pip install --no-input pyinstaller
+          pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild \
+            --name pixo-plus-patcher-macos \
+            --add-data "../${{ steps.meta.outputs.p2g }}:." \
+            --add-data "../${{ steps.meta.outputs.p1g }}:." \
+            --paths scripts scripts/pixo_patcher.py
+          pyinstaller --onefile --distpath out --workpath pybuild --specpath pybuild \
+            --name pixo-plus-flasher-macos \
+            --add-data "../${{ steps.meta.outputs.p2g }}:." \
+            --add-data "../${{ steps.meta.outputs.p1g }}:." \
+            --paths scripts scripts/pixo_flasher.py
+          codesign --force --sign - out/pixo-plus-patcher-macos out/pixo-plus-flasher-macos
+          out=$(./out/pixo-plus-patcher-macos does-not-exist.bin 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -qi "patch refused"
+          selftest=$(./out/pixo-plus-flasher-macos --self-test)
+          echo "$selftest"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha2g }}"
+          echo "$selftest" | grep -q "${{ steps.meta.outputs.sha1g }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixo-plus-tools-macos
+          path: |
+            out/pixo-plus-patcher-macos
+            out/pixo-plus-flasher-macos
+
   publish:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    needs: [build_linux_win, build_macos_primary, build_macos_fallback]
+    if: >-
+      always() &&
+      needs.build_linux_win.result == 'success' &&
+      (needs.build_macos_primary.result == 'success' || needs.build_macos_fallback.result == 'success') &&
+      (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -106,8 +258,8 @@ jobs:
             fi
           fi
           gh release upload "$TAG" \
-            dist/pixo-plus-v1.3.2-mini2g.ipepatch \
-            dist/pixo-plus-v1.3.2-mini1g.ipepatch \
+            "dist/pixo-plus-${TAG}-mini2g.ipepatch" \
+            "dist/pixo-plus-${TAG}-mini1g.ipepatch" \
             scripts/apply_patch.py \
             out/pixo-plus-* \
             --clobber

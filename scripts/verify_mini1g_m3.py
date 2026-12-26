@@ -42,6 +42,7 @@ from verify_build_141 import (  # noqa: E402
     verify_global_album_sort_rom_strict,
     verify_lyrics_rom_strict,
     verify_phase37b_hotpath_rom_strict,
+    verify_phase38fb_audio_skip_usb_rom_strict,
     verify_portuguese_locale_rom_strict,
     verify_v131_gapless_stale_and_np_ctx_timeout,
     verify_screen_lock_rom_strict,
@@ -222,34 +223,34 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 33764 if full_40 else None
+    expected_bss = 33808 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 141136
+        assert int(manifest["sections"]["text"]) == 142724
         assert int(manifest["sections"]["rodata"]) == 8656
         assert int(manifest["sections"]["resource_tail"]) == 144808
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 37968
-        assert heap_start == 0x10538790, f"Unexpected heap_floor 0x{heap_start:08X}"
+        assert int(manifest["remaining_tail_bytes"]) == 36380
+        assert heap_start == 0x105387C0, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
-    # Verify mini1g_symbol_map.json integrity & full 219-site inventory
+    # Verify mini1g_symbol_map.json integrity & full 227-site inventory
     raw_map = tgt.symbol_map_path.read_bytes()
     assert hashlib.sha256(raw_map).hexdigest() == b141.MINI1G_SYMBOL_MAP_SHA256
     sym_map = json.loads(raw_map.decode("utf-8"))
     hook_records = sym_map["hook_records"]
-    assert len(hook_records) == 219, f"Expected 219 hook records, got {len(hook_records)}"
+    assert len(hook_records) == 227, f"Expected 227 hook records, got {len(hook_records)}"
     by_kind: dict[str, list[dict]] = {}
     for rec in hook_records:
         by_kind.setdefault(rec["kind"], []).append(rec)
-    assert len(by_kind["branch_hook"]) == 158
+    assert len(by_kind["branch_hook"]) == 164
     assert len(by_kind["overlay_jump"]) == 4
     assert len(by_kind["inline_block"]) == 3
-    assert len(by_kind["insn_edit"]) == 31
+    assert len(by_kind["insn_edit"]) == 33
     assert len(by_kind["ptr_edit"]) == 12
     assert len(by_kind["rel_vtable_edit"]) == 11
 
@@ -377,14 +378,14 @@ def suite_m3_0_static_audit(
         assert tgt.text_base <= tgt_addr < text_end
         assert ("rel_vtable_edit", off) in map_by_1g
 
-    # Verify every 217-map record target validity & exact active counts on full 43-feature
+    # Verify every 227-map record target validity & exact active counts on full 46-feature
     if full_40:
         assert len(applied["inline_blocks"]) == 3
-        assert len(applied["insn_edits"]) == 31
+        assert len(applied["insn_edits"]) == 33
         assert len(applied["ptr_edits"]) == 12
         assert len(applied["rel_vtable_edits"]) == 11
         assert len(applied["overlay_jumps"]) == 4
-        assert len(applied["branch_hooks"]) == 158
+        assert len(applied["branch_hooks"]) == 164
 
     # Validate ELF sections directly for 0 data, 0 BLX, 0 MUL Rd==Rm, 0 IRAM >= 0x40018000
     assert len(stock_symbols_1g) > 300
@@ -405,7 +406,7 @@ def suite_m3_0_static_audit(
         f"0 collisions & 100% decoded match across {len(applied['branch_hooks'])} BranchHooks, "
         f"{len(applied['overlay_jumps'])} OverlayJumps, {len(applied['inline_blocks'])} InlineBlocks, "
         f"{len(applied['insn_edits'])} InsnEdits, {len(applied['ptr_edits'])} PtrEdits, "
-        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (219-site map SHA verified)."
+        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (227-site map SHA verified)."
     ], syms
 
 
@@ -3537,6 +3538,15 @@ def run_verification(
         details.extend(det)
     else:
         details.append("SKIP [PERF-ROM-1..4]: Partial feature slice omits Phase 37B modules.")
+
+    if {"gapless", "jack_resume", "browse_backstack", "screen_lock", "lyrics"} <= feat_set:
+        ok, det = verify_phase38fb_audio_skip_usb_rom_strict(
+            enhanced_osos, elf_path, list(manifest["features"]), target_name="mini1g", manifest=manifest
+        )
+        all_ok = all_ok and ok
+        details.extend(det)
+    else:
+        details.append("SKIP [USB-DM/GP-FASTSKIP/GP-MANUAL]: Partial feature slice omits Phase 38F-B modules.")
 
     ok, det = suite_m3_6_containers_slices_and_ipepatch(
         enhanced_osos, manifest, run_modular_slices=full_40

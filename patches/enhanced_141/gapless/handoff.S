@@ -214,7 +214,23 @@ gapless_drain_at_eof:
     bx lr
 2:  mov r1, #0
     str r1, [r12, #WAKE_COOKIE]
-    ldr pc, =gapless_fw_base+FW_EOF_DRAIN
+    ldr r1, [r5, #0x28]
+    cmp r1, #0
+    beq 4f
+    ldr r1, [r8, #0x954]
+    cmp r1, #0
+    ble 4f
+    push {r0-r3, r12, lr}
+    ldr r0, [r4, #0xe80]
+    cmp r0, #0
+    beq 5f
+    ldr r3, =FW_A_0013C65C
+    mov lr, pc
+    bx r3
+    mov r1, #0
+    str r1, [r5, #0x28]
+5:  pop {r0-r3, r12, lr}
+4:  ldr pc, =gapless_fw_base+FW_EOF_DRAIN
 .size gapless_drain_at_eof, . - gapless_drain_at_eof
 
 /* BL at 0x10CDD0. Preserve r0/r1 and original CMP result for conditional branch. */
@@ -1054,6 +1070,177 @@ gapless_dispose_request:
     bx lr
 .ltorg
 .size gapless_dispose_request, . - gapless_dispose_request
+
+/* BL at 0x055430 (2G) / 0x0550E4 (1G), orig: bl 0x09155C (RTOS_sleep_ms(0, 1)). */
+.global gapless_mfil_open_sleep_hook
+.type gapless_mfil_open_sleep_hook,%function
+gapless_mfil_open_sleep_hook:
+    ldr r12, =FW_PROC_ID
+    ldr r12, [r12]
+    and r12, r12, #0xff
+    cmp r12, #0x55
+    bne 1f
+    ldr r12, =FW_A_1039030C
+    ldrb r12, [r12, #1]
+    cmp r12, #2
+    beq 2f
+    ldr r12, =FW_ENGINE_GLOBAL
+    ldr r12, [r12, #0x20]
+    cmp r12, #3
+    beq 2f
+1:  ldr pc, =FW_A_0009155C
+2:  mov r7, #0
+    ldr pc, =FW_A_00055438
+.ltorg
+.size gapless_mfil_open_sleep_hook, . - gapless_mfil_open_sleep_hook
+
+/* B at 0x07D1A0 (2G) / 0x07CE6C (1G), orig: bne 0x07D118. */
+.global gapless_skip_timer_hook
+.type gapless_skip_timer_hook,%function
+gapless_skip_timer_hook:
+    beq 1f
+    push {r0-r3, r12, lr}
+    bl gapless_skip_timer_matches
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    ldreq pc, =FW_A_0007D118
+    mov r0, r4
+    bl gapless_on_skip_timer
+    ldr pc, =FW_A_0007D118
+1:  ldr pc, =FW_A_0007D1A4
+.ltorg
+.size gapless_skip_timer_hook, . - gapless_skip_timer_hook
+
+/* B at 0x0A1D04 (2G) / 0x0A19D0 (1G), orig: push {r4, r5, r6, lr}. */
+.global gapless_prev_hook
+.type gapless_prev_hook,%function
+gapless_prev_hook:
+    ldr r12, =g_skip_coalesce
+    ldrb r12, [r12, #41]
+    cmp r12, #0
+    bne gapless_skip_prev_hook
+    push {r4, r5, r6, lr}
+    ldr pc, =FW_A_000A1D08
+.ltorg
+.size gapless_prev_hook, . - gapless_prev_hook
+
+/* B at 0x0A2BDC (2G) / 0x0A28A8 (1G), orig: push {r4-sl, lr}. */
+.global gapless_skip_hook
+.type gapless_skip_hook,%function
+gapless_skip_hook:
+    push {r4, lr}
+    mov r4, r0
+    bl gapless_prepare_manual_skip
+    mov r1, r0
+    mov r0, r4
+    adr lr, 1f
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A2BE0
+1:  push {r0}
+    mov r0, r4
+    bl gapless_finish_manual_skip
+    pop {r0}
+    pop {r4, pc}
+.ltorg
+.size gapless_skip_hook, . - gapless_skip_hook
+
+/* B at 0x0A330C (2G) / 0x0A2FD8 (1G), orig: push {r4-sl, lr}. */
+.global gapless_skip_prev_hook
+.type gapless_skip_prev_hook,%function
+gapless_skip_prev_hook:
+    push {r4, lr}
+    mov r4, r0
+    bl gapless_prepare_manual_skip
+    mov r1, r0
+    mov r0, r4
+    adr lr, 1f
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A3310
+1:  push {r0}
+    mov r0, r4
+    bl gapless_finish_manual_skip
+    pop {r0}
+    pop {r4, pc}
+.ltorg
+.size gapless_skip_prev_hook, . - gapless_skip_prev_hook
+
+/* BL at 0x0A3858 (2G) / 0x0A3524 (1G), orig: bl 0x043444 (TrackCache::acquire).
+ * Returning r0 == 0 jumps to 0x0A3864 ([sp+28] = 1), skipping Site 2 flush=1.
+ */
+.global gapless_trch_acquire_hook
+.type gapless_trch_acquire_hook,%function
+gapless_trch_acquire_hook:
+    ldr r12, =g_skip_coalesce
+    ldrb r12, [r12, #41]
+    cmp r12, #0
+    ldreq pc, =FW_A_00043444
+    mov r0, #0
+    bx lr
+.ltorg
+.size gapless_trch_acquire_hook, . - gapless_trch_acquire_hook
+
+#if !defined(GAPLESS_WITH_JACK_RESUME)
+/* Standalone hooks when jack_resume is not linked. Preserve r0-r12, lr, CPSR_f. */
+.global gapless_toggle_pause_hook
+.type gapless_toggle_pause_hook,%function
+gapless_toggle_pause_hook:
+    push {r0-r3, r12, lr}
+    mrs r1, cpsr
+    push {r1, r2}
+    bl gapless_on_toggle_pause
+    pop {r1, r2}
+    msr cpsr_f, r1
+    pop {r0-r3, r12, lr}
+    push {r3, r4, r5, r6, r7, lr}
+    ldr pc, =FW_A_000A2E04
+.ltorg
+.size gapless_toggle_pause_hook, . - gapless_toggle_pause_hook
+
+.global gapless_play_item_hook
+.type gapless_play_item_hook,%function
+gapless_play_item_hook:
+    push {r0-r3, r12, lr}
+    mrs r1, cpsr
+    push {r1, r2}
+    mov r0, r2
+    bl gapless_on_play_item
+    pop {r1, r2}
+    msr cpsr_f, r1
+    pop {r0-r3, r12, lr}
+    push {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    ldr pc, =FW_A_000A2EC4
+.ltorg
+.size gapless_play_item_hook, . - gapless_play_item_hook
+
+.global gapless_stop_hook
+.type gapless_stop_hook,%function
+gapless_stop_hook:
+    push {r0-r3, r12, lr}
+    mrs r1, cpsr
+    push {r1, r2}
+    bl gapless_on_stop
+    pop {r1, r2}
+    msr cpsr_f, r1
+    pop {r0-r3, r12, lr}
+    push {r3, r4, r5, lr}
+    ldr pc, =FW_A_000A4110
+.ltorg
+.size gapless_stop_hook, . - gapless_stop_hook
+#endif
+
+#if !defined(GAPLESS_WITH_BACKSTACK)
+/* Standalone hook at 0x0CC988 (2G) / 0x0CC7F0 (1G) when browse_backstack is not linked. */
+.global gapless_unmount_hook
+.type gapless_unmount_hook,%function
+gapless_unmount_hook:
+    push {r0-r3, r12, lr}
+    bl gapless_on_disk_mode
+    pop {r0-r3, r12, lr}
+    push {r3, r4, r5, r6, r7, lr}
+    ldr pc, =FW_A_000CC98C
+.ltorg
+.size gapless_unmount_hook, . - gapless_unmount_hook
+#endif
 
 .bss
 .p2align 2

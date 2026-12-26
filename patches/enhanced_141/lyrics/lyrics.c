@@ -1902,6 +1902,11 @@ u32 lyrics_wake_keep(u8 *settings) {
 
 void lyrics_on_disk_mode(void) {
     lyr_stop_timer();
+    if (g_lyr.lazy_open_state == 1u && g_lyr.lazy_fd >= 0)
+        lyr_vfs_close((int)g_lyr.lazy_fd);
+    g_lyr.lazy_fd = -1;
+    g_lyr.lazy_open_state = 0u;
+    g_lyr.active_trch = (const u8 *)0;
     g_lyr.visible = 0u;
     g_lyr.track_ptr = 0u;
     g_lyr.mode = LYR_NONE;

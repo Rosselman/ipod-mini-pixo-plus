@@ -24,6 +24,14 @@ jack_resume_toggle_pause_hook:
     ldr r0, =g_jack_paused
     mov r1, #0
     strb r1, [r0]
+#ifdef JACK_RESUME_WITH_GAPLESS
+    mrs r1, cpsr
+    push {r1, r2, r3, r12, lr}
+    ldr r0, [sp, #20]
+    bl gapless_on_toggle_pause
+    pop {r1, r2, r3, r12, lr}
+    msr cpsr_f, r1
+#endif
     pop {r0, r1}
     push {r3, r4, r5, r6, r7, lr}
     ldr pc, =FW_A_000A2E04
@@ -39,6 +47,14 @@ jack_resume_play_item_hook:
     ldr r0, =g_jack_paused
     mov r1, #0
     strb r1, [r0]
+#ifdef JACK_RESUME_WITH_GAPLESS
+    mrs r1, cpsr
+    push {r1, r2, r3, r12, lr}
+    mov r0, r2
+    bl gapless_on_play_item
+    pop {r1, r2, r3, r12, lr}
+    msr cpsr_f, r1
+#endif
     pop {r0, r1}
     push {r4, r5, r6, r7, r8, r9, sl, fp, lr}
     ldr pc, =FW_A_000A2EC4
@@ -54,6 +70,13 @@ jack_resume_stop_hook:
     ldr r0, =g_jack_paused
     mov r1, #0
     strb r1, [r0]
+#ifdef JACK_RESUME_WITH_GAPLESS
+    mrs r1, cpsr
+    push {r1, r2, r3, r12, lr}
+    bl gapless_on_stop
+    pop {r1, r2, r3, r12, lr}
+    msr cpsr_f, r1
+#endif
     pop {r0, r1}
     push {r3, r4, r5, lr}
     ldr pc, =FW_A_000A4110

@@ -397,6 +397,7 @@ void screen_lock_on_wake(void) {
 }
 
 void screen_lock_on_disk_mode(void) {
+    u32 was_locked = g_screen_locked;
     sl_stop_timer();
     g_screen_locked = 0u;
     g_sl.view_visible = 0u;
@@ -406,7 +407,8 @@ void screen_lock_on_disk_mode(void) {
     g_sl.slot = 0u;
     sl_zero_digits();
     sl_sync_modal_mask();
-    (void)sl_unlink_locked_file();
+    if (was_locked != 0u)
+        (void)sl_unlink_locked_file();
 }
 
 static void sl_roll_digit(i32 delta) {

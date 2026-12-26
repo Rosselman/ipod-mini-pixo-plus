@@ -252,7 +252,29 @@ uint32_t gapless_trim_slot_count(uint32_t count, const uint8_t *queue, const uin
 }
 
 extern volatile uint32_t gapless_handoff_state[];
-enum { HANDOFF_RING = 5, HANDOFF_PHASE = 8, HANDOFF_LAST_REQUEST = 10 };
+enum {
+  HANDOFF_CLEAN = 2,
+  HANDOFF_RING = 5,
+  HANDOFF_PHASE = 8,
+  HANDOFF_LAST_REQUEST = 10,
+  HANDOFF_PROSPECT = 11,
+  HANDOFF_NEXT_ITEM = 12,
+  HANDOFF_NEXT_ID = 13,
+  HANDOFF_WAKE_COOKIE = 14,
+  HANDOFF_DISPATCHING = 15,
+  HANDOFF_SRC = 20,
+  HANDOFF_SRC_CK = 21,
+  GAPLESS_SKIP_COALESCE_MS = 150,
+};
+
+struct skip_coalesce_state {
+  uint32_t timer[10];
+  uint8_t ready;
+  uint8_t active;
+  uint8_t pad[2];
+};
+_Static_assert(sizeof(struct skip_coalesce_state) == 44u, "skip_coalesce_state must be 44 bytes");
+struct skip_coalesce_state g_skip_coalesce;
 
 static int samples_plausible(const uint8_t *engine, uint32_t cookie, uint64_t samples) {
   if (samples > 0x003FFFFFFFFFFFFFULL)
@@ -300,21 +322,29 @@ typedef uint32_t (*hdd_spinning_fn)(void);
 typedef void (*pm_client_fn)(uint32_t client_id, uint32_t arg);
 typedef int32_t (*tply_elapsed_fn)(const void *tply, uint32_t *out_ms);
 
+static uint8_t *gapless_valid_ui(void) {
+  uint32_t ui = rd32((const void *)FW_MEDIA_UI_PTR, 0);
+  if (!sdram(ui) || rd32((const void *)ui, 0) != (uint32_t)FW_VTABLE_MEDIA_UI)
+    return (uint8_t *)0;
+  return (uint8_t *)(uintptr_t)ui;
+}
+
 /* Strictly Queue-5 / CPU-only (FW_PROC_ID == 0x55): updates MediaUI's passive
  * [tmr + 4] period_ms word read by 0x07D0C4 -> 0x0CBA30 on Queue 5 with zero
  * cross-core or RTOS mutex/timer-wheel calls.
  */
 static void gapless_set_monitor_period(uint32_t period_ms) {
-  if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
-    return;
-  uint32_t ui = rd32((const void *)FW_MEDIA_UI_PTR, 0);
-  if (!sdram(ui) || rd32((const void *)ui, 0) != (uint32_t)FW_VTABLE_MEDIA_UI)
+  uint8_t *ui = gapless_valid_ui();
+  if (!ui)
     return;
   uintptr_t tmr = (uintptr_t)ui + 0x18a8u;
   if (*(volatile const uint32_t *)(tmr + 0x1cu) != 0x72756e20u) /* 'run ' */
     return;
-  if (*(volatile const uint32_t *)(tmr + 4u) != period_ms)
-    *(volatile uint32_t *)(tmr + 4u) = period_ms;
+  if (*(volatile const uint32_t *)(tmr + 4u) == period_ms)
+    return;
+  if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
+    return;
+  *(volatile uint32_t *)(tmr + 4u) = period_ms;
 }
 
 void gapless_restore_monitor_period(void) {
@@ -361,6 +391,138 @@ void gapless_maybe_prewake(const uint8_t *audio, const uint8_t *req, uint32_t co
 
 static uint32_t deferred_stop;
 
+static void gapless_cancel_skip_coalesce(void) {
+  uint8_t was_active = g_skip_coalesce.active;
+  uint8_t was_ready = g_skip_coalesce.ready;
+  g_skip_coalesce.active = 0u;
+  if (!was_active || !was_ready)
+    return;
+  if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
+    return;
+  ((void (*)(void *))FW_A_000CC7F4)(g_skip_coalesce.timer);
+}
+
+static void gapless_clear_handoff_fields(void) {
+  gapless_handoff_state[HANDOFF_CLEAN] = 0u;
+  gapless_handoff_state[HANDOFF_PHASE] = 0u;
+  gapless_handoff_state[HANDOFF_LAST_REQUEST] = 0u;
+  gapless_handoff_state[HANDOFF_PROSPECT] = 0u;
+  gapless_handoff_state[HANDOFF_NEXT_ITEM] = 0u;
+  gapless_handoff_state[HANDOFF_NEXT_ID] = 0u;
+  gapless_handoff_state[HANDOFF_WAKE_COOKIE] = 0u;
+  gapless_handoff_state[HANDOFF_DISPATCHING] = 0u;
+  gapless_handoff_state[HANDOFF_SRC] = 0u;
+  gapless_handoff_state[HANDOFF_SRC_CK] = 0u;
+  prewake_cookie = 0u;
+  deferred_stop = 0u;
+}
+
+void gapless_reset_handoff_for_stop(uint32_t stop_engine) {
+  gapless_cancel_skip_coalesce();
+  gapless_clear_handoff_fields();
+  gapless_restore_monitor_period();
+  if (!stop_engine)
+    return;
+  uint32_t eng_st = *(volatile const uint8_t *)FW_A_1039030C;
+  if (eng_st == 0u || eng_st == 2u)
+    return;
+  if (!sdram(rd32((const void *)FW_TPLY_TIMER_BASE, 4u)))
+    return;
+  if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
+    return;
+  ((void (*)(void))FW_A_000D54BC)();
+}
+
+uint32_t gapless_prepare_manual_skip(uint8_t *audio, uint32_t flags) {
+  if ((flags & 0x19u) != 0u)
+    return flags;
+  if (!sdram((uintptr_t)audio))
+    return flags;
+  uint32_t state = rd32(audio, 0x2768u);
+  if (state != 1u && !g_skip_coalesce.active)
+    return flags;
+  uint8_t *ui = gapless_valid_ui();
+  if (!ui)
+    return flags;
+  if (((*(volatile const uint32_t *)FW_PROC_ID) & 0xffu) != 0x55u)
+    return flags;
+  gapless_reset_handoff_for_stop(1u);
+  if (!g_skip_coalesce.ready) {
+    ((void (*)(void *, void *, uint32_t))FW_A_00087184)(ui, g_skip_coalesce.timer, 0u);
+    g_skip_coalesce.ready = 1u;
+  } else {
+    ((void (*)(void *))FW_A_000CC7F4)(g_skip_coalesce.timer);
+  }
+  ((void (*)(void *, uint32_t))FW_A_000C6DB4)(g_skip_coalesce.timer, (uint32_t)GAPLESS_SKIP_COALESCE_MS);
+  ((void (*)(void *))FW_A_000CBA30)(g_skip_coalesce.timer);
+  g_skip_coalesce.active = 1u;
+  return flags | 1u;
+}
+
+void gapless_finish_manual_skip(uint8_t *audio) {
+  if (!g_skip_coalesce.active)
+    return;
+  if (!sdram((uintptr_t)audio) || !rd32(audio, 0x2a8u)) {
+    gapless_cancel_skip_coalesce();
+    return;
+  }
+  *(volatile uint32_t *)(audio + 0x2768u) = 1u;
+  ((void (*)(void *))FW_A_000DA658)(audio);
+}
+
+uint32_t gapless_skip_timer_matches(const void *timer) {
+  return (g_skip_coalesce.active && timer == (const void *)g_skip_coalesce.timer) ? 1u : 0u;
+}
+
+void gapless_on_skip_timer(uint8_t *ui) {
+  if (!g_skip_coalesce.active)
+    return;
+  gapless_cancel_skip_coalesce();
+  if (!sdram((uintptr_t)ui) || rd32(ui, 0) != (uint32_t)FW_VTABLE_MEDIA_UI)
+    return;
+  uint32_t query = rd32(ui, 0x1cu);
+  if (!sdram(query))
+    return;
+  uint32_t prefs = rd32((const void *)query, 0);
+  if (!sdram(prefs))
+    return;
+  uint32_t audio = rd32((const void *)prefs, 4u);
+  if (!sdram(audio) || rd32((const void *)audio, 0x2768u) != 1u)
+    return;
+  uint32_t item = rd32((const void *)audio, 0x2a8u);
+  if (!sdram(item))
+    return;
+  ((int (*)(uint32_t, uint32_t, uint32_t))FW_A_000A2EC0)(audio, item, 0x80u);
+}
+
+void gapless_on_toggle_pause(uint8_t *audio) {
+  if (g_skip_coalesce.active) {
+    gapless_cancel_skip_coalesce();
+    if (sdram((uintptr_t)audio)) {
+      *(volatile uint32_t *)(audio + 0x2768u) = 0u;
+      ((void (*)(void *))FW_A_000DA658)(audio);
+    }
+  }
+  gapless_clear_handoff_fields();
+  gapless_restore_monitor_period();
+}
+
+void gapless_on_play_item(uint32_t flags) {
+  gapless_cancel_skip_coalesce();
+  if ((flags & 0x20u) == 0u) {
+    gapless_clear_handoff_fields();
+    gapless_restore_monitor_period();
+  }
+}
+
+void gapless_on_stop(void) {
+  gapless_reset_handoff_for_stop(0u);
+}
+
+void gapless_on_disk_mode(void) {
+  gapless_reset_handoff_for_stop(1u);
+}
+
 typedef void (*select_fn)(uint32_t source, uint32_t file);
 typedef void (*state_fn)(const uint8_t *engine, uint32_t state);
 typedef void (*engine_fn)(const uint8_t *engine);
@@ -389,8 +551,15 @@ uint32_t gapless_trim_state_is(const uint8_t *engine, uint32_t state) {
 }
 
 uint32_t gapless_trim_dispose(uint8_t *tply, const uint8_t *request) {
-  uint32_t cookie = rd32(request, 0x2cc), playing = gapless_engine_timing.cookie;
-  if (!cookie || !playing || cookie == playing || rd32(tply, 0) != 0x74706c79u)
+  uint32_t cookie = rd32(request, 0x2cc);
+  uint32_t playing = gapless_engine_timing.cookie;
+  uint32_t last_req = gapless_handoff_state[HANDOFF_LAST_REQUEST];
+  uint32_t req = (uint32_t)(uintptr_t)request;
+  if (!cookie || !playing || cookie == playing || !last_req || req == last_req ||
+      req != gapless_handoff_state[HANDOFF_SRC] ||
+      cookie != gapless_handoff_state[HANDOFF_SRC_CK] ||
+      *(volatile const uint8_t *)FW_A_1039030C == 2u ||
+      rd32(tply, 0) != 0x74706c79u)
     return 0;
   tply[0x22a] = 1;
   *(volatile uint32_t *)(tply + 0x224) =

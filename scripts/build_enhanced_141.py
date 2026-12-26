@@ -309,7 +309,7 @@ def _default_mini1g_input() -> Path:
 
 
 MINI1G_SYMBOL_MAP_SHA256 = (
-    "4bc766702e2d732b6545399ef44a44b3d1228c930ca1973da400b2b938277f13"
+    "6030b766e7f0fc27634486d8578c6251c8a04ea8de7afe13d0a074de13a35c3b"
 )
 MINI1G_BUILD_DIR = BUILD_DIR / "mini1g"
 
@@ -6372,6 +6372,8 @@ def build_album_view_feature() -> FeatureSpec:
 def build_gapless_feature(
     with_letters: bool = False,
     with_sleep_eot: bool = False,
+    with_jack_resume: bool = False,
+    with_backstack: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 gapless PCM/DAC + ALAC continuity."""
     gdir = PATCHES_DIR / "gapless"
@@ -6424,9 +6426,18 @@ def build_gapless_feature(
     ) + [
         InsnEdit(off, exp, f"add {reg}, r4, #0x{fld:x}")
         for off, exp, reg, fld in child_fields
+    ] + [
+        InsnEdit(0x32E20C, 0xE3500002, "cmp r0, #6"),
+        InsnEdit(0x32E248, 0xE3500002, "cmp r0, #5"),
     ]
 
     branch_hooks = (
+        BranchHook(0x055430, 0xEB00F049, "gapless_mfil_open_sleep_hook", "bl"),
+        BranchHook(0x07D1A0, 0x1AFFFFDC, "gapless_skip_timer_hook", "b"),
+        BranchHook(0x0A1D04, 0xE92D4070, "gapless_prev_hook", "b"),
+        BranchHook(0x0A2BDC, 0xE92D47F0, "gapless_skip_hook", "b"),
+        BranchHook(0x0A330C, 0xE92D47F0, "gapless_skip_prev_hook", "b"),
+        BranchHook(0x0A3858, 0xEBFE7EF9, "gapless_trch_acquire_hook", "bl"),
         BranchHook(0x085330, 0xE1A00006, "gapless_monitor_request", "bl"),
         BranchHook(0x08549C, 0xEB00735F, "gapless_early_advance_guard", "bl"),
         BranchHook(0x0854DC, 0xEB00734F, "gapless_eof_advance_guard", "bl"),
@@ -6476,6 +6487,17 @@ def build_gapless_feature(
         InlineBlock(0x0B0690, idir / "mhit_import_141.S", mhit_expected),
     )
 
+    if not with_jack_resume:
+        branch_hooks = branch_hooks + (
+            BranchHook(0x0A2E00, 0xE92D40F8, "gapless_toggle_pause_hook", "b"),
+            BranchHook(0x0A2EC0, 0xE92D4FF0, "gapless_play_item_hook", "b"),
+            BranchHook(0x0A410C, 0xE92D4038, "gapless_stop_hook", "b"),
+        )
+    if not with_backstack:
+        branch_hooks = branch_hooks + (
+            BranchHook(0x0CC988, 0xE92D40F8, "gapless_unmount_hook", "b"),
+        )
+
     keep_syms = tuple(
         sorted(
             {h.symbol for h in branch_hooks}
@@ -6483,6 +6505,12 @@ def build_gapless_feature(
             | {
                 "gapless_store_request_timing",
                 "gapless_advance_is_stale",
+                "g_skip_coalesce",
+                "gapless_on_disk_mode",
+                "gapless_on_toggle_pause",
+                "gapless_on_play_item",
+                "gapless_on_stop",
+                "gapless_reset_handoff_for_stop",
             }
         )
     )
@@ -6515,7 +6543,9 @@ def build_gapless_feature(
         ),
         include_dirs=(gdir,),
         defines=("GAPLESS_STOCK_STRIDE", "GAPLESS_TRIM")
-        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ()),
+        + (("GAPLESS_WITH_SLEEP_EOT",) if with_sleep_eot else ())
+        + (("GAPLESS_WITH_JACK_RESUME",) if with_jack_resume else ())
+        + (("GAPLESS_WITH_BACKSTACK",) if with_backstack else ()),
         keep_symbols=keep_syms,
         branch_hooks=branch_hooks,
         overlay_jumps=overlay_jumps,
@@ -7515,10 +7545,13 @@ def build_jack_resume_feature(
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
+    with_gapless: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 3-state Headphone Jack Mode & auto-resume."""
     jdir = PATCHES_DIR / "jack_resume"
     defines: list[str] = []
+    if with_gapless:
+        defines.append("JACK_RESUME_WITH_GAPLESS")
     if with_header_battery:
         defines.append("JACK_RESUME_NEXT_HEADER_BATTERY")
     elif with_skip_guard:
@@ -7808,10 +7841,13 @@ def build_browse_backstack_feature(
     with_lyrics: bool = False,
     with_stopwatch: bool = False,
     with_np_actions: bool = False,
+    with_gapless: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 single-detour browse backstack restore."""
     bdir = PATCHES_DIR / "browse_backstack"
     bb_defs: list[str] = []
+    if with_gapless:
+        bb_defs.append("BB_WITH_GAPLESS")
     if with_screen_lock:
         bb_defs.append("BB_WITH_SCREEN_LOCK")
     if with_search:
@@ -9062,7 +9098,7 @@ def compile_and_link_features(
                     symbols[sym.name] = int(sym["st_value"])
 
     expected_bss = (
-        (21132 if "gapless" in feat_names else 0)
+        (21176 if "gapless" in feat_names else 0)
         + (4 if (feat_names & modal_mask_features) else 0)
         + (60 if "np_actions" in feat_names else 0)
         + (4 if "volume_limit" in feat_names else 0)
@@ -9968,6 +10004,8 @@ def main() -> int:
             return build_gapless_feature(
                 with_letters=("letters_scroll" in feature_set),
                 with_sleep_eot=("sleep_eot" in feature_set),
+                with_jack_resume=("jack_resume" in feature_set),
+                with_backstack=("browse_backstack" in feature_set),
             )
         if name == "artists_comp":
             return build_artists_comp_feature(with_media_filter=("media_filter" in feature_set))
@@ -10107,6 +10145,7 @@ def main() -> int:
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
+                with_gapless=("gapless" in feature_set),
             )
         if name == "hw_tone":
             return build_hw_tone_feature(
@@ -10170,6 +10209,7 @@ def main() -> int:
                 with_lyrics=("lyrics" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
                 with_np_actions=("np_actions" in feature_set),
+                with_gapless=("gapless" in feature_set),
             )
         if name == "bt_accessory":
             return build_bt_accessory_feature(
