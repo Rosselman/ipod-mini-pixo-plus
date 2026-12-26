@@ -57,8 +57,8 @@ TARGET_SPECS: dict[str, dict] = {
         "orig_osos_len": 0x33EC40,
         "stock_osos_sha256": "346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d",
         "album_osos_sha256": "2370c1305b6bef59882edf228508d7e5a6effd79dd09bbe4657732d13f36b726",
-        "dst_osos_len": 0x38716C,
-        "dst_osos_sha256": "2f2e715f30498930a8b466b0242de171197453ee594bebb5d2192d6dffc5458d",
+        "dst_osos_len": 0x387234,
+        "dst_osos_sha256": "99e19f3d4611a3609171f6edb8f0b2348bf699346dd8c6cef3e1aa2c00351121",
         "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini2g.ipepatch",
         "dpua_ok": {
             ("62fab4bdca7c6645212f11d13152f8350c338c230bf2367ec807da98496437e9", 0x0843617B, 0x0C13D674),
@@ -73,8 +73,8 @@ TARGET_SPECS: dict[str, dict] = {
         "orig_osos_len": 0x33ECE8,
         "stock_osos_sha256": "2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df",
         "album_osos_sha256": "937005e3af309c3cd38640bdb1e4a95ca1066507d74e0839065db48f985b31cd",
-        "dst_osos_len": 0x3871E4,
-        "dst_osos_sha256": "21bf40b45f1611c3a43b03123e4347ac1bf66d329f70a1f77defcd0ad0a87789",
+        "dst_osos_len": 0x3872AC,
+        "dst_osos_sha256": "4211efcc38e7e70629c969e2f481ff8cd42673add478349c4f0063522cc459bc",
         "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini1g.ipepatch",
         "dpua_ok": {
             ("71a1c7a18453fe72783808bab092a2c2688e6244170fd2e5381a3a943d15d667", 0x0842B04A, 0x0C322350),

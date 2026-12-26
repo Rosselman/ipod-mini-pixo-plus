@@ -254,7 +254,7 @@ def suite_2_gapless_hooks_and_overlays(
     assert len(spec_1g.branch_hooks) == 44
     assert len(spec_1g.overlay_jumps) == 4
     assert len(spec_1g.inline_blocks) == 2
-    assert len(spec_1g.insn_edits) == 17
+    assert len(spec_1g.insn_edits) == 16
 
     # 44 BranchHooks (incl. v1.3.1 stale-advance guards & Phase 38F-B skip/USB/MFIL hooks)
     for h in spec_1g.branch_hooks:
@@ -290,13 +290,13 @@ def suite_2_gapless_hooks_and_overlays(
     mhit_off = 0x0B037C
     assert _decode_arm_branch_target(mhit_off + 0x58, _word(enhanced_osos, mhit_off + 0x58)) == ("b", 0x000B0730)
 
-    # 17 InsnEdits
+    # 16 InsnEdits (stock 0x32E310 cmp r0, #2 preserved for fast mid-stream DMA underrun recovery)
     assert _word(enhanced_osos, 0x086F8C) == 0xE3A000FC  # mov r0, #0xfc
     assert _word(enhanced_osos, 0x0D2988) == 0xE3A020FC  # mov r2, #0xfc
     assert _word(enhanced_osos, 0x32E2D4) == 0xE3500006  # cmp r0, #6
-    assert _word(enhanced_osos, 0x32E310) == 0xE3500005  # cmp r0, #5
+    assert _word(enhanced_osos, 0x32E310) == 0xE3500002  # stock cmp r0, #2
     for e in spec_1g.insn_edits:
-        if e.offset in (0x086F8C, 0x0D2988, 0x32E2D4, 0x32E310):
+        if e.offset in (0x086F8C, 0x0D2988, 0x32E2D4):
             continue
         w = _word(enhanced_osos, e.offset)
         assert (w & 0x0FFF0000) == 0x02840000  # add r{2,3}, r4, #imm
@@ -304,11 +304,11 @@ def suite_2_gapless_hooks_and_overlays(
     assert len(manifest["applied"]["branch_hooks"]) == 44
     assert len(manifest["applied"]["overlay_jumps"]) == 4
     assert len(manifest["applied"]["inline_blocks"]) == 2
-    assert len(manifest["applied"]["insn_edits"]) == 17
+    assert len(manifest["applied"]["insn_edits"]) == 16
 
     return True, [
-        "PASS [Suite 2]: All 65 Mini 1G gapless patch sites verified "
-        "(44 BranchHooks, 4 scatter[3] OverlayJumps 0x40015718..0x40015A78, 2 InlineBlocks, 17 InsnEdits, 5 startup/scatter words)."
+        "PASS [Suite 2]: All 64 Mini 1G gapless patch sites verified "
+        "(44 BranchHooks, 4 scatter[3] OverlayJumps 0x40015718..0x40015A78, 2 InlineBlocks, 16 InsnEdits, 5 startup/scatter words)."
     ]
 
 

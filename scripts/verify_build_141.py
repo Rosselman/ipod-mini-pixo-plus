@@ -35148,7 +35148,7 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 142772 if target_name == "mini2g" else 142724
+                exp_txt = 142972 if target_name == "mini2g" else 142924
                 assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 8656 and int(sec_m["bss"]) == 33808
 
         assert 0 < max_excursion < 2560
@@ -37570,6 +37570,23 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
             "scatter3_rom": 0x32DA74, "scatter3_len": 0x84C, "scatter3_iram": 0x4001B350,
             "pump_cold_cmp": 0x32E20C, "pump_res_cmp": 0x32E248, "pump_exit_off": 0x800,
             "sl_stop_timer": 0x0CC7F4,
+            "poll_req": 0x0852F4, "monitor_site": 0x085330, "poll_req_done": 0x0854A0,
+            "dispose_req": 0x0A21DC, "advance_eof": 0x0A2220, "early_wake": 0x085498,
+            "tply_is_valid": 0x0D5658, "tply_get_state": 0x0D4F34, "tply_get_pos": 0x0D51C0,
+            "tply_is_ready": 0x0D5264, "tply_check_end": 0x0D5278, "tply_start": 0x0D5430,
+            "now_ms": 0x08EFC0, "hdd_is_spinning": 0x06B470, "plst_rank": 0x06EC8C,
+            "plst_item_at": 0x06B614, "item_is_playable": 0x0A4D28, "item_get_track": 0x08DE20,
+            "is_http": 0x08DCAC, "audio_get_active": 0x061E20, "audio_retire_old": 0x0A414C,
+            "audio_clear_req": 0x0A4130, "audio_next_item": 0x0A2598, "audio_set_item": 0x0A35B0,
+            "trk_open_src": 0x062E74, "trk_get_path": 0x0D3BD8, "audio_prep_src": 0x0A28F8,
+            "audio_get_trch": 0x043580, "heap_alloc": 0x0966D4, "heap_free": 0x0964E8,
+            "list_remove": 0x08E8F8, "list_append": 0x08E998, "out_stop_helper": 0x0D9400,
+            "msg_post": 0x0C0BB4, "tply_init_start": 0x0D4CB8, "tply_append_cached": 0x0D4C40,
+            "tply_append_done": 0x0D4C98, "str_copy": 0x0E4E50, "str_release": 0x0F4ABC,
+            "eng_append_track": 0x0FDBAC, "play_item_mid_stub": 0x0A2FD8,
+            "play_item_set_active": 0x0A3294, "play_item_ret1": 0x0A2FD0,
+            "stage_after_bl": 0x0A20FC, "outptr_caller": 0x10CF04, "outptr_skip_ret": 0x10A05C, "ring_caller": 0x10D308,
+            "drv_pri_vt": 0x00022224, "i2s_vt": 0x00023A4C, "eng_file_info": 0x144AB694,
         }
     elif target_name == "mini1g":
         A = {
@@ -37602,6 +37619,23 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
             "scatter3_rom": 0x32DB3C, "scatter3_len": 0x84C, "scatter3_iram": 0x40015350,
             "pump_cold_cmp": 0x32E2D4, "pump_res_cmp": 0x32E310, "pump_exit_off": 0x800,
             "sl_stop_timer": 0x0CC65C,
+            "poll_req": 0x084FC0, "monitor_site": 0x084FFC, "poll_req_done": 0x08516C,
+            "dispose_req": 0x0A1EA8, "advance_eof": 0x0A1EEC, "early_wake": 0x085164,
+            "tply_is_valid": 0x0D54C0, "tply_get_state": 0x0D4D9C, "tply_get_pos": 0x0D5028,
+            "tply_is_ready": 0x0D50CC, "tply_check_end": 0x0D50E0, "tply_start": 0x0D5298,
+            "now_ms": 0x08EC8C, "hdd_is_spinning": 0x06B124, "plst_rank": 0x06E940,
+            "plst_item_at": 0x06B2C8, "item_is_playable": 0x0A49F4, "item_get_track": 0x08DAEC,
+            "is_http": 0x08D978, "audio_get_active": 0x061AD4, "audio_retire_old": 0x0A3E18,
+            "audio_clear_req": 0x0A3DFC, "audio_next_item": 0x0A2264, "audio_set_item": 0x0A327C,
+            "trk_open_src": 0x062B28, "trk_get_path": 0x0D3A40, "audio_prep_src": 0x0A25C4,
+            "audio_get_trch": 0x043128, "heap_alloc": 0x0963A0, "heap_free": 0x0961B4,
+            "list_remove": 0x08E5C4, "list_append": 0x08E664, "out_stop_helper": 0x0D92A0,
+            "msg_post": 0x0C08B4, "tply_init_start": 0x0D4B20, "tply_append_cached": 0x0D4AA8,
+            "tply_append_done": 0x0D4B00, "str_copy": 0x0E4CF0, "str_release": 0x0F495C,
+            "eng_append_track": 0x0FDA4C, "play_item_mid_stub": 0x0A2CA4,
+            "play_item_set_active": 0x0A2F60, "play_item_ret1": 0x0A2C9C,
+            "stage_after_bl": 0x0A1DC8, "outptr_caller": 0x10CD94, "outptr_skip_ret": 0x109EEC, "ring_caller": 0x10D198,
+            "drv_pri_vt": 0x00021DA4, "i2s_vt": 0x000235CC, "eng_file_info": 0x144AB6CC,
         }
     else:
         return False, [f"FAIL: Phase 38F-B unknown target {target_name!r}"]
@@ -38036,7 +38070,7 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         res_iram = A["scatter3_iram"] + (A["pump_res_cmp"] - A["scatter3_rom"])
         exit_iram = A["scatter3_iram"] + A["pump_exit_off"]
         assert e.read32(cold_iram) == 0xE3500006, f"cold word=0x{e.read32(cold_iram):08X}"
-        assert e.read32(res_iram) == 0xE3500005, f"res word=0x{e.read32(res_iram):08X}"
+        assert e.read32(res_iram) == 0xE3500002, f"res word=0x{e.read32(res_iram):08X}"
         eng = e.alloc(0x3000)
         outq = e.alloc(0x100)
         e.write32(eng + 0x2E80, outq)
@@ -38085,13 +38119,31 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
     # ---- GP-MANUAL-5 ----
     try:
         e, _ = _new_emu()
+        cold_iram = A["scatter3_iram"] + (A["pump_cold_cmp"] - A["scatter3_rom"])
         res_iram = A["scatter3_iram"] + (A["pump_res_cmp"] - A["scatter3_rom"])
         exit_iram = A["scatter3_iram"] + A["pump_exit_off"]
         eng = e.alloc(0x3000)
         outq = e.alloc(0x100)
         e.write32(eng + 0x2E80, outq)
+        started: list[int] = []
         resumed: list[int] = []
+        e.stubs[A["out_start"]] = lambda em: started.append(em.regs[0])
         e.stubs[A["out_resume"]] = lambda em: resumed.append(em.regs[0])
+        # (a) Post-sleep mid-track resume (start_ms != 0, [eng+0x1940]=0, [eng+0x28]=0) waits 6 slots at cold_iram
+        for q_slots in range(7):
+            started.clear()
+            e.write32(eng + 0x1940, 0)
+            e.write32(eng + 0x1954, q_slots)
+            e.write32(eng + 0x28, 0)
+            e.write8(eng + 0x2994, 0)
+            e.reset_regs()
+            e.regs[0], e.regs[4], e.regs[5], e.regs[6], e.regs[10], e.regs[13] = 0, eng + 0x2000, eng + 0x1000, eng, 1, 0x17F00000
+            assert e.run(cold_iram - 12, stop_addrs={exit_iram}) == exit_iram
+            if q_slots < 6:
+                assert started == [] and e.read32(eng + 0x1940) == 0, f"sleep_res q={q_slots}"
+            else:
+                assert started == [outq] and e.read32(eng + 0x1940) == 1, f"sleep_res q={q_slots}"
+        # (b) Live mid-stream DMA underrun ([eng+0x1940]=1, [eng+0x28]=1) resumes at stock 2 slots (no 5-slot stall!)
         for q_slots in range(6):
             resumed.clear()
             e.write32(eng + 0x1940, 1)
@@ -38101,11 +38153,11 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
             e.reset_regs()
             e.regs[0], e.regs[4], e.regs[5], e.regs[6], e.regs[13] = 1, eng + 0x2000, eng + 0x1000, eng, 0x17F00000
             assert e.run(res_iram - 12, stop_addrs={exit_iram}) == exit_iram
-            if q_slots < 5:
-                assert resumed == [] and e.read32(eng + 0x28) == 1, f"q={q_slots}"
+            if q_slots < 2:
+                assert resumed == [] and e.read32(eng + 0x28) == 1, f"dma_underrun q={q_slots}"
             else:
-                assert resumed == [outq] and e.read32(eng + 0x28) == 0, f"q={q_slots}"
-        details.append(f"PASS: GP-MANUAL-5 ({target_name}) seek resume unmute cmp r0,#5 waits for 5 slots (19968-20480f=452.8-464.4ms) and clears [engine+0x28].")
+                assert resumed == [outq] and e.read32(eng + 0x28) == 0, f"dma_underrun q={q_slots}"
+        details.append(f"PASS: GP-MANUAL-5 ({target_name}) post-sleep resume waits 6 slots (cold_iram) and mid-stream DMA underrun resumes at stock 2 slots (res_iram, clears [engine+0x28]).")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: GP-MANUAL-5 ({target_name}): {exc}")
 
@@ -38117,10 +38169,10 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         e.write32(eng + 0x2E80, outq)
         resumed: list[int] = []
         e.stubs[A["out_resume"]] = lambda em: resumed.append(em.regs[0])
-        # Near-EOF seek with [r5+0x28]=1 and 3 queued slots (<5) MUST flush via FW_OUTPUT_RESUME
+        # Near-EOF underrun with [r5+0x28]=1 and 1 queued slot (<2) MUST flush via FW_OUTPUT_RESUME
         e.write32(ghs + 8, 0)      # CLEAN = 0
         e.write32(eng + 0x28, 1)
-        e.write32(eng + 0x1954, 3)
+        e.write32(eng + 0x1954, 1)
         e.reset_regs()
         e.regs[4], e.regs[5], e.regs[8], e.regs[13], e.regs[14] = eng + 0x2000, eng, eng + 0x1000, 0x17F00000, 0xDEAD0000
         assert e.run(syms["gapless_drain_at_eof"], stop_addrs={A["eof_drain"]}) == A["eof_drain"]
@@ -38143,9 +38195,9 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         e.write32(outq + 0x60, ring); e.write32(outq + 0x70, drv)
         e.write8(outq + 0x69, 0); e.write8(outq + 0x94, 2); e.write8(outq + 0x95, 16)
         e.write32(outq + 0xD0, 1); e.write32(outq + 0xD4, 0)
-        e.write32(drv + 0x00, 0x00022224 if target_name == "mini2g" else 0x00021DA4)
+        e.write32(drv + 0x00, A["drv_pri_vt"])
         e.write32(drv + 0x1C, i2s)
-        e.write32(i2s + 0x00, 0x00023A4C if target_name == "mini2g" else 0x000235CC)
+        e.write32(i2s + 0x00, A["i2s_vt"])
         e.write32(i2s + 0x0C, 1); e.write32(i2s + 0x18, tx)
         e.write32(ring + 0x1C, 8); e.write32(ring + 0x30, table)
         e.write8(table + 8, 5)
@@ -38156,9 +38208,437 @@ def verify_phase38fb_audio_skip_usb_rom_strict(
         e.regs[0], e.regs[4], e.regs[5], e.regs[8], e.regs[13], e.regs[14] = eng, eng + 0x2000, eng, eng + 0x1000, 0x17F00000, 0xDEAD0000
         assert e.run(syms["gapless_drain_at_eof"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
         assert e.read32(ghs + 32) == 1 and resumed == [] and e.read32(eng + 0x1954) == 8
-        details.append(f"PASS: GP-MANUAL-6 ({target_name}) near-EOF seek flushed <5 slots via FW_OUTPUT_RESUME and cleared [r5+0x28]; natural Track1->Track2 splice held 8 slots (32768f=743.04ms).")
+        details.append(f"PASS: GP-MANUAL-6 ({target_name}) near-EOF underrun flushed 1 slot (<2) via FW_OUTPUT_RESUME and cleared [r5+0x28]; natural Track1->Track2 splice held 8 slots (32768f=743.04ms).")
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: GP-MANUAL-6 ({target_name}): {exc}")
+
+    # ---- Helper for GP-AUTO-SPLICE-1..2 ----
+    def _run_auto_splice(cache_full_file_fallback: bool) -> dict:
+        e, env = _new_emu()
+        audio, ui = env["audio"], env["ui"]
+        clock_ms = [100_000]
+        elapsed_ms = [238_200]
+        e.write32(0x60005010, 1_000_000)
+        e.write32(ui + 0x18A8 + 0x04, 500)
+        e.write32(audio + 0x2768, 1)
+        e.write32(audio + 0x2998, 240_000)
+        e.write32(audio + 0x29A0, 240_000)
+        e.write8(audio + 0x29B0, 0)
+        e.write8(audio + 0x29D5, 0)
+        e.write8(audio + 0x233, 0)
+        e.write8(A["eng_state"], 5)
+        e.write8(A["eng_state"] + 1, 0)
+        e.write32(A["eng_global"] + 0x20, 0)
+
+        plst = e.alloc(0x100)
+        plst_hdr = e.alloc(0x40)
+        item_a, item_b = e.alloc(0x40), e.alloc(0x40)
+        trk_a, trk_b = e.alloc(0x80), e.alloc(0x80)
+        src_b = e.alloc(0x140)
+        trch_b = e.alloc(0x160)
+        span0_b = e.alloc(0x20)
+        mgr = e.alloc(0xC00)
+        holder = e.alloc(0x20)
+        req_a = e.alloc(0x300)
+        tply_a = req_a + 0x14
+
+        e.write32(plst + 0x04, 0x706C7374)  # 'plst'
+        e.write32(plst + 0x24, plst_hdr)
+        e.write16(plst_hdr + 0x2E, 2)
+        e.write16(plst + 0xDC, 0)           # Repeat Off
+        e.write8(plst + 0xE4, 0)
+        e.write8(plst + 0xE5, 0)
+
+        for it, trk, tid in ((item_a, trk_a, 1001), (item_b, trk_b, 1002)):
+            e.write32(it + 0x00, plst)
+            e.write32(it + 0x10, tid)
+            e.write32(it + 0x20, trk)
+            e.write32(trk + 0x0C, 0x46494C45)  # 'FILE'
+            e.write32(trk + 0x14, tid)
+            e.write32(trk + 0x5C, 240_000)
+            e.write32(trk + 0x60, 2112)
+            e.write32(trk + 0x64, 132_300)
+
+        e.write32(audio + 0x00, mgr)
+        e.write32(mgr + 0xB80, 0xCAFE0002)
+        e.write32(holder + 0x08, 0xCAFE0003)
+        e.write32(audio + 0x2A4, plst)
+        e.write32(audio + 0x2A8, item_a)
+        e.write32(audio + 0x29D0, trch_b)
+        e.write32(audio + 0x0C, req_a)
+
+        e.write32(tply_a + 0x00, 0x74706C79)  # 'tply'
+        e.write32(req_a + 0x00, 0)
+        e.write32(req_a + 0x24, 0x46494C45)
+        e.write32(req_a + 0x294, 240_000)
+        e.write8(req_a + 0x2B6, 1)
+        e.write8(req_a + 0x2B8, 1)  # stock gapless pre-EOF pre-stage flag (passes flags=0x18 without DISPATCHING)
+        e.write8(req_a + 0x2B9, 0)
+        e.write32(req_a + 0x2CC, 1)
+
+        e.write32(src_b + 0x00, 0xCAFE0001)
+        e.write_cstr(src_b + 0x04, "/iPod_Control/Music/F00/T2.m4a")
+        e.write32(src_b + 0x110, trch_b)
+        e.write32(trch_b + 0x04, 0x74726368)  # 'trch'
+        e.write32(trch_b + 0x18, 1002)
+        e.write32(trch_b + 0x20, span0_b)
+        if cache_full_file_fallback:
+            e.write8(trch_b + 0x148, 0)
+            e.write32(span0_b + 0x10, 0)
+        else:
+            e.write8(trch_b + 0x148, 1)
+            e.write32(span0_b + 0x10, 0x40000)
+
+        # Engine / output / 8-slot ALAC ring
+        eng = e.alloc(0x9100)
+        outq = e.alloc(0x100)
+        ring = e.alloc(0x60)
+        table = e.alloc(8 * 16)
+        drv = e.alloc(0x40)
+        i2s = e.alloc(0x20)
+        tx = e.alloc(0x40)
+        pcm_buf = e.alloc(4096 * 4)
+        e.write32(eng + 0x1940, 1)
+        e.write32(eng + 0x1948, 0)
+        e.write32(eng + 0x1954, 8)
+        e.write32(eng + 0x28, 0)
+        e.write8(eng + 0x2994, 0)
+        e.write32(eng + 0x2E40, 44100)
+        e.write8(eng + 0x2E48, 2)
+        e.write8(eng + 0x2E49, 16)
+        e.write8(eng + 0x2E54, 11)
+        e.write32(eng + 0x2E80, outq)
+        e.write32(eng + 0x90CC, 4096)
+        e.write32(outq + 0x60, ring)
+        e.write32(outq + 0x70, drv)
+        e.write8(outq + 0x69, 0)
+        e.write8(outq + 0x94, 2)
+        e.write8(outq + 0x95, 16)
+        e.write8(outq + 0xA0, 11)
+        e.write32(outq + 0xD0, 1)
+        e.write32(outq + 0xD4, 0)
+        e.write32(outq + 0xDC, pcm_buf)
+        e.write32(drv + 0x00, A["drv_pri_vt"])
+        e.write32(drv + 0x1C, i2s)
+        e.write32(i2s + 0x00, A["i2s_vt"])
+        e.write32(i2s + 0x0C, 1)
+        e.write32(i2s + 0x18, tx)
+        e.write32(ring + 0x14, 0)
+        e.write32(ring + 0x1C, 8)
+        e.write8(ring + 0x24, 3)
+        e.write8(ring + 0x25, 0)
+        e.write8(ring + 0x26, 0)
+        e.write32(ring + 0x2C, 44100)
+        e.write32(ring + 0x30, table)
+        for i in range(8):
+            e.write32(table + 16 * i + 0, pcm_buf)
+            e.write32(table + 16 * i + 4, 4096 * 4)
+            e.write8(table + 16 * i + 8, 5)
+            e.write32(table + 16 * i + 12, 0x80000000)
+
+        # Initial Track A state (cookie 1)
+        e.write32(ghs + 0, 1)       # GENERATION
+        e.write32(ghs + 4, 1)       # PUBLISHED
+        e.write32(ghs + 8, 1)       # CLEAN
+        e.write32(ghs + 40, req_a)  # LAST_REQUEST
+        e.write32(getm + 0x20, 1)   # engine_timing.cookie = 1
+
+        # Logs
+        disposed: list[int] = []
+        released: list[tuple[int, int]] = []
+        appends: list[tuple[int, int, int, int]] = []
+        eof_drains = [0]
+        out_stops = [0]
+        stop_cmds: list[int] = []
+        open_reads = [1]
+        sleeps = [0]
+        staged_req_b = [0]
+        appended_node = [0]
+        req_b_ptr = [0]
+
+        def _ret_zero(em: ARMv4TEmu) -> None:
+            em.regs[0] = 0
+
+        def _ret_one(em: ARMv4TEmu) -> None:
+            em.regs[0] = 1
+
+        e.stubs[A["now_ms"]] = lambda em: setattr(em, "regs", [clock_ms[0]] + em.regs[1:])
+        e.stubs[A["hdd_is_spinning"]] = _ret_one
+        e.stubs[A["plst_rank"]] = lambda em: setattr(em, "regs", [0 if em.regs[0] == item_a else 1] + em.regs[1:])
+        e.stubs[A["plst_item_at"]] = lambda em: setattr(em, "regs", [item_a if em.regs[3] == 0 else item_b] + em.regs[1:])
+        e.stubs[A["item_is_playable"]] = _ret_one
+        e.stubs[A["item_get_track"]] = _ret_zero
+        e.stubs[A["is_http"]] = _ret_zero
+        e.stubs[A["tply_is_valid"]] = _ret_one
+        e.stubs[A["tply_get_state"]] = _ret_one
+        e.stubs[A["tply_get_pos"]] = lambda em: (em.write32(em.regs[1], elapsed_ms[0]), setattr(em, "regs", [0] + em.regs[1:]))[1]
+        e.stubs[A["tply_is_ready"]] = _ret_zero
+        e.stubs[A["tply_check_end"]] = _ret_zero
+        e.stubs[A["tply_start"]] = _ret_zero
+        e.stubs[A["pm_hold"]] = _ret_zero
+        e.stubs[A["pm_timeout"]] = _ret_zero
+        e.stubs[A["out_stop_helper"]] = _ret_zero
+        e.stubs[A["audio_clear_req"]] = _ret_zero
+        e.stubs[A["msg_post"]] = _ret_zero
+        e.stubs[A["audio_notify"]] = _ret_zero
+        e.stubs[A["audio_get_active"]] = lambda em: setattr(em, "regs", [e.read32(audio + 0x0C)] + em.regs[1:])
+        e.stubs[A["audio_next_item"]] = lambda em: setattr(em, "regs", [item_b] + em.regs[1:])
+
+        item_hist = e.alloc(0x20)
+        e.write32(item_hist + 0x08, 240_000)
+        e.write32(item_hist + 0x0C, 240_000)
+        e.write32(audio + 0x2748, 1)
+        e.write32(audio + 0x274C, item_hist)
+        e.write32(audio + 0x2994, 0)
+
+        def _on_set_item(em: ARMv4TEmu) -> None:
+            e.write32(audio + 0x2A8, em.regs[1])
+            e.write32(audio + 0x2748, 1)
+            e.write32(audio + 0x274C, item_hist)
+            em.regs[0] = 0
+
+        e.stubs[A["audio_set_item"]] = _on_set_item
+        e.stubs[A["trk_open_src"]] = lambda em: (em.write32(em.regs[1], src_b), setattr(em, "regs", [0] + em.regs[1:]))[1]
+        e.stubs[A["trk_get_path"]] = _ret_zero
+        e.stubs[A["audio_prep_src"]] = _ret_zero
+        e.stubs[A["audio_get_trch"]] = lambda em: setattr(em, "regs", [trch_b] + em.regs[1:])
+        e.stubs[A["heap_alloc"]] = lambda em: setattr(em, "regs", [e.alloc(max(em.regs[0], 0x300))] + em.regs[1:])
+        e.stubs[A["heap_free"]] = _ret_zero
+        e.stubs[A["list_remove"]] = _ret_zero
+        e.stubs[A["list_append"]] = lambda em: (e.write32(em.regs[0], e.read32(em.regs[1])), e.write32(em.regs[1], em.regs[0]), setattr(em, "regs", [0] + em.regs[1:]))[2]
+        e.stubs[A["str_copy"]] = lambda em: em.write32(em.regs[0], em.regs[1])
+        e.stubs[A["str_release"]] = _ret_zero
+        e.stubs[A["eof_drain"]] = lambda em: eof_drains.__setitem__(0, eof_drains[0] + 1)
+        e.stubs[A["stop_cmd"]] = lambda em: out_stops.__setitem__(0, out_stops[0] + 1)
+        e.stubs[A["tply_timer_fn"]] = lambda em: setattr(em, "regs", [1234] + em.regs[1:])
+        e.stubs[A["tply_release_fn"]] = lambda em: released.append((em.regs[0], em.regs[1]))
+        def _on_tply_dispose2(em: ARMv4TEmu) -> None:
+            disposed.append(em.regs[0])
+            e.write8(A["eng_state"], 2)
+            open_reads[0] = 0
+            em.regs[0] = 0
+
+        def _on_stop_cmd2(em: ARMv4TEmu) -> None:
+            stop_cmds.append(3)
+            e.write8(A["eng_state"] + 1, 2)
+            e.write32(A["eng_global"] + 0x20, 3)
+            open_reads[0] = 0
+
+        e.stubs[A["tply_dispose"]] = _on_tply_dispose2
+        e.stubs[A["stop_cmd"]] = _on_stop_cmd2
+        e.stubs[A["stop_wait"]] = _ret_zero
+        e.stubs[A["stop_done"]] = lambda em: e.write8(A["eng_state"], 2)
+        e.stubs[A["rtos_sleep"]] = lambda em: sleeps.__setitem__(0, sleeps[0] + 1)
+        e.stubs[A["vfs_unmount_vol"]] = lambda em: setattr(em, "regs", [(-29 & 0xFFFFFFFF) if open_reads[0] > 0 else 0] + em.regs[1:])
+        e.stubs[A["vfs_unlink"]] = _ret_zero
+        e.stubs[A["vfs_close"]] = _ret_zero
+        e.stubs[A["sl_drive_fn"]] = _ret_zero
+
+        def _on_eng_append(em: ARMv4TEmu) -> None:
+            tptr = em.read32(em.regs[13])
+            appends.append((em.regs[0], em.regs[1], em.regs[2], em.regs[3]))
+            node = e.alloc(96)
+            e.write32(node + 64, e.read32(tptr + 0))
+            e.write32(node + 68, e.read32(tptr + 4))
+            e.write32(node + 72, e.read32(tptr + 8))
+            e.write32(node + 76, e.read32(tptr + 12))
+            e.write32(node + 80, e.read32(tptr + 16))
+            appended_node[0] = node
+            saved_r = list(em.regs)
+            saved_f = (em.N, em.Z, em.C, em.V)
+            em.reset_regs()
+            em.regs[4] = node
+            em.run(syms["gapless_note_append"])
+            em.regs[:] = saved_r
+            em.N, em.Z, em.C, em.V = saved_f
+            em.regs[0] = 1
+
+        e.stubs[A["eng_append_track"]] = _on_eng_append
+
+        # tply_init_start runs un-stubbed gapless_cached_file_append (0x0D4C40..0x0D4C98 / 0x0D4AA8..0x0D4B00)
+        # with the REAL saved return address FW_STAGE_AFTER_BL at [sp + 396] and tply_b / req_b!
+        def _on_tply_init(em: ARMv4TEmu) -> None:
+            tply_b = em.regs[1]
+            req_b = tply_b - 0x14
+            req_b_ptr[0] = req_b
+            staged_req_b[0] = e.read32(req_b + 0x2CC)
+            e.write32(tply_b + 0x00, 0x74706C79)
+            e.write32(tply_b + 0x04, mgr)
+            e.write32(tply_b + 0x10, 0x4D46494C)  # initial 'MFIL'
+            e.write32(tply_b + 0x2A8, 2112)
+            e.write32(tply_b + 0x2AC, 132_300)
+            e.write32(tply_b + 0x2B8, staged_req_b[0])
+            # Preserve exact caller frame layout expected by gapless_cached_file_append
+            saved_r = list(em.regs)
+            saved_f = (em.N, em.Z, em.C, em.V)
+            sp_save = em.regs[13]
+            sp0 = e.alloc(0x200)
+            mfil_str = e.alloc(32)
+            e.write32(sp0 + 0, mfil_str)
+            e.write32(sp0 + 368, trk_b)
+            e.write32(sp0 + 376, audio)
+            e.write32(sp0 + 396, A["stage_after_bl"])
+            em.regs[4], em.regs[5], em.regs[7] = src_b, tply_b, holder
+            em.regs[13] = sp0
+            assert em.run(A["tply_append_cached"], stop_addrs={A["tply_append_done"]}) == A["tply_append_done"]
+            em.regs[:] = saved_r
+            em.N, em.Z, em.C, em.V = saved_f
+            em.regs[13] = sp_save
+            em.regs[0] = 0
+
+        e.stubs[A["tply_init_start"]] = _on_tply_init
+
+        # Skip unrelated UI/playcount/scrobble helpers between 0x0A2FD8 and 0x0A3294 inside play_item
+        def _on_play_item_mid(em: ARMv4TEmu) -> None:
+            em.regs[5] = em.read32(em.regs[13] + 16)
+            em.regs[11] = 1
+            em.regs[14] = A["play_item_set_active"]
+
+        e.stubs[A["play_item_mid_stub"]] = _on_play_item_mid
+
+        # Step 1: Pre-stage monitor tick at remaining = 1,800 ms (<= 2,200 ms)
+        e.reset_regs()
+        e.regs[4], e.regs[5], e.regs[6], e.regs[13], e.regs[14] = req_a, audio, tply_a, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_monitor_request"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 44) == 1 and e.read32(ghs + 48) == item_b
+        assert e.read32(ui + 0x18A8 + 0x04) == 40
+
+        # Step 2: Drive REAL un-stubbed advance_eof -> gapless_skip_hook -> skip -> play_item -> alloc_req
+        #         -> gapless_stage_successor -> tply_append_cached -> gapless_note_append -> audio_retire_old!
+        e.reset_regs()
+        e.regs[0], e.regs[13], e.regs[14] = audio, 0x17F00000, 0xDEAD0000
+        assert e.run(A["advance_eof"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+
+        req_b = req_b_ptr[0]
+        assert req_b != 0 and e.read32(audio + 0x2A8) == item_b
+        assert e.read32(ghs + 40) == req_b
+        assert e.read8(gsc + 41) == 0
+        # BUG CHECK 2 ASSERTION: cookie_B MUST be positive (bit 31 == 0)!
+        assert staged_req_b[0] == 2, f"staged req_B cookie=0x{staged_req_b[0]:08X} (expected 2!)"
+        assert e.read32(req_b + 0x2CC) == 2 and e.read32(ghs + 4) == 2
+        assert e.read8(req_b + 0x2B6) == 1
+        assert e.read8(req_a + 0x2B6) == 0 and e.read32(req_a + 0x2B0) == clock_ms[0] + 600
+        assert len(appends) == 1
+        if cache_full_file_fallback:
+            assert appends[0][3] == 0 and e.read32(req_b + 0x24) == 0x46494C45, f"Fix B1 bypassed: appends={appends} fourcc=0x{e.read32(req_b + 0x24):08X}"
+        else:
+            assert appends[0][3] == 1
+
+        # Step 3: BUG CHECK 1 — t + 600 ms retired req_A reap WHILE playing == cookie_A (1) and HANDOFF_SRC == 0!
+        clock_ms[0] += 600
+        assert e.read32(getm + 0x20) == 1 and e.read32(ghs + 80) == 0
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[13], e.regs[14] = audio, req_a, 0x17F00000, 0xDEAD0000
+        assert e.run(A["dispose_req"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert disposed == [] and released == [(tply_a, 600)] and e.read8(A["eng_state"]) == 5
+
+        # Also test transient [0x1039030C]==2 while PHASE==1 (after Track A EOF, before Track B bind)
+        # Step 4: Drive Track A EOF -> PHASE 1 -> 2 -> 4 -> 3 -> 0 seamlessly!
+        e.reset_regs()
+        e.regs[0], e.regs[4], e.regs[5], e.regs[8], e.regs[13], e.regs[14] = eng, eng + 0x2000, eng, eng + 0x1000, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_drain_at_eof"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 32) == 1 and e.read32(ghs + 12) == 2
+
+        # Reap req_A again while [0x1039030C]==2 transiently during PHASE==1: MUST quiet-release!
+        released.clear()
+        e.write8(A["eng_state"], 2)
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[13], e.regs[14] = audio, req_a, 0x17F00000, 0xDEAD0000
+        assert e.run(A["dispose_req"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert disposed == [] and released == [(tply_a, 600)]
+        e.write8(A["eng_state"], 5)
+
+        # Bind Track B selection (gapless_bind_selection) -> match_decoder -> outptr -> config_ring -> clear_running -> trim_start
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[2], e.regs[6], e.regs[7], e.regs[13], e.regs[14] = A["eng_file_info"], appended_node[0], 48, appended_node[0], A["eng_file_info"], 0x17F00000, 0xDEAD0000
+        e.write8(appended_node[0] + 24, 0)
+        assert e.run(syms["gapless_bind_selection"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(getm + 0x20) == 2
+
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[4], e.regs[5], e.regs[13], e.regs[14] = 0x1111, 0x1111, eng + 0x2000, eng, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_match_decoder"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 32) == 2 and eof_drains[0] == 0
+
+        sp_out = 0x17F00000 - 0x40
+        e.write32(sp_out + 28, A["outptr_caller"])
+        e.reset_regs()
+        e.regs[4], e.regs[13], e.regs[14] = outq, sp_out, 0xDEAD0000
+        assert e.run(syms["gapless_reset_output_pointers"], stop_addrs={A["outptr_skip_ret"], 0xDEAD0000}) == A["outptr_skip_ret"]
+        assert e.read32(ghs + 32) == 4
+
+        sp_rng = 0x17F00000 - 0x40
+        e.write32(sp_rng + 28, A["ring_caller"])
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[2], e.regs[4], e.regs[5], e.regs[13], e.regs[14] = ring, 0, 0, outq, 44100, sp_rng, 0xDEAD0000
+        assert e.run(syms["gapless_configure_ring"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 32) == 3
+
+        e.reset_regs()
+        e.regs[0], e.regs[8], e.regs[13], e.regs[14] = 0, eng + 0x1000, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_clear_running"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(ghs + 32) == 0 and e.read32(eng + 0x1940) == 1
+        assert eof_drains[0] == 0 and out_stops[0] == 0
+
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[13], e.regs[14] = eng, 0, 0x17F00000, 0xDEAD0000
+        assert e.run(syms["gapless_trim_start"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read32(eng + 0x1940) == 1
+
+        return {
+            "e": e, "env": env, "eng": eng, "outq": outq, "req_b": req_b, "tply_b": req_b + 0x14,
+            "disposed": disposed, "released": released, "stop_cmds": stop_cmds,
+            "open_reads": open_reads, "sleeps": sleeps,
+        }
+
+    # ---- GP-AUTO-SPLICE-1 (Full lifecycle pre-stage + t+600ms reap + PHASE 1->2->4->3->0 splice) ----
+    try:
+        st1 = _run_auto_splice(cache_full_file_fallback=False)
+        assert st1["disposed"] == [] and st1["stop_cmds"] == []
+        details.append(f"PASS: GP-AUTO-SPLICE-1 ({target_name}) un-stubbed advance_eof->skip_hook->stage_successor kept cookie_B=2 (>0), t+600ms req_A reap quiet-released (0 FW_TPLY_DISPOSE, incl. transient [0x1039030C]==2), PHASE 1->2->4->3->0 continuous PCM.")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: GP-AUTO-SPLICE-1 ({target_name}): {exc}")
+
+    # ---- GP-AUTO-SPLICE-2 (>24 MiB ALAC cache-full Fix B1 'FILE' splice + 2-slot underrun + USB Disk Mode) ----
+    try:
+        st2 = _run_auto_splice(cache_full_file_fallback=True)
+        e, env, eng, outq = st2["e"], st2["env"], st2["eng"], st2["outq"]
+        # Verify brief DMA underrun across 'FILE' splice unmutes at 2 slots (no 5-slot 453ms mute!)
+        res_iram = A["scatter3_iram"] + (A["pump_res_cmp"] - A["scatter3_rom"])
+        exit_iram = A["scatter3_iram"] + A["pump_exit_off"]
+        resumed2: list[int] = []
+        e.stubs[A["out_resume"]] = lambda em: resumed2.append(em.regs[0])
+        e.write32(eng + 0x1940, 1); e.write32(eng + 0x1954, 2); e.write32(eng + 0x28, 1); e.write8(eng + 0x2994, 0)
+        e.reset_regs()
+        e.regs[0], e.regs[4], e.regs[5], e.regs[6], e.regs[13] = 1, eng + 0x2000, eng + 0x1000, eng, 0x17F00000
+        assert e.run(res_iram - 12, stop_addrs={exit_iram}) == exit_iram
+        assert resumed2 == [outq] and e.read32(eng + 0x28) == 0
+
+        # Trigger USB Disk Mode connect on live 'FILE' Track B -> MUST clear LAST_REQUEST/RETIRED_HEAD, dispose & stop!
+        e.write32(ghs + 68, e.alloc(0x300))  # seed stale RETIRED_HEAD to verify clear
+        e.reset_regs()
+        e.regs[0], e.regs[13], e.regs[14] = env["query"], 0x17F00000, 0xDEAD0000
+        assert e.run(A["unmount_site"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        assert e.read32(ghs + 40) == 0 and e.read32(ghs + 68) == 0
+        assert st2["stop_cmds"] == [3] and st2["open_reads"][0] == 0
+        e.reset_regs()
+        e.regs[0], e.regs[1], e.regs[13], e.regs[14] = env["audio"], st2["req_b"], 0x17F00000, 0xDEAD0000
+        assert e.run(A["dispose_req"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert st2["disposed"] == [st2["tply_b"]]
+        st2["sleeps"][0] = 0
+        e.reset_regs()
+        e.regs[0], e.regs[13], e.regs[14] = 0, 0x17F00000, 0xDEAD0000
+        assert e.run(A["vfs_unmount"], stop_addrs={A["vfs_unmount_done"]}) == A["vfs_unmount_done"]
+        assert st2["sleeps"][0] == 0
+        lun_ctx = e.alloc(0x80)
+        e.write8(A["usb_lun_flag"], 0); e.write32(A["usb_lun_zero"], 1)
+        e.reset_regs()
+        e.regs[0], e.regs[13], e.regs[14] = lun_ctx, 0x17F00000, 0xDEAD0000
+        assert e.run(A["usb_expose_inner"], stop_addrs={0xDEAD0000}) == 0xDEAD0000
+        assert e.read8(A["usb_lun_flag"]) == 1 and e.read32(A["usb_lun_zero"]) == 0
+        details.append(f"PASS: GP-AUTO-SPLICE-2 ({target_name}) cache-full Fix B1 'FILE' natural splice (cookie_B=2, r3=0), 2-slot underrun recovery, and USB Disk Mode cleared LAST_REQUEST/RETIRED_HEAD, disposed req_B, cmd=3, 0-sleep unmount, LUN exposed.")
+    except (AssertionError, RuntimeError) as exc:
+        ok = False; details.append(f"FAIL: GP-AUTO-SPLICE-2 ({target_name}): {exc}")
 
     return ok, details
 

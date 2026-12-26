@@ -1128,12 +1128,21 @@ gapless_prev_hook:
 .global gapless_skip_hook
 .type gapless_skip_hook,%function
 gapless_skip_hook:
-    push {r4, lr}
+    tst r1, #0x19
+    beq 3f
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A2BE0
+3:  push {r4, lr}
     mov r4, r0
     bl gapless_prepare_manual_skip
     mov r1, r0
     mov r0, r4
-    adr lr, 1f
+    tst r1, #1
+    bne 2f
+    pop {r4, lr}
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A2BE0
+2:  adr lr, 1f
     push {r4, r5, r6, r7, r8, r9, sl, lr}
     ldr pc, =FW_A_000A2BE0
 1:  push {r0}
@@ -1148,12 +1157,21 @@ gapless_skip_hook:
 .global gapless_skip_prev_hook
 .type gapless_skip_prev_hook,%function
 gapless_skip_prev_hook:
-    push {r4, lr}
+    tst r1, #0x19
+    beq 3f
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A3310
+3:  push {r4, lr}
     mov r4, r0
     bl gapless_prepare_manual_skip
     mov r1, r0
     mov r0, r4
-    adr lr, 1f
+    tst r1, #1
+    bne 2f
+    pop {r4, lr}
+    push {r4, r5, r6, r7, r8, r9, sl, lr}
+    ldr pc, =FW_A_000A3310
+2:  adr lr, 1f
     push {r4, r5, r6, r7, r8, r9, sl, lr}
     ldr pc, =FW_A_000A3310
 1:  push {r0}

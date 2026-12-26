@@ -309,7 +309,7 @@ def _default_mini1g_input() -> Path:
 
 
 MINI1G_SYMBOL_MAP_SHA256 = (
-    "6030b766e7f0fc27634486d8578c6251c8a04ea8de7afe13d0a074de13a35c3b"
+    "614d38306b91ec80983694ef692e6c1347dc4b952e30d1ba0b1128aa08038e1a"
 )
 MINI1G_BUILD_DIR = BUILD_DIR / "mini1g"
 
@@ -6428,7 +6428,6 @@ def build_gapless_feature(
         for off, exp, reg, fld in child_fields
     ] + [
         InsnEdit(0x32E20C, 0xE3500002, "cmp r0, #6"),
-        InsnEdit(0x32E248, 0xE3500002, "cmp r0, #5"),
     ]
 
     branch_hooks = (

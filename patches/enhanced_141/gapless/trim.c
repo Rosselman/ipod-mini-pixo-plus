@@ -262,6 +262,7 @@ enum {
   HANDOFF_NEXT_ID = 13,
   HANDOFF_WAKE_COOKIE = 14,
   HANDOFF_DISPATCHING = 15,
+  HANDOFF_RETIRED_HEAD = 17,
   HANDOFF_SRC = 20,
   HANDOFF_SRC_CK = 21,
   GAPLESS_SKIP_COALESCE_MS = 150,
@@ -411,6 +412,7 @@ static void gapless_clear_handoff_fields(void) {
   gapless_handoff_state[HANDOFF_NEXT_ID] = 0u;
   gapless_handoff_state[HANDOFF_WAKE_COOKIE] = 0u;
   gapless_handoff_state[HANDOFF_DISPATCHING] = 0u;
+  gapless_handoff_state[HANDOFF_RETIRED_HEAD] = 0u;
   gapless_handoff_state[HANDOFF_SRC] = 0u;
   gapless_handoff_state[HANDOFF_SRC_CK] = 0u;
   prewake_cookie = 0u;
@@ -509,7 +511,7 @@ void gapless_on_toggle_pause(uint8_t *audio) {
 
 void gapless_on_play_item(uint32_t flags) {
   gapless_cancel_skip_coalesce();
-  if ((flags & 0x20u) == 0u) {
+  if ((flags & 0x20u) == 0u && gapless_handoff_state[HANDOFF_DISPATCHING] == 0u) {
     gapless_clear_handoff_fields();
     gapless_restore_monitor_period();
   }
@@ -555,11 +557,24 @@ uint32_t gapless_trim_dispose(uint8_t *tply, const uint8_t *request) {
   uint32_t playing = gapless_engine_timing.cookie;
   uint32_t last_req = gapless_handoff_state[HANDOFF_LAST_REQUEST];
   uint32_t req = (uint32_t)(uintptr_t)request;
-  if (!cookie || !playing || cookie == playing || !last_req || req == last_req ||
-      req != gapless_handoff_state[HANDOFF_SRC] ||
-      cookie != gapless_handoff_state[HANDOFF_SRC_CK] ||
-      *(volatile const uint8_t *)FW_A_1039030C == 2u ||
+  if (!cookie || !playing || !sdram(last_req) || req == last_req ||
       rd32(tply, 0) != 0x74706c79u)
+    return 0;
+  uint32_t eng_st = *(volatile const uint8_t *)FW_A_1039030C;
+  uint32_t eng_sub = *(volatile const uint8_t *)(FW_A_1039030C + 1u);
+  if ((eng_st == 2u && gapless_handoff_state[HANDOFF_PHASE] == 0u) ||
+      eng_sub == 2u ||
+      rd32((const void *)FW_ENGINE_GLOBAL, 0x20u) == 3u)
+    return 0;
+  uint32_t is_handoff_src =
+      (req == gapless_handoff_state[HANDOFF_SRC] &&
+       cookie == gapless_handoff_state[HANDOFF_SRC_CK]);
+  uint32_t last_ck = rd32((const void *)(uintptr_t)last_req, 0x2cc);
+  uint32_t superseded_by_gapless =
+      (last_ck != 0u && (last_ck & 0x80000000u) == 0u &&
+       rd8((const void *)(uintptr_t)last_req, 0x2b6) == 1u &&
+       (cookie == playing || playing == last_ck));
+  if (!is_handoff_src && !superseded_by_gapless)
     return 0;
   tply[0x22a] = 1;
   *(volatile uint32_t *)(tply + 0x224) =

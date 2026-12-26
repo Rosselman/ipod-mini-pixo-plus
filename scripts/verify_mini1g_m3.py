@@ -229,28 +229,28 @@ def suite_m3_0_static_audit(
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 142724
+        assert int(manifest["sections"]["text"]) == 142924
         assert int(manifest["sections"]["rodata"]) == 8656
         assert int(manifest["sections"]["resource_tail"]) == 144808
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 36380
+        assert int(manifest["remaining_tail_bytes"]) == 36180
         assert heap_start == 0x105387C0, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
-    # Verify mini1g_symbol_map.json integrity & full 227-site inventory
+    # Verify mini1g_symbol_map.json integrity & full 226-site inventory
     raw_map = tgt.symbol_map_path.read_bytes()
     assert hashlib.sha256(raw_map).hexdigest() == b141.MINI1G_SYMBOL_MAP_SHA256
     sym_map = json.loads(raw_map.decode("utf-8"))
     hook_records = sym_map["hook_records"]
-    assert len(hook_records) == 227, f"Expected 227 hook records, got {len(hook_records)}"
+    assert len(hook_records) == 226, f"Expected 226 hook records, got {len(hook_records)}"
     by_kind: dict[str, list[dict]] = {}
     for rec in hook_records:
         by_kind.setdefault(rec["kind"], []).append(rec)
     assert len(by_kind["branch_hook"]) == 164
     assert len(by_kind["overlay_jump"]) == 4
     assert len(by_kind["inline_block"]) == 3
-    assert len(by_kind["insn_edit"]) == 33
+    assert len(by_kind["insn_edit"]) == 32
     assert len(by_kind["ptr_edit"]) == 12
     assert len(by_kind["rel_vtable_edit"]) == 11
 
@@ -378,10 +378,10 @@ def suite_m3_0_static_audit(
         assert tgt.text_base <= tgt_addr < text_end
         assert ("rel_vtable_edit", off) in map_by_1g
 
-    # Verify every 227-map record target validity & exact active counts on full 46-feature
+    # Verify every 226-map record target validity & exact active counts on full 46-feature
     if full_40:
         assert len(applied["inline_blocks"]) == 3
-        assert len(applied["insn_edits"]) == 33
+        assert len(applied["insn_edits"]) == 32
         assert len(applied["ptr_edits"]) == 12
         assert len(applied["rel_vtable_edits"]) == 11
         assert len(applied["overlay_jumps"]) == 4
@@ -406,7 +406,7 @@ def suite_m3_0_static_audit(
         f"0 collisions & 100% decoded match across {len(applied['branch_hooks'])} BranchHooks, "
         f"{len(applied['overlay_jumps'])} OverlayJumps, {len(applied['inline_blocks'])} InlineBlocks, "
         f"{len(applied['insn_edits'])} InsnEdits, {len(applied['ptr_edits'])} PtrEdits, "
-        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (227-site map SHA verified)."
+        f"{len(applied['rel_vtable_edits'])} RelVtableEdits (226-site map SHA verified)."
     ], syms
 
 
@@ -3546,7 +3546,7 @@ def run_verification(
         all_ok = all_ok and ok
         details.extend(det)
     else:
-        details.append("SKIP [USB-DM/GP-FASTSKIP/GP-MANUAL]: Partial feature slice omits Phase 38F-B modules.")
+        details.append("SKIP [USB-DM/GP-FASTSKIP/GP-MANUAL/GP-AUTO-SPLICE]: Partial feature slice omits Phase 38F-B/C modules.")
 
     ok, det = suite_m3_6_containers_slices_and_ipepatch(
         enhanced_osos, manifest, run_modular_slices=full_40
