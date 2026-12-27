@@ -231,11 +231,11 @@ def suite_m3_0_static_audit(
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 161832
-        assert int(manifest["sections"]["rodata"]) == 9132
-        assert int(manifest["sections"]["resource_tail"]) == 148020
+        assert int(manifest["sections"]["text"]) == 162408
+        assert int(manifest["sections"]["rodata"]) == 9284
+        assert int(manifest["sections"]["resource_tail"]) == 148092
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 13584
+        assert int(manifest["remaining_tail_bytes"]) == 12784
         assert heap_start == 0x10538950, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0

@@ -4733,6 +4733,15 @@ def audit_resources(
         if _tcmd_call(1730, _tcmd_int(0x6151)) not in funcs.get(1731, (0, 0, 0, b""))[3]:
             sl_ok = False
             details.append("FAIL: screen_lock Atom 1731 missing 1730(0x6151)")
+        if 1708 not in funcs or _tcmd_method(0x7F, _tcmd_sym(sl_open + 5), owner=0x8A9, keep=True) not in funcs[1708][3]:
+            sl_ok = False
+            details.append(f"FAIL: screen_lock Atom 1708 missing sym({sl_open + 5}) 10s-idle suppression guard")
+        if (sl_open + 5) not in funcs or _tcmd_call(1842) not in funcs[sl_open + 5][3]:
+            sl_ok = False
+            details.append(f"FAIL: sl_lock_screen ({sl_open + 5}) missing 1842() 10s-idle cancel")
+        if (sl_open + 6) not in funcs or _tcmd_call(1843) not in funcs[sl_open + 6][3]:
+            sl_ok = False
+            details.append(f"FAIL: sl_lock_leave ({sl_open + 6}) missing conditional 1843() restore")
 
         f10_sl = PixoFont(clean_album_osos, *ESPY_10B_FONT)
         sl_main_strs = (
@@ -4781,7 +4790,9 @@ def audit_resources(
             for k in sl_keys
             if k in linfo["entries"]
         ]
-        if stray_sl or leaked_sl:
+        if stray_sl or leaked_sl or (
+            "lyrics" not in features and "search" not in features and funcs.get(1708) != stock_funcs.get(1708)
+        ):
             ok = False
             details.append(f"FAIL: screen_lock disabled but 0x6151..0x615D leaked: stray={stray_sl}, res={leaked_sl}")
         else:
@@ -4934,7 +4945,9 @@ def audit_resources(
             for k in lyr_keys
             if k in linfo["entries"]
         ]
-        chk_lyr_atoms = (1855, 1868, 1893, 1894, 1900) + ((1708,) if "search" not in features else ())
+        chk_lyr_atoms = (1855, 1868, 1893, 1894, 1900) + (
+            (1708,) if ("search" not in features and "screen_lock" not in features) else ()
+        )
         bad_lyr_atoms = [tid for tid in chk_lyr_atoms if funcs.get(tid) != stock_funcs.get(tid)]
         if stray_lyr or leaked_lyr or bad_lyr_atoms:
             ok = False
@@ -5093,7 +5106,7 @@ def audit_resources(
             or any(word(r, 32) == 0x6124 for r in srch_m2512_rows)
             or any(word(r, 24) == 0x612B for r in srch_m278f_rows)
             or _tcmd_call(1730, _tcmd_int(0x6124)) in funcs.get(1731, (0, 0, 0, b""))[3]
-            or ("lyrics" not in features and funcs.get(1708) != stock_funcs.get(1708))
+            or ("lyrics" not in features and "screen_lock" not in features and funcs.get(1708) != stock_funcs.get(1708))
         )
         if leaked_srch or bad_srch_menu:
             ok = False
@@ -30556,8 +30569,12 @@ def emulate_screen_lock_behavior(
                     pc += struct.unpack_from(">h", code, pc + 1)[0]
                 elif op == 0x07:
                     pc += struct.unpack_from(">h", code, pc + 1)[0] if not stk.pop() else 3
+                elif op == 0x12:
+                    rhs = int(stk.pop()); lhs = int(stk.pop()); stk.append(1 if lhs == rhs else 0); pc += 1
                 elif op == 0x18:
                     rhs = int(stk.pop()) & 31; lhs = int(stk.pop()); stk.append((lhs << rhs) & 0xFFFFFFFF); pc += 1
+                elif op == 0x20:
+                    stk.append(1 if int(stk.pop()) == 0 else 0); pc += 1
                 elif op == 0x22:
                     stk.append(-int(stk.pop())); pc += 1
                 elif op == 0x35:
@@ -30573,18 +30590,24 @@ def emulate_screen_lock_behavior(
                         owner, sel = fn[1], fn[2]
                         if (owner, sel) == (0x8A9, 0x74):
                             sa = int(args[0]); calls.append(("push", sa)); run_vm(sa)
+                            stk.append(1)
+                        elif (owner, sel) == (0x8A9, 0x76):
+                            stk.append(0)
+                        elif (owner, sel) == (0x8A9, 0x7F):
+                            stk.append(0)
                         elif (owner, sel) == (0x8A9, 0x68):
-                            binds[(int(args[0]), int(args[1]))] = int(args[2])
+                            binds[(int(args[0]), int(args[1]))] = int(args[2]); stk.append(1)
                         elif (owner, sel) == (0x8A9, 0x69):
                             binds.pop((int(args[0]), int(args[1])), None)
-                            calls.append(("unbind", int(args[0]), int(args[1])))
+                            calls.append(("unbind", int(args[0]), int(args[1]))); stk.append(1)
                         elif (owner, sel) == (0x8A9, 0x6D):
-                            calls.append(("unbind_wheel", int(args[0])))
+                            calls.append(("unbind_wheel", int(args[0]))); stk.append(1)
                         elif (owner, sel) in ((0x8A9, 0x77), (0x8A9, 0x78)):
-                            leave_hooks.append(int(args[0]))
+                            leave_hooks.append(int(args[0])); stk.append(1)
                         elif (owner, sel) == (0x8AA, 0x88):
-                            calls.append(("keymap", int(args[0])))
-                        stk.append(1)
+                            calls.append(("keymap", int(args[0]))); stk.append(1)
+                        else:
+                            stk.append(1)
                     else:
                         sym = int(fn)
                         if sym == 1751:
@@ -30593,7 +30616,7 @@ def emulate_screen_lock_behavior(
                             calls.append(("present", int(args[0])))
                         elif sym == 1741:
                             calls.append(("wheel", int(args[0])))
-                        elif sym in (1737, 1739, 1744, 1775, 1779, 1802):
+                        elif sym in (1737, 1739, 1744, 1775, 1779, 1802, 1842, 1843):
                             calls.append(("restore", sym))
                         stk.append(1)
                     pc += 3
@@ -31235,7 +31258,7 @@ def verify_screen_lock_rom_strict(
                             if sym in (1712, sl_scr_aid + 1):  # 1712 or sl_lock_leave
                                 if sym == 1712:
                                     sl_popped[0] += 1
-                            elif sym in (1775, 1776, 1777, 1779, 1800, 1801, 1802):
+                            elif sym in (1775, 1776, 1777, 1779, 1800, 1801, 1802, 1842, 1843, 1844, 1845):
                                 res = _exec(sym, [_ival(x) for x in ca])
                             elif sym == 1738 or sym == 1740 or sym == 1742:
                                 res = 1
@@ -35720,8 +35743,8 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 161876 if target_name == "mini2g" else 161832
-                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9132 and int(sec_m["bss"]) == 34216
+                exp_txt = 162448 if target_name == "mini2g" else 162408
+                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9284 and int(sec_m["bss"]) == 34216
 
         assert 0 < max_excursion < 2560
         details.append(
@@ -42219,6 +42242,318 @@ def verify_screensaver_rom_strict(
                 f"PASS: SS-HOLD-5/5b ({target_name}) Screen Lock 0x615A displacement recovery over Now Playing (0x261E), "
                 "screen_lock_on_event self-heal, Wheel+Select PIN unlock & unlocked setup inhibition verified."
             )
+
+            # --- SS-HOLD-5c: End-to-End Real ROM ScriptVM sl_lock_screen TCmd + Active Playback 10s..15s Idle Into Screensaver ---
+            em5c, st5c, env5c = _boot_ss_graf_emu()
+            _set_hold_hw(em5c, env5c, 0)
+            _call5c = env5c["call"]
+            for sk5 in ("svc_get", "script_disp_stock", "send_cmd"):
+                em5c.stubs.pop(A[sk5], None)
+
+            def _svc_get_5c(e: _WatchStrictEmu) -> int | None:
+                if e.regs[0] == 0x2500:
+                    e.regs[0] = env5c["owner"]
+                    return None
+                sp5 = (e.regs[13] - 8) & 0xFFFFFFFF
+                e.write32(sp5 + 0, e.regs[3])
+                e.write32(sp5 + 4, e.regs[14])
+                e.regs[13] = sp5
+                return A["svc_get"] + 4
+
+            em5c.stubs[A["svc_get"]] = _svc_get_5c
+            _call5c(A["set_rprov"], env5c["rprov"])
+            em5c.write32(env5c["ui"] + 0x19B4, 1)
+            st5c["play_state"] = 1
+            cur_item_5c = em5c.alloc(0x40)
+            em5c.write32(cur_item_5c + 0x00, env5c["queue"])
+            em5c.write32(env5c["audio"] + 0x2A8, cur_item_5c)
+
+            js_sz_5c: dict[int, int] = {}
+            heap_5c = {"ptr": 0x18600000}
+
+            def _js_alloc_5c(e: ARMv4TEmu, n: int) -> int:
+                req = max(1, n)
+                al = max(4, (req + 15) & ~15)
+                ad = heap_5c["ptr"]; heap_5c["ptr"] += al
+                for pg in range(ad & ~0xFFF, (ad + al + 0xFFF) & ~0xFFF, 0x1000):
+                    e._get_page_for_write(pg)
+                e.write_bytes(ad, b"\x00" * al)
+                js_sz_5c[ad] = req
+                return ad
+
+            em5c.stubs[A["js_malloc"]] = lambda e: setattr(e, "regs", [_js_alloc_5c(e, e.regs[0])] + e.regs[1:])
+            em5c.stubs[A["js_free"]] = lambda e: setattr(e, "regs", [0] + e.regs[1:])
+            em5c.stubs[A["js_realloc"]] = lambda e: setattr(
+                e,
+                "regs",
+                [(
+                    lambda ptr, nsz: (
+                        lambda nad: (
+                            e.write_bytes(nad, bytes(e.read8(ptr + i) for i in range(min(js_sz_5c[ptr], max(1, nsz)))))
+                            if ptr in js_sz_5c else None,
+                            nad,
+                        )[1]
+                    )(_js_alloc_5c(e, nsz))
+                )(e.regs[0], e.regs[1])] + e.regs[1:],
+            )
+            em5c.write32(A["script_mgr_global"], env5c["rprov"])
+            assert _call5c(A["script_boot"], max_steps=10_000_000) == 1
+            vm_root_5c = em5c.read32(A["script_vm_global"] + 0x84)
+            obj_proto_5c = em5c.read32(vm_root_5c + 0x24) & ~0xC0000001
+            obj_cls_5c = em5c.read32(obj_proto_5c + 8) if obj_proto_5c else em5c.read32(vm_root_5c + 8)
+            g_first_5c = em5c.read32(A["script_g_first"])
+            g_arr_5c = em5c.read32(A["script_g_arr"])
+
+            sl_open_aid = sl_scr - 5
+            vm_5c: dict[str, object] = {
+                "stack": [1734, sl_open_aid + 1],
+                "leave_cb": {},
+                "suspend_cb": {},
+                "view": 0x615C,
+                "timers": {},
+                "dev_idle": 0,
+                "push_cnt": 0,
+                "leave_cnt": 0,
+            }
+            stub_pc_5c = 0x17E70000
+            atom_to_fn_5c: dict[int, int] = {}
+            fn_to_atom_5c: dict[int, int] = {}
+            tmp_js_5c = em5c.alloc(8)
+            for aid5 in (
+                1708, 1709, 1712, 1716, 1718, 1720, 1731, 1734, 1737, 1738, 1739, 1740, 1741, 1742, 1744,
+                1748, 1749, 1750, 1751, 1756, 1757, 1775, 1779, 1783, 1784, 1800, 1801, 1802,
+                1841, 1842, 1843, 1844, 1845, 1846, 1864, 1867, 1871, 1872, 1972, 1979,
+                *range(sl_open_aid, sl_open_aid + 13),
+            ):
+                em5c.write32(tmp_js_5c, 0x80000001)
+                assert _call5c(A["script_get_prop"], vm_root_5c, aid5 * 4 + 2, tmp_js_5c) == 1
+                fo5 = em5c.read32(tmp_js_5c)
+                if fo5 and (fo5 & 0xC0000001) == 0:
+                    atom_to_fn_5c[aid5] = fo5
+                    fn_to_atom_5c[fo5] = aid5
+
+            def _fn_aid_5c(e: ARMv4TEmu, val: int) -> int:
+                if val in fn_to_atom_5c:
+                    return fn_to_atom_5c[val]
+                if val != 0 and (val & 0xC0000001) == 0:
+                    priv = e.read32(val + 0x2C)
+                    fun = priv & ~1
+                    if (priv & 1) and fun >= 0x18000000:
+                        av = e.read32(fun + 0x44)
+                        if (av & 3) == 2:
+                            return (av >> 2) & 0xFFFF
+                return 0
+
+            def _js_cb_5c(fn):
+                nonlocal stub_pc_5c
+                ad = stub_pc_5c; stub_pc_5c += 4
+                def _w(e: ARMv4TEmu) -> None:
+                    argc, argv, rval = e.regs[1], e.regs[2], e.regs[3]
+                    args = [e.read32(argv + 4 * i) for i in range(min(argc, 4))] if argv > 0x100000 else []
+                    res = fn(e, args)
+                    e.write32(rval, (0xC0000002 if res else 0xC0000000) if isinstance(res, bool) else (((int(res) << 1) | 1) & 0xFFFFFFFF))
+                    e.regs[0] = 1
+                em5c.stubs[ad] = _w
+                return ad
+
+            def _run_atom_5c(e: ARMv4TEmu, aid: int) -> int:
+                sr = list(e.regs)
+                e.reset_regs(); e.regs[13] = sr[13] - 0x80; e.regs[0] = aid * 4 + 2; e.regs[1] = 0
+                e.run(A["send_cmd"], max_steps=1_500_000)
+                rc = e.regs[0]; e.regs = sr
+                return rc
+
+            def _push_5c(e: ARMv4TEmu, args: list[int]) -> bool:
+                stk5 = vm_5c["stack"]
+                if stk5:
+                    su = vm_5c["suspend_cb"].get(stk5[-1], 0)
+                    if su:
+                        if su == sl_scr + 1:
+                            vm_5c["leave_cnt"] = int(vm_5c["leave_cnt"]) + 1
+                        _run_atom_5c(e, su)
+                aid = _fn_aid_5c(e, args[0]) if args else 0
+                stk5.append(aid)
+                vm_5c["push_cnt"] = int(vm_5c["push_cnt"]) + 1
+                if aid:
+                    _run_atom_5c(e, aid)
+                return True
+
+            def _pop_5c(e: ARMv4TEmu, args: list[int]) -> bool:
+                del args
+                stk5 = vm_5c["stack"]
+                if stk5:
+                    pa = stk5.pop()
+                    vm_5c["suspend_cb"].pop(pa, None)
+                    la = vm_5c["leave_cb"].pop(pa, 0)
+                    if la:
+                        if la == sl_scr + 1:
+                            vm_5c["leave_cnt"] = int(vm_5c["leave_cnt"]) + 1
+                        _run_atom_5c(e, la)
+                if stk5 and stk5[-1] == sl_open_aid + 1:
+                    vm_5c["view"] = 0x615C
+                    e.write16(env5c["focus_view"] + 0x1C, 0x615C)
+                return True
+
+            def _set_view_5c(e: ARMv4TEmu, vid: int) -> bool:
+                vm_5c["view"] = vid
+                e.write16(env5c["focus_view"] + 0x1C, vid)
+                return True
+
+            def _app_top_5c(e: ARMv4TEmu) -> None:
+                rval = e.regs[3]
+                stk5 = vm_5c["stack"]
+                top_aid = stk5[-1] if stk5 else 0
+                e.write32(rval, atom_to_fn_5c.get(top_aid, 0x80000001))
+                e.regs[0] = 1
+
+            top_stub_5c = stub_pc_5c; stub_pc_5c += 4; em5c.stubs[top_stub_5c] = _app_top_5c
+
+            def _bind_obj_5c(sym_id: int, methods: list[tuple[int, int, int]]) -> None:
+                obj = _call5c(A["new_jsobj"], obj_cls_5c, 0, vm_root_5c)
+                em5c.write32(g_arr_5c + (sym_id - g_first_5c) * 4, obj)
+                tbl = em5c.alloc(12 * (len(methods) + 1))
+                for idx, (ms, fa, na) in enumerate(methods):
+                    em5c.write16(tbl + 12 * idx, ms); em5c.write32(tbl + 12 * idx + 4, fa); em5c.write8(tbl + 12 * idx + 8, na)
+                assert _call5c(A["def_methods"], obj, tbl) != 0
+
+            _bind_obj_5c(0x8A9, [
+                (0x5E, _js_cb_5c(lambda e, a: True), 3),
+                (0x5F, _js_cb_5c(lambda e, a: True), 1),
+                (0x62, _js_cb_5c(lambda e, a: (vm_5c["timers"].__setitem__(_fn_aid_5c(e, a[1]), a[0] >> 1), True)[-1]), 2),
+                (0x63, _js_cb_5c(lambda e, a: (vm_5c["timers"].pop(_fn_aid_5c(e, a[0]), None), True)[-1]), 1),
+                (0x64, _js_cb_5c(lambda e, a: False), 1),
+                (0x68, _js_cb_5c(lambda e, a: True), 3),
+                (0x69, _js_cb_5c(lambda e, a: True), 2),
+                (0x6A, _js_cb_5c(lambda e, a: True), 2),
+                (0x6B, _js_cb_5c(lambda e, a: True), 2),
+                (0x6D, _js_cb_5c(lambda e, a: True), 1),
+                (0x6F, _js_cb_5c(lambda e, a: True), 2),
+                (0x74, _js_cb_5c(_push_5c), 1),
+                (0x75, _js_cb_5c(_push_5c), 2),
+                (0x76, top_stub_5c, 0),
+                (0x77, _js_cb_5c(lambda e, a: (vm_5c["leave_cb"].__setitem__(vm_5c["stack"][-1], _fn_aid_5c(e, a[0])) if (vm_5c["stack"] and a) else None, True)[-1]), 1),
+                (0x78, _js_cb_5c(lambda e, a: (vm_5c["suspend_cb"].__setitem__(vm_5c["stack"][-1], _fn_aid_5c(e, a[0])) if (vm_5c["stack"] and a) else None, True)[-1]), 1),
+                (0x79, _js_cb_5c(_pop_5c), 0),
+                (0x7C, _js_cb_5c(lambda e, a: False), 0),
+                (0x7E, _js_cb_5c(lambda e, a: bool(a and _fn_aid_5c(e, a[0]) in vm_5c["stack"])), 1),
+                (0x7F, _js_cb_5c(lambda e, a: bool(vm_5c["stack"] and a and vm_5c["stack"][-1] == _fn_aid_5c(e, a[0]))), 1),
+            ])
+            _bind_obj_5c(0x8AA, [
+                (0x88, _js_cb_5c(lambda e, a: True), 1),
+                (0x89, _js_cb_5c(lambda e, a: True), 1),
+                (0x8C, _js_cb_5c(lambda e, a: True), 1),
+                (0x8D, _js_cb_5c(lambda e, a: True), 1),
+                (0x8F, _js_cb_5c(lambda e, a: _set_view_5c(e, a[0] >> 1)), 1),
+                (0x97, _js_cb_5c(lambda e, a: _set_view_5c(e, a[0] >> 1)), 4),
+                (0x98, _js_cb_5c(lambda e, a: _set_view_5c(e, a[0] >> 1)), 4),
+                (0x9A, _js_cb_5c(lambda e, a: True), 0),
+                (0xA5, _js_cb_5c(lambda e, a: 0), 1),
+                (0xA6, _js_cb_5c(lambda e, a: 0), 1),
+                (0xA8, _js_cb_5c(lambda e, a: False), 0),
+            ])
+            _bind_obj_5c(0x8B8, [
+                (0xCB, _js_cb_5c(lambda e, a: True), 1),
+                (0xD8, _js_cb_5c(lambda e, a: (vm_5c.__setitem__("dev_idle", _fn_aid_5c(e, a[0])), True)[-1]), 1),
+                (0xD9, _js_cb_5c(lambda e, a: (vm_5c.__setitem__("dev_idle", 0), True)[-1]), 0),
+                (0xDA, _js_cb_5c(lambda e, a: True), 0),
+                (0xDC, _js_cb_5c(lambda e, a: True), 0),
+            ])
+            _bind_obj_5c(0x8B9, [
+                (0xF9, _js_cb_5c(lambda e, a: True), 1),
+                (0xFC, _js_cb_5c(lambda e, a: True), 0),
+                (0xFE, _js_cb_5c(lambda e, a: True), 0),
+                (0x102, _js_cb_5c(lambda e, a: True), 0),
+                (0x109, _js_cb_5c(lambda e, a: True), 0),
+                (0x10A, _js_cb_5c(lambda e, a: True), 0),   # music actively playing!
+                (0x10B, _js_cb_5c(lambda e, a: False), 0),
+                (0x10D, _js_cb_5c(lambda e, a: False), 0),
+                (0x112, _js_cb_5c(lambda e, a: True), 0),
+                (0x113, _js_cb_5c(lambda e, a: False), 0),
+                (0x116, _js_cb_5c(lambda e, a: False), 0),
+                (0x118, _js_cb_5c(lambda e, a: False), 1),
+                (0x136, _js_cb_5c(lambda e, a: False), 0),
+                (0x137, _js_cb_5c(lambda e, a: False), 0),
+                (0x13A, _js_cb_5c(lambda e, a: True), 0),
+                (0x13B, _js_cb_5c(lambda e, a: True), 0),
+            ])
+            em5c.write32(g_arr_5c + (0x8AB - g_first_5c) * 4, 0xC0000000)
+            out_sjs_5c = em5c.alloc(8)
+            assert _call5c(A["script_wrap_cpp"], env5c["s_obj_real"], 4, out_sjs_5c) == 1
+            em5c.write32(g_arr_5c + (0x8C6 - g_first_5c) * 4, em5c.read32(out_sjs_5c))
+
+            em5c.write8(env5c["prefs"] + 0xB22, 0x90)  # pin_set=1 + Timer=15s
+            em5c.write8(env5c["prefs"] + 0xB23, 0x12); em5c.write8(env5c["prefs"] + 0xB29, 0x34)
+            em5c.reset_regs(); em5c.regs[4] = env5c["prefs"]; em5c.write32(em5c.regs[13] + 12, em5c.SENTINEL_LR)
+            em5c.run(A["prefs_load"])
+
+            # Arm boot idle timer via first Window::draw_dirty_rects (stock boot flow)
+            win5c = em5c.alloc(0x80)
+            st5c["now_us"] = 500_000
+            em5c.reset_regs(); em5c.regs[0] = win5c
+            assert em5c.run(A["win_draw"], stop_addrs={A["win_draw_cont"]}) == A["win_draw_cont"]
+            assert em5c.read8(mm + 1) == 0x01
+
+            # Pre-arm stock 10,000 ms Now Playing auto-jump (Atom 1843) on Extras -> Screen Lock menu while music plays
+            assert _call5c(A["send_cmd"], 1843 * 4 + 2, 0, max_steps=1_500_000) == 1
+            assert vm_5c["timers"].get(1846) == 10000 and vm_5c["dev_idle"] == 1841
+
+            # User clicks "Turn Lock On" at t = 1.0s: Select kDwn+kUp updates last_input_ms, then SL_CMD_TURN_ON runs real TCmd!
+            st5c["now_us"] = 1_000_000
+            ev_sel5 = em5c.alloc(0x20); em5c.write32(ev_sel5 + 4, 0x6B44776E); em5c.write32(ev_sel5 + 16, 0x6F << 16)
+            _send_bl_ev(em5c, st5c, env5c, ev_sel5)
+            em5c.write32(ev_sel5 + 4, 0x6B557020)
+            _send_bl_ev(em5c, st5c, env5c, ev_sel5)
+            assert _call5c(A["send_cmd"], sl_cmd_turn_on, 0, max_steps=2_000_000) == 1
+
+            # Verify 10s Atom 1846 timer AND Dev::sel_D8(1841) are immediately cancelled by sl_lock_screen's tcmd_call(1842)!
+            assert 1846 not in vm_5c["timers"] and vm_5c["dev_idle"] == 0
+            assert vm_5c["view"] == 0x615A and em5c.read16(env5c["focus_view"] + 0x1C) == 0x615A
+            assert em5c.read32(g_sl_locked) == 1 and em5c.read32(g_sl + 0x00) == 1
+            assert em5c.read8(mm) == 0x01 and em5c.read8(mm + 1) == 0x01
+            # Atom 1708 guard blocks Atom 1709/1846 Now Playing auto-jump while sl_lock_screen is top-of-stack,
+            # and sl_lock_open is idempotent (no duplicate HistNode push or slide animation!)
+            pushes_before = int(vm_5c["push_cnt"])
+            assert _call5c(A["send_cmd"], 1846 * 4 + 2, 0, max_steps=1_500_000) == 1
+            assert vm_5c["view"] == 0x615A and int(vm_5c["push_cnt"]) == pushes_before and int(vm_5c["leave_cnt"]) == 0
+            assert _call5c(A["send_cmd"], sl_cmd_lock_open, 0, max_steps=1_500_000) == 1
+            assert int(vm_5c["push_cnt"]) == pushes_before and int(vm_5c["leave_cnt"]) == 0
+
+            # Advance past t = +10,000 ms (11.5s): 0 Atom 1846 timer, 0 SL_CMD_LOCK_LEAVE / slide loop, Screensaver timer stays armed!
+            st5c["now_us"] = 11_500_000
+            ev_tm5 = em5c.alloc(0x20); em5c.write32(ev_tm5 + 4, 0x74696D65); em5c.write32(ev_tm5 + 8, g_ss + 0x20)
+            assert 1846 not in vm_5c["timers"] and int(vm_5c["leave_cnt"]) == 0
+            assert em5c.read8(mm + 1) == 0x01 and _call5c(syms["screensaver_is_inhibited"]) == 0
+
+            # Note: initial boot timer armed at t = 0.5s for 15.0s fires at t = 15.5s, sees elapsed = 14.5s (< 15.0s since t=1.0s click),
+            # re-arms for remaining 500 ms, and at t = 16.05s activates Screensaver cleanly over View 0x615A (mask == 0x21)!
+            st5c["now_us"] = 15_500_000
+            assert _send_ui_ev(em5c, st5c, env5c, ev_tm5) == (True, 1) and em5c.read32(g_ss_act) == 0
+            st5c["now_us"] = 16_050_000
+            assert _send_ui_ev(em5c, st5c, env5c, ev_tm5) == (True, 1)
+            assert em5c.read32(g_ss_act) == 1 and em5c.read8(mm) == 0x21 and int(vm_5c["leave_cnt"]) == 0
+
+            # Wake via Select -> lands straight back on stationary, responsive View 0x615A (mask == 0x01, 0 slide re-pushes!)
+            st5c["now_us"] = 18_000_000
+            em5c.write32(ev_sel5 + 4, 0x6B44776E)
+            assert _send_bl_ev(em5c, st5c, env5c, ev_sel5) == (True, 1)
+            em5c.write32(ev_sel5 + 4, 0x6B557020)
+            assert _send_bl_ev(em5c, st5c, env5c, ev_sel5) == (True, 1)
+            assert em5c.read32(g_ss_act) == 0 and em5c.read8(mm) == 0x01
+            assert em5c.read16(env5c["focus_view"] + 0x1C) == 0x615A and em5c.read32(g_sl + 0x00) == 1
+            assert int(vm_5c["push_cnt"]) == pushes_before and int(vm_5c["leave_cnt"]) == 0
+
+            # Unlock PIN 1-2-3-4 -> sl_pop runs sl_lock_leave in ScriptVM -> restores 10s Atom 1843/1846 on normal menus!
+            wev5 = em5c.alloc(0x20); em5c.write32(wev5, 1); em5c.write32(wev5 + 4, 0x5765656C); em5c.write16(wev5 + 10, 1)
+            for wd5 in (1, 2, 3, 4):
+                for _ in range(wd5 * 3):
+                    assert _call5c(syms["screen_lock_ui_event"], env5c["owner"], wev5) == 1
+                assert _call5c(A["send_cmd"], sl_cmd_select, 0, max_steps=2_000_000) == 1
+            assert em5c.read32(g_sl_locked) == 0 and em5c.read8(mm) == 0x00
+            assert vm_5c["view"] == 0x615C and vm_5c["timers"].get(1846) == 10000 and vm_5c["dev_idle"] == 1841
+            details.append(
+                f"PASS: SS-HOLD-5c ({target_name}) real ScriptVM sl_lock_screen 1842() cancels 10s Atom 1846 slide-loop, "
+                "idempotent sl_lock_open, 15s idle -> Screensaver (0x21) -> stationary View 0x615A wake (0x01) & unlock 1843() restore verified."
+            )
         except (AssertionError, RuntimeError) as exc:
             ok = False; details.append(f"FAIL: SS-HOLD-5 ({target_name}): {exc}")
     else:
@@ -42268,9 +42603,77 @@ def verify_screensaver_rom_strict(
         em.reset_regs(); em.regs[4], em.regs[5] = env["query"], 0
         assert em.run(A["db_loaded"], stop_addrs={A["db_loaded_cont"]}) == A["db_loaded_cont"]
         assert em.read8(g_ss + 0x1D) == 0 and em.read8(mm + 1) == 0x01
+
+        # --- SS-HOLD-6b: Hot USB Connect From Active Classic Screensaver -> "iPod mini" Header (y=0..17) & y=18 Divider Repaint ---
+        fb6 = int(env["fb_ptr"])
+        win6 = em.alloc(0xA0)
+        dlist6 = em.alloc(0x10)
+        em.write32(win6 + 0x8C, dlist6)
+        root_dirty = [False]
+
+        def _root_inv_6b(e: ARMv4TEmu) -> None:
+            assert e.regs[0] == env["root_view"], f"Expected full 138x110 root_view invalidation, got 0x{e.regs[0]:08X}"
+            assert e.read32(g_ss_act) == 0, "root_view invalidated while g_screensaver_active != 0 (would be drained by 0x0DB9E0)!"
+            st["root_invs"] = int(st["root_invs"]) + 1
+            root_dirty[0] = True
+            e.write32(dlist6, 2)  # (0,0,19,138) header+divider + (19,0,110,138) Do Not Disconnect body
+
+        def _paint_dnd_window() -> None:
+            assert root_dirty[0] and em.read32(dlist6) > 0
+            # Simulate Window::draw_dirty_rects painting View 0x261D ("iPod mini" @ y=4..14 + y=18 1px black divider)
+            for x in range(138):
+                b_off = fb6 + 18 * 36 + (x >> 2)
+                sh = 6 - 2 * (x & 3)
+                em.write8(b_off, em.read8(b_off) | (3 << sh))
+            for x in range(42, 96):
+                b_off = fb6 + 8 * 36 + (x >> 2)
+                sh = 6 - 2 * (x & 3)
+                em.write8(b_off, em.read8(b_off) | (3 << sh))
+            em.write32(dlist6, 0)
+            root_dirty[0] = False
+
+        em.stubs[A["root_inv"]] = _root_inv_6b
+
+        # Path A: Classic Screensaver active (wipes y=0..18 white) -> 0x33000002 USB connect -> 0x06493C win_draw -> 0x0CC988
+        env["call"](syms["screensaver_activate"])
+        px_before_usb = _fb_2bpp_pixels(em, fb6)
+        assert all(px_before_usb[y][x] == 0 for y in range(0, 19) for x in range(138)), "Classic Screensaver must start with white y=0..18"
+        inv_b = int(st["root_invs"])
+        ev_usb = em.alloc(0x20); em.write32(ev_usb + 4, 0x33000002)
+        assert _send_ui_ev(em, st, env, ev_usb)[0] is False  # MUST pass through to MediaUI!
+        assert em.read32(g_ss_act) == 0 and em.read8(g_ss + 0x1D) == 1 and em.read16(mm) == 0x0000
+        assert int(st["root_invs"]) == inv_b + 1 and root_dirty[0] is True
+        # 0x0CCAD0 -> 0x06493C flushes Window::draw_dirty_rects BEFORE 0x0CC988: MUST NOT be suppressed/drained!
+        em.reset_regs(); em.regs[0] = win6
+        assert em.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em.SENTINEL_LR}) == A["win_draw_cont"]
+        _paint_dnd_window()
+        em.reset_regs(); em.regs[0] = env["query"]
+        assert em.run(A["unmount"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        px_after_usb = _fb_2bpp_pixels(em, fb6)
+        assert all(px_after_usb[18][x] == 3 for x in range(138)), "Missing y=18 1px divider line after USB connect from Screensaver!"
+        assert sum(1 for y in range(4, 15) for x in range(40, 98) if px_after_usb[y][x] == 3) >= 50, "Missing header title after USB connect!"
+
+        # Path B: Direct 0x0CC988 unmount while Classic Screensaver is active -> clears g_screensaver_active FIRST & invalidates full root!
+        em.reset_regs(); em.regs[4], em.regs[5] = env["query"], 0
+        assert em.run(A["db_loaded"], stop_addrs={A["db_loaded_cont"]}) == A["db_loaded_cont"]
+        env["call"](syms["screensaver_activate"])
+        px_w2 = _fb_2bpp_pixels(em, fb6)
+        assert all(px_w2[18][x] == 0 for x in range(138))
+        inv_b2 = int(st["root_invs"])
+        em.reset_regs(); em.regs[0] = env["query"]
+        assert em.run(A["unmount"], stop_addrs={A["unmount_cont"]}) == A["unmount_cont"]
+        assert em.read32(g_ss_act) == 0 and int(st["root_invs"]) == inv_b2 + 1 and root_dirty[0] is True
+        em.reset_regs(); em.regs[0] = win6
+        assert em.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em.SENTINEL_LR}) == A["win_draw_cont"]
+        _paint_dnd_window()
+        px_after_b = _fb_2bpp_pixels(em, fb6)
+        assert all(px_after_b[18][x] == 3 for x in range(138))
+
+        em.reset_regs(); em.regs[4], em.regs[5] = env["query"], 0
+        assert em.run(A["db_loaded"], stop_addrs={A["db_loaded_cont"]}) == A["db_loaded_cont"]
         details.append(
-            f"PASS: SS-HOLD-6 ({target_name}) paused auto-sleep ([app+0x48] untouched, 0x0CA444/0x0CA2B4/0x0CC330 lifecycle) "
-            "& USB Disk Mode 0x0CC988 -> 0x0CC2CC post-eject auto-rearm verified."
+            f"PASS: SS-HOLD-6/6b ({target_name}) paused auto-sleep, early 0x33000002 + 0x0CC988 full-root header & y=18 divider repaint, "
+            "& 0x0CC2CC post-eject auto-rearm verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-HOLD-6 ({target_name}): {exc}")
@@ -42710,15 +43113,16 @@ def verify_screensaver_rom_strict(
             ":############:",
         )
         ch_to_sh = {" ": 0, ".": 1, ":": 2, "#": 3}
-        gx_lk, rx_lk = (138 - (14 + 14 + 42)) // 2, (138 - (14 + 14 + 42)) // 2 + 28
+        # Charging Battery % Off composite is 46x20 (4px left bolt overhang + 42x20 battery) -> gx=32, rx=60, bx=64
+        gx_lk, rx_lk = (138 - (14 + 14 + 46)) // 2, (138 - (14 + 14 + 46)) // 2 + 28
         for ry, rstr in enumerate(exp_lock_14x18):
             want_row = [ch_to_sh[c] for c in rstr]
             got_row = [px_lk_play[63 + ry][gx_lk + rx_i] for rx_i in range(14)]
             assert got_row == want_row, f"14x18 2bpp padlock row {ry} mismatch: {got_row} != {want_row}"
         assert all(px_lk_play[y][x] == 0 for y in range(60, 84) for x in list(range(0, gx_lk)) + list(range(gx_lk + 14, rx_lk)))
-        assert sum(1 for y in range(66, 78) for x in range(rx_lk + 14, rx_lk + 26) if px_lk_play[y][x] == 3) >= 20
+        assert sum(1 for y in range(62, 82) for x in range(rx_lk, rx_lk + 14) if px_lk_play[y][x] == 3) >= 40
 
-        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): Chicago 12 "XX%" + 10x18 vertical battery (@ y=63..80) [+ 9x12 bolt]
+        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): [9x12 bolt + 3px +] Chicago 12 "XX%" + 10x18 vertical battery (@ y=63..80)
         f_chic = fonts["Chicago12"]
         pw_20 = f_chic.measure("20%")[0]
         pw_90 = f_chic.measure("90%")[0]
@@ -42745,9 +43149,84 @@ def verify_screensaver_rom_strict(
         ink_90 = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_90[y][x] > 0)
         ink_chg = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_chg[y][x] > 0)
         assert ink_chg >= ink_90 + 12, f"Expected 9x12 bolt ink in Battery % On charging ({ink_chg} vs {ink_90})"
+        # Verify Battery %: On places 9x12 charging bolt strictly to the LEFT of "90%" (rx_c..rx_c+8), with vertical battery on right!
+        gx_chg_p = (138 - (14 + 14 + (pw_90 + 26))) // 2
+        rx_chg_p = gx_chg_p + 28
+        bx_chg_p = rx_chg_p + 12 + pw_90 + 4
+        assert sum(1 for y in range(66, 78) for x in range(rx_chg_p, rx_chg_p + 9) if px_pct_chg[y][x] == 3) >= 30, "Missing left-aligned 9x12 bolt!"
+        assert all(px_pct_chg[y][x] == 0 for y in range(66, 78) for x in range(rx_chg_p + 9, rx_chg_p + 12)), "Missing 3px gap between bolt and XX%!"
+        assert all(px_pct_chg[65][bx_chg_p + c] == 3 and px_pct_chg[80][bx_chg_p + c] == 3 for c in range(10))
+        assert all(px_pct_chg[y][x] == 0 for y in range(62, 82) for x in range(bx_chg_p + 10, 138)), "Stale right-side bolt pixels after vertical battery!"
+
+        # --- SS-ROM-3b: Classic Left-Bolt 4-Step Animated Charging Gauge, Charged Static State & Unplugged 60s Timer Gate ---
+        em3b, st3b, env3b = _boot_ss_graf_emu()
+        fb3b = int(env3b["fb_ptr"])
+        em3b.write8(env3b["prefs"] + 0xB22, 0x10)
+        em3b.write8(env3b["prefs"] + 0xB24, 1)
+        em3b.write8(env3b["prefs"] + 0xB43, 0x00)  # Classic, Battery %: Off
+        _set_hold_hw(em3b, env3b, 0)
+        st3b["play_state"] = 0  # Pause (left_w=14) -> gx=32, rx=60, bx=64
+        st3b["rtc"] = (2026, 12, 26, 12, 34, 10)
+        env3b["seed_batt"](35, ext=1, chg=1)
+        st3b["t_set"].clear()
+
+        rx_c, bx_c = 60, 64
+        ev_tm3b = em3b.alloc(0x20); em3b.write32(ev_tm3b + 4, 0x74696D65); em3b.write32(ev_tm3b + 8, g_ss + 0x20)
+        fill_steps: list[int] = []
+        env3b["call"](syms["screensaver_activate"], max_steps=6_000_000)
+        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 4) == 4
+        for tick_i in range(4):
+            if tick_i > 0:
+                st3b["now_us"] = int(st3b["now_us"]) + 1_000_000
+                assert _send_ui_ev(em3b, st3b, env3b, ev_tm3b) == (True, 1)
+                assert st3b["t_set"][-1] == 1000
+            px_step = _fb_2bpp_pixels(em3b, fb3b)
+            # 2bpp anti-aliased bolt on LEFT wall (rx_c..rx_c+13, extending 4px left of bx_c=64)
+            overhang_sh = {px_step[y][x] for y in range(62, 82) for x in range(rx_c, bx_c)}
+            bolt_sh = {px_step[y][x] for y in range(62, 82) for x in range(rx_c, rx_c + 14)}
+            assert 3 in overhang_sh and {1, 2, 3} <= bolt_sh, f"Missing 2bpp left-wall bolt @ step {tick_i}: {bolt_sh}"
+            # Zero black (shade 3) interior center-bolt cutout inside battery body (bx_c+11..bx_c+35, y=65..78)!
+            assert all(px_step[y][x] != 3 for y in range(65, 79) for x in range(bx_c + 11, bx_c + 36)), (
+                f"Unexpected interior center-bolt shade-3 pixel @ step {tick_i}!"
+            )
+            grey_cnt = sum(1 for y in range(65, 79) for x in range(bx_c + 3, bx_c + 36) if px_step[y][x] == 2)
+            fill_steps.append(grey_cnt)
+        assert fill_steps[0] < fill_steps[1] < fill_steps[2] < fill_steps[3], (
+            f"Charging fill steps must advance strictly monotonically: {fill_steps}"
+        )
+        # Step 4 wraps cleanly back to Step 0 while still charging
+        st3b["now_us"] = int(st3b["now_us"]) + 1_000_000
+        assert _send_ui_ev(em3b, st3b, env3b, ev_tm3b) == (True, 1)
+        px_wrap = _fb_2bpp_pixels(em3b, fb3b)
+        assert sum(1 for y in range(65, 79) for x in range(bx_c + 3, bx_c + 36) if px_wrap[y][x] == 2) == fill_steps[0]
+        assert st3b["t_set"][-1] == 1000
+
+        # Reaching Charged (ext=1, chg=3, pct=100) -> static 100% fill + left bolt & immediately restores >1,000 ms minute timer!
+        env3b["seed_batt"](100, ext=1, chg=3)
+        st3b["now_us"] = int(st3b["now_us"]) + 1_000_000
+        assert _send_ui_ev(em3b, st3b, env3b, ev_tm3b) == (True, 1)
+        px_full = _fb_2bpp_pixels(em3b, fb3b)
+        assert sum(1 for y in range(65, 79) for x in range(bx_c + 3, bx_c + 36) if px_full[y][x] == 2) == fill_steps[3]
+        assert sum(1 for y in range(62, 82) for x in range(rx_c, bx_c) if px_full[y][x] > 0) >= 10
+        assert st3b["t_set"][-1] > 1000 and em3b.read8(g_ss + 0x5F) == 0
+
+        # Re-enter active charging (1,000 ms timer) via 0x0DB9E0 window draw, then UNPLUG (ext=0) -> restores >1,000 ms minute timer!
+        win3b = em3b.alloc(0xA0)
+        env3b["seed_batt"](65, ext=1, chg=1)
+        em3b.reset_regs(); em3b.regs[0] = win3b
+        assert em3b.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em3b.SENTINEL_LR}) == em3b.SENTINEL_LR
+        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 4) == 4
+        env3b["seed_batt"](65, ext=0, chg=0)
+        em3b.reset_regs(); em3b.regs[0] = win3b
+        assert em3b.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em3b.SENTINEL_LR}) == em3b.SENTINEL_LR
+        assert st3b["t_set"][-1] > 1000 and em3b.read8(g_ss + 0x5F) == 0
+        px_unplug = _fb_2bpp_pixels(em3b, fb3b)
+        # Unplugged uses 42x20 gauge (rx_u = 62): zero bolt overhang pixels in x = 58..61!
+        assert all(px_unplug[y][x] == 0 for y in range(62, 82) for x in range(48, 62))
+
         details.append(
-            f"PASS: SS-ROM-3 ({target_name}) un-stubbed 138x110 2bpp Classic render (12h AM/PM & 24h BMap clock @ y=22, "
-            "mutually exclusive [Play | Pause | 14x18 2bpp Padlock] + [Battery % Off 42x20 | On Chicago 12 % + 10x18 vert battery]) verified."
+            f"PASS: SS-ROM-3/3b ({target_name}) Classic 2bpp render (12h AM/PM & 24h clock, [Play|Pause|14x18 Padlock], "
+            f"46x20 left-bolt 4-step charging {fill_steps} -> Charged/Unplugged >1000ms timer, & left-bolt Battery % On) verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-ROM-3 ({target_name}): {exc}")
@@ -42925,7 +43404,7 @@ def verify_screensaver_rom_strict(
         if manifest is not None:
             if len(feat_set) == 1:
                 assert int(manifest["sections"]["rodata"]) < 512
-            assert int(manifest["remaining_tail_bytes"]) >= 13000
+            assert int(manifest["remaining_tail_bytes"]) >= 12500
         if target_name == "mini1g":
             assert 0x40016CA4 < 0x40018000
             m2g_osos_p = ROOT / "build" / "mini2g_141_enhanced_osos.bin"
@@ -43030,7 +43509,7 @@ def run_verification(
                 + (376 if "album_view" in feat_set else 0)
                 + (388 if "hold_menu" in feat_set else 0)
                 + (2424 if "stopwatch" in feat_set else 0)
-                + (2700 if "screen_lock" in feat_set else 0)
+                + (2772 if "screen_lock" in feat_set else 0)
                 + (1724 if "lyrics" in feat_set else 0)
                 + (2740 if "search" in feat_set else 0)
                 + ((1248 if "i18n" in feat_set else 1260) if "screensaver" in feat_set else 0)

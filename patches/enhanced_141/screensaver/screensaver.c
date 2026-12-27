@@ -61,6 +61,7 @@ typedef signed int i32;
 #define SS_TIME_4CC        0x74696D65u
 #define SS_BMAP_4CC        0x424D6170u
 
+#define SS_EV_USB_CONNECT  0x33000002u
 #define SS_EV_HOLD_ON      0x33000010u
 #define SS_EV_HOLD_OFF     0x33000011u
 
@@ -114,7 +115,7 @@ typedef struct {
     u8  clock_init;              /* +0x5C: 1 once last_us is seeded */
     u8  prev_hold;               /* +0x5D: previous observed physical Hold lock state */
     u8  timer_armed;             /* +0x5E: 1 while ui_timer is scheduled */
-    u8  pad;                     /* +0x5F */
+    u8  anim_state;              /* +0x5F: bits 0..1 = Classic chg phase (0..3), bit 2 = 1Hz chg active */
 } ScreensaverState;
 
 _Static_assert(sizeof(ScreensaverState) == 96u, "ScreensaverState must be 96 bytes");
@@ -211,10 +212,14 @@ static u8 *ss_get_root_view(void) {
     return vm ? (u8 *)WORD(vm, 0x18u) : (u8 *)0;
 }
 
-static void ss_restore_root_view(void) {
+static void ss_invalidate_root_view(void) {
     u8 *root = ss_get_root_view();
     if (root)
         CALL(FW_A_0007EE68, void (*)(u8 *))(root);
+}
+
+static void ss_restore_root_view(void) {
+    ss_invalidate_root_view();
 #ifdef SCREENSAVER_WITH_SCREEN_LOCK
     if (g_screen_locked != 0u)
         screen_lock_on_screensaver_wake();
@@ -292,6 +297,16 @@ static u32 ss_next_minute_ms(void) {
     return rem * 1000u + 50u;
 }
 
+static u32 ss_is_ext_charged(u32 ext_or_chg, u32 charge_st, u32 pct) {
+    if (ext_or_chg == 0u)
+        return 0u;
+    return (charge_st == 2u || charge_st == 3u || (charge_st == 0u && pct >= 100u)) ? 1u : 0u;
+}
+
+static u32 ss_active_period_ms(void) {
+    return ((g_ss.anim_state & 4u) != 0u) ? 1000u : ss_next_minute_ms();
+}
+
 int screensaver_is_inhibited(void) {
     if (BYTE(FW_A_1039D9CC, 1u) == 0u)
         return 1;
@@ -319,7 +334,7 @@ static void ss_arm_idle_timer(u32 now_ms) {
         return;
     }
     if (g_screensaver_active != 0u) {
-        ss_arm_timer_ms(ss_next_minute_ms());
+        ss_arm_timer_ms(ss_active_period_ms());
         return;
     }
     u32 timeout = screensaver_timeout_ms(g_ss.timer_mode);
@@ -337,6 +352,7 @@ void screensaver_dismiss_for_lock(void) {
     ss_stop_timer();
     g_ss.timer_ready = 0u;
     g_screensaver_active = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.swallow_key = 0u;
@@ -372,6 +388,7 @@ void screensaver_sync_prefs(u8 *prefs) {
     g_ss.swallow_key_until_ms = 0u;
     g_ss.wheel_swallow_until_ms = 0u;
     g_ss.clock_init = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.last_input_ms = 0u;
@@ -384,6 +401,7 @@ void screensaver_reset_prefs(void) {
     g_ss.timer_mode = 0u;
     g_ss.style = 0u;
     g_screensaver_active = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.swallow_key = 0u;
@@ -611,45 +629,57 @@ static void ss_draw_pause_14x18(void *ctx, i32 x0, i32 y0) {
     ss_fill_box(ctx, y0, x0 + 9, y0 + 18, x0 + 14);
 }
 
-static void ss_draw_classic_gauge(void *ctx, i32 gx, i32 gy, u32 pct, u32 charging) {
+/* Classic horizontal battery gauge:
+ *   - ext_mode == 0 (Unplugged): 42x20 gauge at (rx, gy) with static proportional fill (0..33 px).
+ *   - ext_mode == 1 (Actively charging): 46x20 composite at (rx, gy) — 42x20 battery at bx = rx + 4
+ *     with 4-step animated left-to-right fill bar (11 -> 18 -> 26 -> 33 px) + 14x20 2bpp stock-style
+ *     anti-aliased lightning bolt straddling the LEFT wall (4 px overhang + 1-2 px white contour halo).
+ *   - ext_mode == 2 (Charged on external power): static 46x20 composite with 100% (33 px) solid fill
+ *     + static left-wall lightning bolt (matching stock Pixo BMap 0x25C7 / 0x25DC Charged state).
+ */
+static void ss_draw_classic_gauge(void *ctx, i32 rx, i32 gy, u32 pct, u32 ext_mode, u32 anim_step) {
+    static const u8 k_chg_fw[4] = { 11u, 18u, 26u, 33u };
     u32 white = 0x00FFFFFFu; /* 2bpp shade 0 */
     u32 dgrey = 0x00555555u; /* 2bpp shade 2 (dark grey fill bar) */
     u32 black = 0x00000000u; /* 2bpp shade 3 (1px frame & bolt) */
+    i32 bx = (ext_mode != 0u) ? (rx + 4) : rx;
 
     CALL(FW_A_000C4AA8, void (*)(void *, i32))(ctx, 0);
 
     /* Explicit 2px shade-0 white interior margin */
     CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &white);
-    ss_fill_box(ctx, gy + 1, gx + 1, gy + 19, gx + 38);
+    ss_fill_box(ctx, gy + 1, bx + 1, gy + 19, bx + 38);
 
     /* Explicit 4-border 1px black frame (39x20) + 3x8 terminal nub = 42x20 */
     CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-    ss_fill_box(ctx, gy,      gx,      gy + 1,  gx + 39);
-    ss_fill_box(ctx, gy + 19, gx,      gy + 20, gx + 39);
-    ss_fill_box(ctx, gy + 1,  gx,      gy + 19, gx + 1);
-    ss_fill_box(ctx, gy + 1,  gx + 38, gy + 19, gx + 39);
-    ss_fill_box(ctx, gy + 6,  gx + 39, gy + 14, gx + 42);
+    ss_fill_box(ctx, gy,      bx,      gy + 1,  bx + 39);
+    ss_fill_box(ctx, gy + 19, bx,      gy + 20, bx + 39);
+    ss_fill_box(ctx, gy + 1,  bx,      gy + 19, bx + 1);
+    ss_fill_box(ctx, gy + 1,  bx + 38, gy + 19, bx + 39);
+    ss_fill_box(ctx, gy + 6,  bx + 39, gy + 14, bx + 42);
 
-    /* 33x14 proportional dark-grey fill bar inset by 2px white margin */
-    if (pct > 100u) pct = 100u;
-    u32 fw = ss_div100(pct * 33u + 50u);
-    if (fw > 33u) fw = 33u;
+    /* 33x14 dark-grey fill bar inset by 2px white margin */
+    u32 fw;
+    if (ext_mode == 1u) {
+        fw = (u32)k_chg_fw[anim_step & 3u];
+    } else if (ext_mode != 0u) {
+        fw = 33u;
+    } else {
+        if (pct > 100u) pct = 100u;
+        fw = ss_div100(pct * 33u + 50u);
+        if (fw > 33u) fw = 33u;
+    }
     if (fw > 0u) {
         CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &dgrey);
-        ss_fill_box(ctx, gy + 3, gx + 3, gy + 17, gx + 3 + (i32)fw);
+        ss_fill_box(ctx, gy + 3, bx + 3, gy + 17, bx + 3 + (i32)fw);
     }
 
-    /* Centered 9x12 charging bolt with 1px white halo for contrast */
-    if (charging != 0u) {
-        i32 bx = gx + 15;
-        i32 by = gy + 4;
+    /* Stock-style 14x20 2bpp left-wall lightning bolt with 1-2px white contour halo */
+    if (ext_mode != 0u) {
         CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &white);
-        ss_draw_1bpp_u16(ctx, bx - 1, by, 9, 12, k_ss_12_bolt);
-        ss_draw_1bpp_u16(ctx, bx + 1, by, 9, 12, k_ss_12_bolt);
-        ss_draw_1bpp_u16(ctx, bx, by - 1, 9, 12, k_ss_12_bolt);
-        ss_draw_1bpp_u16(ctx, bx, by + 1, 9, 12, k_ss_12_bolt);
+        ss_draw_1bpp_u16(ctx, rx, gy, 16, 20, k_ss_bolt_halo_16x20);
         CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-        ss_draw_1bpp_u16(ctx, bx, by, 9, 12, k_ss_12_bolt);
+        (void)ss_blit_bmap_ptr(ctx, (const u8 *)&k_ss_bolt_14x20_bmap, 0, 0, 14, 20, rx, gy);
     }
 }
 
@@ -814,6 +844,7 @@ static void ss_paint_frame(
     u32 pct,
     u32 ext_or_chg,
     u32 charge_st,
+    u32 anim_step,
     u32 style,
     u8 *query,
     u8 *cur_item
@@ -853,16 +884,18 @@ static void ss_paint_frame(
         /* Style 0: Classic (6th/7th-Gen iPod Classic 2-slot layout):
          *   Clock: stock Pixo 2bpp anti-aliased BMap 0x25BA..0x25C3 + 0x25B9 + 12h AM/PM
          *   Left slot (mutually exclusive): 14x18 2bpp Padlock (Hold ON) | Play | Pause
-         *   Right slot: 42x20 battery gauge (Battery % Off) | Chicago 12 % + 10x18 vertical battery [+ bolt] (Battery % On)
+         *   Right slot: 42x20 / 46x20 left-bolt battery gauge (Battery % Off) | [9x12 bolt +] Chicago 12 % + 10x18 vertical battery (Battery % On)
          */
         ss_draw_clock_bmap(ctx, root, 22, (u32)now->hour, (u32)now->minute, is_24h);
 
+        u32 is_charged = ss_is_ext_charged(ext_or_chg, charge_st, pct);
+        u32 ext_mode = (ext_or_chg == 0u) ? 0u : (is_charged ? 2u : 1u);
         i32 left_w = hold_locked ? 14 : ((play_state == 1u) ? 16 : 14);
         i32 right_w;
         char pbuf[8];
         i32 pw = 0;
         if (batt_pct_en == 0u) {
-            right_w = 42;
+            right_w = (ext_mode != 0u) ? 46 : 42;
         } else {
             batt_pct_format_buf(pct, pbuf);
             CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_chic12, ctx, &align);
@@ -883,17 +916,19 @@ static void ss_paint_frame(
 
         i32 rx = gx + left_w + gap;
         if (batt_pct_en == 0u) {
-            ss_draw_classic_gauge(ctx, rx, 62, pct, ext_or_chg);
+            ss_draw_classic_gauge(ctx, rx, 62, pct, ext_mode, anim_step);
         } else {
-            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_chic12, ctx, &align);
-            CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, rx, 78);
-            CALL(FW_A_00058C18, void (*)(void *, const char *, i32, u32))(ctx, pbuf, pw + 2, (u32)align);
-            ss_draw_vert_batt(ctx, rx + pw + 4, 63, 10, 18, 2, 12u, pct);
+            i32 tx = rx;
             if (ext_or_chg != 0u) {
                 CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-                ss_draw_1bpp_u16(ctx, rx + pw + 17, 66, 9, 12, k_ss_12_bolt);
+                ss_draw_1bpp_u16(ctx, rx, 66, 9, 12, k_ss_12_bolt);
+                tx = rx + 12;
             }
+            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_chic12, ctx, &align);
+            CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
+            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, tx, 78);
+            CALL(FW_A_00058C18, void (*)(void *, const char *, i32, u32))(ctx, pbuf, pw + 2, (u32)align);
+            ss_draw_vert_batt(ctx, tx + pw + 4, 63, 10, 18, 2, 12u, pct);
         }
     } else {
         /* Style 1: Plus (glanceable track / date dashboard) */
@@ -994,6 +1029,17 @@ int screensaver_check_and_repaint(u32 force) {
     }
     cur_item = (style != 0u) ? ss_get_cur_item(query) : (u8 *)0;
 
+    u32 is_charged = ss_is_ext_charged(ext_or_chg, charge_st, pct);
+    u32 want_anim = (style == 0u && batt_pct_en == 0u && ext_or_chg != 0u && !is_charged) ? 1u : 0u;
+    u32 anim_step = 0u;
+    if (want_anim != 0u) {
+        anim_step = (u32)(g_ss.anim_state & 3u);
+        g_ss.anim_state = (u8)(anim_step | 4u);
+    } else {
+        g_ss.anim_state = 0u;
+    }
+    u32 hi4 = (style == 0u) ? (want_anim ? anim_step : 0u) : ((u32)now.day & 15u);
+
     u32 sig = 1u
             | (((u32)now.hour & 31u) << 1)
             | (((u32)now.minute & 63u) << 6)
@@ -1005,7 +1051,7 @@ int screensaver_check_and_repaint(u32 force) {
             | ((charge_st & 3u) << 24)
             | ((batt_pct_en & 1u) << 26)
             | ((style & 1u) << 27)
-            | (((u32)now.day & 15u) << 28);
+            | ((hi4 & 15u) << 28);
 
     if (!force && sig == g_ss.last_sig && (style == 0u || (u32)cur_item == g_ss.last_item))
         return 0;
@@ -1013,7 +1059,7 @@ int screensaver_check_and_repaint(u32 force) {
     g_ss.last_sig = sig;
     g_ss.last_item = (style != 0u) ? (u32)cur_item : 0u;
     g_ss.paint_count += 1u;
-    ss_paint_frame(&now, is_24h, play_state, hold_locked, batt_pct_en, pct, ext_or_chg, charge_st, style, query, cur_item);
+    ss_paint_frame(&now, is_24h, play_state, hold_locked, batt_pct_en, pct, ext_or_chg, charge_st, anim_step, style, query, cur_item);
     return 1;
 }
 
@@ -1025,6 +1071,7 @@ void screensaver_on_sleep(void) {
     ss_stop_timer();
     g_ss.timer_ready = 0u;
     g_screensaver_active = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.swallow_key = 0u;
@@ -1037,6 +1084,7 @@ void screensaver_on_sleep(void) {
 
 void screensaver_on_wake(void) {
     g_screensaver_active = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.swallow_key = 0u;
@@ -1054,8 +1102,11 @@ void screensaver_on_wake(void) {
 }
 
 void screensaver_on_usb_mount(void) {
+    u32 was_active = g_screensaver_active;
     screensaver_on_sleep();
     g_ss.usb_inhibit = 1u;
+    if (was_active != 0u)
+        ss_invalidate_root_view();
 }
 
 void screensaver_on_db_loaded(void) {
@@ -1081,6 +1132,7 @@ static void ss_neutralize_wheel(void *ev, u32 ev_tag) {
 
 static void ss_dismiss_to_root(u32 now_ms) {
     g_screensaver_active = 0u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     g_ss.last_input_ms = now_ms;
@@ -1092,11 +1144,12 @@ static void ss_dismiss_to_root(u32 now_ms) {
 void screensaver_activate(void) {
     ss_sync_live_prefs();
     g_screensaver_active = 1u;
+    g_ss.anim_state = 0u;
     g_ss.last_sig = 0u;
     g_ss.last_item = 0u;
     ss_sync_modal_gates();
     (void)screensaver_check_and_repaint(1u);
-    ss_arm_timer_ms(ss_next_minute_ms());
+    ss_arm_timer_ms(ss_active_period_ms());
 }
 
 void screensaver_dismiss(u32 wake_backlight) {
@@ -1291,6 +1344,7 @@ int screensaver_poll_tick(u32 now_ms) {
     if (timeout == 0u || screensaver_is_inhibited()) {
         if (g_screensaver_active != 0u) {
             g_screensaver_active = 0u;
+            g_ss.anim_state = 0u;
             g_ss.last_sig = 0u;
             g_ss.last_item = 0u;
             ss_restore_root_view();
@@ -1303,19 +1357,22 @@ int screensaver_poll_tick(u32 now_ms) {
         u32 elapsed = now_ms - g_ss.last_input_ms;
         if (elapsed >= timeout) {
             g_screensaver_active = 1u;
+            g_ss.anim_state = 0u;
             g_ss.last_sig = 0u;
             g_ss.last_item = 0u;
             ss_sync_modal_gates();
             (void)screensaver_check_and_repaint(1u);
-            ss_arm_timer_ms(ss_next_minute_ms());
+            ss_arm_timer_ms(ss_active_period_ms());
             return 1;
         }
         ss_arm_timer_ms(timeout - elapsed);
         return 0;
     }
 
+    if ((g_ss.anim_state & 4u) != 0u)
+        g_ss.anim_state = (u8)(((g_ss.anim_state + 1u) & 3u) | 4u);
     int painted = screensaver_check_and_repaint(0u);
-    ss_arm_timer_ms(ss_next_minute_ms());
+    ss_arm_timer_ms(ss_active_period_ms());
     return painted;
 }
 
@@ -1327,14 +1384,20 @@ int screensaver_ui_event(void *owner, void *event) {
             (void)screensaver_poll_tick(ss_now_ms());
             return 1;
         }
-        if (ev_tag == SS_EV_HOLD_ON) {
+        if (ev_tag == SS_EV_USB_CONNECT) {
+            screensaver_on_usb_mount();
+        } else if (ev_tag == SS_EV_HOLD_ON) {
             g_ss.swallow_key = 0u;
             g_ss.swallow_key_until_ms = 0u;
             g_ss.wheel_swallow_until_ms = 0u;
             g_ss.prev_hold = 1u;
             ss_sync_modal_gates();
-            if (g_screensaver_active != 0u)
+            if (g_screensaver_active != 0u) {
+                u32 was_anim = (u32)(g_ss.anim_state & 4u);
                 (void)screensaver_check_and_repaint(0u);
+                if ((u32)(g_ss.anim_state & 4u) != was_anim)
+                    ss_arm_timer_ms(ss_active_period_ms());
+            }
         } else if (ev_tag == SS_EV_HOLD_OFF) {
             g_ss.swallow_key = 0u;
             g_ss.swallow_key_until_ms = 0u;
@@ -1392,7 +1455,10 @@ void screensaver_on_window_draw(void *win) {
     }
     g_ss.prev_hold = (u8)hold_now;
     g_ss.suppress_count += 1u;
+    u32 was_anim = (u32)(g_ss.anim_state & 4u);
     (void)screensaver_check_and_repaint(0u);
+    if ((u32)(g_ss.anim_state & 4u) != was_anim)
+        ss_arm_timer_ms(ss_active_period_ms());
 }
 
 void screensaver_maybe_arm_boot_timer(void) {

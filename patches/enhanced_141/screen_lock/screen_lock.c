@@ -337,11 +337,22 @@ static int sl_pop_view(void) {
     return CALL(FW_A_0008C664, int (*)(u32, void *))(SL_CMD_POP, (void *)0);
 }
 
+static __attribute__((noinline)) void sl_sync_focus_state(void *owner, int strict_focus);
+
 int screen_lock_try_push_pending(void) {
     if (g_screen_locked == 0u || g_sl.pending_push == 0u || g_sl.view_visible != 0u)
         return 0;
     if (!sl_can_push_view())
         return 0;
+    void *owner = sl_renderer();
+    sl_sync_focus_state(owner, 1);
+    if (g_sl.focus_armed != 0u) {
+        g_sl.view_visible = 1u;
+        g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
+        sl_invalidate(owner);
+        return 1;
+    }
     g_sl.pending_push = 0u;
     sl_sync_modal_mask();
     (void)CALL(FW_A_0008C664, int (*)(u32, void *))(SL_CMD_LOCK_OPEN, (void *)0);
@@ -388,12 +399,9 @@ void screen_lock_on_db_loaded(u8 *query, int load_rc) {
 }
 
 static __attribute__((noinline)) void sl_sync_focus_state(void *owner, int strict_focus) {
+    if (!owner && strict_focus != 0 && *(volatile u32 *)FW_A_10419D30 != 0u)
+        owner = sl_renderer();
     u8 *cur = owner ? (u8 *)PTR(owner, 0x24u) : (u8 *)0;
-    if (!cur && strict_focus != 0 && *(volatile u32 *)FW_A_10419D30 != 0u) {
-        u8 *vm = CALL(FW_A_0006966C, u8 *(*)(void))();
-        if (vm)
-            cur = (u8 *)PTR(vm, 0x24u);
-    }
     if (cur) {
         u32 vid = (u32)HALF(cur, 0x1Cu);
         if (vid == SL_VIEW_LOCK_ID || vid == SL_BMP_LOCK_ID) {

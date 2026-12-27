@@ -5978,9 +5978,15 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
         + tcmd_call(1718, tcmd_int(menu_screen_id))
         + finish
     )
+    lock_push = tcmd_method(0x74, tcmd_sym(sl_lock_screen), owner=0x8A9)
+    lock_refresh = tcmd_call(sl_lock_screen)
     lock_opening = (
         tcmd_call(1751, tcmd_int(0x80), tcmd_int(menu_id))
-        + tcmd_method(0x74, tcmd_sym(sl_lock_screen), owner=0x8A9)
+        + tcmd_method(0x7F, tcmd_sym(sl_lock_screen), owner=0x8A9, keep=True)
+        + tcmd_op(0x07, 3 + len(lock_refresh) + 3)
+        + lock_refresh
+        + tcmd_op(0x06, 3 + len(lock_push))
+        + lock_push
         + finish
     )
     binds = (
@@ -5998,7 +6004,8 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
         (2, 0x10, 1979),
     )
     lock_screen = (
-        tcmd_call(1744)
+        tcmd_call(1842)
+        + tcmd_call(1744)
         + tcmd_call(1802)
         + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
         + tcmd_call(1718, tcmd_int(lock_view_id))
@@ -6014,6 +6021,7 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
         + tcmd_method(0x78, tcmd_sym(sl_lock_leave), owner=0x8A9)
         + finish
     )
+    rearm_1843 = tcmd_call(1843)
     lock_leave = (
         b"".join(
             tcmd_method(0x69, tcmd_int(t), tcmd_int(k), owner=0x8A9)
@@ -6025,16 +6033,33 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
         + tcmd_method(0x68, tcmd_int(2), tcmd_int(0x6E), tcmd_sym(1972), owner=0x8A9)
         + tcmd_call(1779)
         + tcmd_call(1744)
+        + tcmd_method(0x10A, owner=0x8B9, keep=True)
+        + tcmd_op(0x07, 3 + len(rearm_1843))
+        + rearm_1843
         + finish
     )
     pop_code = tcmd_call(1712, b"\x42") + finish
 
+    guard_1708_sl = (
+        tcmd_method(0x7F, tcmd_sym(sl_lock_screen), owner=0x8A9, keep=True)
+        + tcmd_op(0x07, 5)
+        + b"\x42\x05"
+    )
     extra_1731 = tcmd_call(1730, tcmd_int(menu_id))
     updated_funcs: list[tuple[int, int, int, int, bytes]] = []
+    patched_1708 = False
     patched_1731 = False
     atom_1731_len = 0
     for atom, argc, local, stack, code in orig_funcs:
-        if atom == 1731:
+        if atom == 1708:
+            if not code.endswith(finish) and code.endswith(finish + b"\x00"):
+                code = code[:-1]
+            if not code.endswith(finish):
+                raise ValueError(f"Unexpected TCmd atom 1708 bytecode tail for screen_lock: {code.hex()}")
+            code = guard_1708_sl + code
+            stack = max(stack, 3)
+            patched_1708 = True
+        elif atom == 1731:
             sw_anchor = tcmd_call(1730, tcmd_int(0x6133))
             anchor = sw_anchor if sw_anchor in code else tcmd_call(1730, tcmd_int(0x25FB))
             if not code.endswith(finish) and code.endswith(finish + b"\x00"):
@@ -6049,8 +6074,8 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
             atom_1731_len = len(code) + (len(code) % 2)
             patched_1731 = True
         updated_funcs.append((atom, argc, local, stack, code))
-    if not patched_1731:
-        raise ValueError("Missing stock TCmd atom 1731 for screen_lock")
+    if not patched_1708 or not patched_1731:
+        raise ValueError("Missing stock TCmd atom 1708/1731 for screen_lock")
     updated_funcs = _prepend_atom_1776_guard(
         updated_funcs,
         sl_lock_screen,
