@@ -1,3 +1,103 @@
+# Release v1.4.0 — Pixo Plus (iPod mini 1st & 2nd Gen)
+
+## English
+
+Adds the idle **`Screensaver`** (`Classic` & `Plus` styles), toggleable **`EU Volume Cap`** (`+9 dB` live Wolfson headphone unlock), unified **2-stage headroom-compensated `EQ` + `Presets`** submenu, and hardware-verified manual-skip, rapid-skip, USB Disk Mode, and open-`Lyrics` track-transition stability fixes.
+
+`47` enhancements (`46` core features + `1` `[Experimental]` 30-pin Bluetooth adapter module) across `6` full UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) for Apple's `1.4.1` firmware on both **iPod mini 2nd Gen** (`PP5022`, Hardware-Tested) and **iPod mini 1st Gen** (`PP5020`, `[Experimental / Community Hardware Testing]`).
+
+### Assets
+| Asset | SHA-256 / Notes |
+|---|---|
+| `pixo-plus-v1.4.0-mini2g.ipepatch` (`108,726` B) | `5b56ed95642cfe5a394f42bfed0f32acb805e177b25cfdd25e85b2d88a81e93b` |
+| `pixo-plus-v1.4.0-mini1g.ipepatch` (`108,813` B) | `f1216dd640efa1abdfcb2eafff7011c5a2c6db40f28f472226ad851788cc199d` |
+| `apply_patch.py` | standalone stdlib-only Python 3.9+ patcher (supports `auto`, directory, or explicit `.ipepatch`; accepts legacy `pixo141plus-*`) |
+| `pixo-plus-patcher-windows-x64.exe`, `-macos`, `-linux-x64` | one-click apps auto-detecting 1G vs 2G (no Python needed) |
+| `pixo-plus-flasher-windows-x64.exe`, `-macos`, `-linux-x64` | guided "Flash my iPod" app auto-detecting 1G vs 2G (needs Rockbox `ipodpatcher` beside it) |
+
+No install at all: use the auto-detecting browser patcher at https://rosselman.github.io/ipod-mini-pixo-plus/web/ (runs locally).
+
+Contains no Apple ROM bytes. Bring your own stock firmware.
+
+### Expected results
+
+**iPod mini 2nd Gen (`PP5022`, `2005` — Hardware-Tested):**
+| Output | SHA-256 |
+|---|---|
+| Patched MacPod `mdfw` (32 MiB, from stock) | `53f52ccef6745f3bdaca6fc225558d32f99345ea1e5fc05993980b37b88a635c` |
+| Patched `osos` (`3,722,920` B), any 2G input | `fdb8772bb6706cb115c051f701ab89415cb9e893075f18ec65af02e866340079` |
+| Compiled ELF (`build/enhanced_141.elf`, `233,384` B) | `b3bb3d898f0f8dd8094c45ae4a077e395686ad7c25b0b50534bc11425533e42f` |
+
+**iPod mini 1st Gen (`PP5020`, `2004`, Apple `3.1.4.1` / HP `6.1.4.1` — `[Experimental]`):**
+| Output | SHA-256 |
+|---|---|
+| Patched `Firmware-3.2.6.1` / `6.2.6.1` (`4,829,184` B) | `b025a787e1a242e911ee888e0c6e2cb29af15b81cfcc25eac7e4e9e4d9f6bbb7` |
+| Patched `osos` (`3,723,044` B), any 1G input | `522837fdea07d9463472a735bbdaa84cada5c99e24bc9026cd50f22a9577b402` |
+| Compiled ELF (`build/mini1g/enhanced_141.elf`, `233,524` B) | `fc8e511097aec5a74e225aa576e366834f5f7dc6910f67befbf4911cfee47407` |
+
+### What's New in v1.4.0
+- **Idle `Screensaver` (`Settings → Display → Screensaver`):** Configurable idle `Timer` (`Off`, `15s`, `30s`, `1m`) and `Style`:
+  - **`Classic`:** Anti-aliased `2bpp` `HH:MM` clock with `12h` `AM`/`PM`, mutually exclusive `[ Play | Pause | 14x18 Hold ]` left status slot, and `Battery %: Off` `42x20` battery gauge (with stock-style left-wall lightning bolt & `1 Hz` 4-step charging animation) or `Battery %: On` `XX%` + `10x18` vertical battery / charging bolt / charged plug icon.
+  - **`Plus`:** Borderless system-header Play/Pause, Hold, and Battery/`Battery %` status icons rendered at exact system-header coordinates without the divider bar, `HH:MM` clock with `12h` `AM`/`PM`, and live Track Title / Artist (or `YYYY-MM-DD` date when stopped).
+  - Includes `1 Hz` dirty-rect suppression for battery savings (`60 s` minute-boundary wakeups on battery power), `Hold` switch pocket lockout & clean `Hold OFF` wake, `Pocket Volume Guard`, stationary `Screen Lock` PIN overlay integration, and full USB Disk Mode header restoration.
+- **Toggleable `EU Volume Cap` (`Settings → Sound → EU Volume Cap`):** Seeded automatically from `SysCfg`, allowing European iPods to unlock the full `+9 dB` Wolfson analog headphone gain live without restarting while composing orthogonally with `Volume Limit`, `IEM Curve`, and `Balance` and keeping the 30-pin Dock Line Out isolated at fixed `0 dBFS`.
+- **Unified 2-Stage Headroom-Compensated `EQ` (`Settings → Sound → EQ`):** 6-row `EQ` menu (`Preset`, `Bass`, `Treble`, `Mode`: `Adaptive` / `130 Hz` / `200 Hz`, `Treble Freq`: `8` / `4` / `10 kHz`, `Reset Flat (0 dB)`) paired with a 9-row `Presets` radio submenu (`Off`, `Rock`, `Acoustic`, `Jazz`, `Classical`, `Electronic`, `Bass Booster`, `Vocal Booster`, `Treble Booster`) + automatic `Custom` state on manual shelf edits, `-0.35 dB` anti-clipping headroom pre-gain, and `64`-frame glitch-free crossfading.
+- **Audio, Skip, USB Disk Mode & `Lyrics` Stability Fixes:** Adds a `6`-slot manual-skip unmute cushion, `150 ms` rapid-skip coalescer, `32-bit` VFS + `RETIRED_HEAD` + `1,500 ms` USB Disk Mode deadlock fixes, and live open-`Lyrics` auto-advance / rapid-skip reload (with automatic fallback to `Now Playing` when switching to an untagged track).
+
+### Quick flash (classic)
+```sh
+ipodpatcher -r stock_mdfw.bin                 # Disk Mode; keep this backup
+python3 apply_patch.py auto stock_mdfw.bin pixo-plus_mdfw.bin
+# or pass the matching patch file explicitly:
+# python3 apply_patch.py pixo-plus-v1.4.0-mini2g.ipepatch stock_mdfw.bin pixo-plus_mdfw.bin
+# python3 apply_patch.py pixo-plus-v1.4.0-mini1g.ipepatch stock_mdfw.bin pixo-plus_mdfw.bin
+ipodpatcher -w pixo-plus_mdfw.bin
+```
+
+---
+
+## Español
+
+Incorpora el **`Salvapantallas`** de inactividad (estilos `Clásico` y `Plus`), el **`Límite vol. UE`** conmutable (desbloqueo en vivo de `+9 dB` en la salida de auriculares Wolfson), el nuevo **`EQ` unificado de 2 etapas con compensación de margen y submenú `Preajustes`**, y mejoras de estabilidad verificadas en hardware para saltos manuales, saltos rápidos, montaje en Disk Mode USB y recarga en vivo de `Letras`.
+
+`47` mejoras (`46` módulos centrales + `1` módulo `[Experimental]` para adaptador Bluetooth de 30 patillas) en `6` idiomas completos de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) para el firmware `1.4.1` de Apple en el **iPod mini 2.ª gen.** (`PP5022`, probado en hardware) y el **iPod mini 1.ª gen.** (`PP5020`, `[Experimental / Pruebas comunitarias en hardware]`).
+
+### Archivos
+| Archivo | SHA-256 / Notas |
+|---|---|
+| `pixo-plus-v1.4.0-mini2g.ipepatch` (`108.726` B) | `5b56ed95642cfe5a394f42bfed0f32acb805e177b25cfdd25e85b2d88a81e93b` |
+| `pixo-plus-v1.4.0-mini1g.ipepatch` (`108.813` B) | `f1216dd640efa1abdfcb2eafff7011c5a2c6db40f28f472226ad851788cc199d` |
+| `apply_patch.py` | parcheador autónomo en Python 3.9+ solo stdlib (admite `auto`, carpeta, `.ipepatch` explícito y parches heredados `pixo141plus-*`) |
+| `pixo-plus-patcher-windows-x64.exe`, `-macos`, `-linux-x64` | apps de un clic con autodetección 1G/2G (sin Python) |
+| `pixo-plus-flasher-windows-x64.exe`, `-macos`, `-linux-x64` | app guiada «Flash my iPod» con autodetección 1G/2G (requiere `ipodpatcher` de Rockbox al lado) |
+
+### Resultados esperados
+
+**iPod mini 2.ª gen. (`PP5022`, `2005` — Probado en hardware):**
+| Salida | SHA-256 |
+|---|---|
+| `mdfw` MacPod parcheado (32 MiB, desde original) | `53f52ccef6745f3bdaca6fc225558d32f99345ea1e5fc05993980b37b88a635c` |
+| `osos` parcheado (`3.722.920` B), cualquier entrada 2G | `fdb8772bb6706cb115c051f701ab89415cb9e893075f18ec65af02e866340079` |
+| ELF compilado (`build/enhanced_141.elf`, `233.384` B) | `b3bb3d898f0f8dd8094c45ae4a077e395686ad7c25b0b50534bc11425533e42f` |
+
+**iPod mini 1.ª gen. (`PP5020`, `2004`, Apple `3.1.4.1` / HP `6.1.4.1` — `[Experimental]`):**
+| Salida | SHA-256 |
+|---|---|
+| `Firmware-3.2.6.1` / `6.2.6.1` parcheado (`4.829.184` B) | `b025a787e1a242e911ee888e0c6e2cb29af15b81cfcc25eac7e4e9e4d9f6bbb7` |
+| `osos` parcheado (`3.723.044` B), cualquier entrada 1G | `522837fdea07d9463472a735bbdaa84cada5c99e24bc9026cd50f22a9577b402` |
+| ELF compilado (`build/mini1g/enhanced_141.elf`, `233.524` B) | `fc8e511097aec5a74e225aa576e366834f5f7dc6910f67befbf4911cfee47407` |
+
+### Novedades en v1.4.0
+- **`Salvapantallas` de inactividad (`Ajustes → Pantalla → Salvapantallas`):** `Tiempo` configurable (`Desactivado`, `15s`, `30s`, `1m`) y `Estilo`:
+  - **`Clásico`:** Reloj `HH:MM` suavizado de `2 bpp` con indicador `AM`/`PM` en modo 12 h, ranura izquierda mutuamente excluyente `[ Play | Pausa | Candado 14x18 ]`, y medidor horizontal `42x20` con `% batería: No` (con rayo en el borde izquierdo y animación de carga en 4 pasos a `1 Hz`) o `XX%` + icono `10x18` de batería vertical / rayo de carga / enchufe con `% batería: Sí`.
+  - **`Plus`:** Iconos de estado Play/Pausa, Hold y Batería/`% batería` en las coordenadas exactas del encabezado del sistema sin barra divisoria, reloj `HH:MM` con `AM`/`PM` en modo 12 h y Título / Artista en vivo (o fecha `AAAA-MM-DD` cuando está detenido).
+  - Incluye supresión de repintado a `1 Hz` para ahorrar batería (actualización cada minuto con batería), bloqueo seguro de bolsillo con `Hold` y despertar limpio al desactivar `Hold`, `Pocket Volume Guard`, integración estable sobre `Bloqueo pantalla` y restauración completa del encabezado en Disk Mode USB.
+- **`Límite vol. UE` conmutable (`Ajustes → Sonido → Límite vol. UE`):** Inicializado automáticamente desde `SysCfg`; permite desbloquear en vivo los `+9 dB` completos de ganancia analógica Wolfson en unidades europeas sin reiniciar, combinándose de forma ortogonal con `Límite de volumen`, `Curva IEM` y `Balance`, y manteniendo la salida Line-Out del Dock fija a `0 dBFS`.
+- **`EQ` unificado de 2 etapas con compensación de margen (`Ajustes → Sonido → EQ`):** Menú `EQ` de 6 filas (`Perfil`, `Graves`, `Agudos`, `Modo`: `Adaptativo` / `130 Hz` / `200 Hz`, `Frec. agudos`: `8` / `4` / `10 kHz`, `Restablecer (0 dB)`) junto con un submenú `Preajustes` de 9 perfiles (`Desactivado`, `Rock`, `Acústica`, `Jazz`, `Clásica`, `Electrónica`, `Refuerzo graves`, `Refuerzo voz`, `Refuerzo agudos`) + estado `Personaliz.` automático al ajustar bandas manualmente, preatenuación antirecorte de `-0,35 dB` y fundido cruzado de `64` muestras sin chasquidos.
+- **Correcciones de estabilidad en audio, saltos, Disk Mode USB y `Letras`:** Colchón de desmuteo de `6` ranuras en saltos manuales, agrupador de saltos rápidos de `150 ms`, correcciones VFS de `32 bits` + `RETIRED_HEAD` + `1.500 ms` frente a bloqueos al conectar en Disk Mode USB, y recarga automática con `Letras` abierta durante avance automático o saltos rápidos (con retorno automático a `Ahora suena` en pistas sin letra).
+
+---
+
 # Release v1.3.2 — Pixo Plus (iPod mini 1st & 2nd Gen)
 
 ## English

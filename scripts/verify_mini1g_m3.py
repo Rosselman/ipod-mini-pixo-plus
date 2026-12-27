@@ -231,11 +231,11 @@ def suite_m3_0_static_audit(
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 162408
-        assert int(manifest["sections"]["rodata"]) == 9284
+        assert int(manifest["sections"]["text"]) == 162316
+        assert int(manifest["sections"]["rodata"]) == 9652
         assert int(manifest["sections"]["resource_tail"]) == 148092
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 12784
+        assert int(manifest["remaining_tail_bytes"]) == 12508
         assert heap_start == 0x10538950, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
@@ -3405,7 +3405,7 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     assert sr_s_ok, f"search_solo SR-ROM failed: {sr_s_det}"
                 elif tag == "screensaver_solo":
                     assert int(man_s["sections"]["resource_tail"]) == 56252
-                    assert int(man_s["sections"]["rodata"]) < 512
+                    assert int(man_s["sections"]["rodata"]) < 1024
                     ss_s_ok, ss_s_det = verify_screensaver_rom_strict(
                         osos_s, elf_s, feats, target_name="mini1g", manifest=man_s
                     )

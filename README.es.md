@@ -2,10 +2,10 @@
 
 [English](README.md) · [Manual de Usuario](docs/MANUAL_DE_USUARIO.md) · [User Manual](docs/USER_MANUAL.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Notas de versión](RELEASE_NOTES.md)
 
-46 mejoras (`45` módulos centrales + `1` módulo `[Experimental]` para adaptador Bluetooth de 30 patillas) en `6` idiomas completos de interfaz para el firmware final `1.4.1` de Apple en ambas generaciones del **iPod mini** (modelo `A1051`):
+47 mejoras (`46` módulos centrales + `1` módulo `[Experimental]` para adaptador Bluetooth de 30 patillas) en `6` idiomas completos de interfaz para el firmware final `1.4.1` de Apple en ambas generaciones del **iPod mini** (modelo `A1051`):
 
-- **iPod mini 2.ª generación (`2005`, `PP5022`, `7.1.4.1`)** — **Probado en hardware** (`v1.3.2`).
-- **iPod mini 1.ª generación (`2004`, `PP5020`, Apple `3.1.4.1` y HP `6.1.4.1`)** — **`[Experimental / Pruebas comunitarias en hardware]`** (las `46` funciones y los `6` idiomas están compilados y verificados mediante pruebas estáticas, de emulación de CPU/ScriptVM y de contenedores; ¡agradecemos los reportes en hardware real!).
+- **iPod mini 2.ª generación (`2005`, `PP5022`, `7.1.4.1`)** — **Probado en hardware** (`v1.4.0`).
+- **iPod mini 1.ª generación (`2004`, `PP5020`, Apple `3.1.4.1` y HP `6.1.4.1`)** — **`[Experimental / Pruebas comunitarias en hardware]`** (las `47` funciones y los `6` idiomas están compilados y verificados mediante pruebas estáticas, de emulación de CPU/ScriptVM y de contenedores; ¡agradecemos los reportes en hardware real!).
 
 Funciona con iPod mini formateados en Mac (`HFS+`) o Windows (`FAT32`), y con modificaciones CompactFlash / SD / iFlash / Microdrive. No se distribuye nada de Apple: aplicás un `.ipepatch` (solo datos) sobre **tu propio** firmware original. No hace falta compilador ni Windows.
 
@@ -20,13 +20,13 @@ Ambas generaciones llevan **`A1051`** grabado en la carcasa trasera, y **tanto `
 
 No necesitás adivinar al parchear: el **parcheador en el navegador**, **`pixo-plus-patcher`**, **`pixo-plus-flasher`** y `apply_patch.py auto` **detectan automáticamente** si el archivo es de 1.ª o 2.ª gen. y rechazan de forma segura cualquier `.ipepatch` equivocado (los archivos heredados `pixo141plus-*.ipepatch` siguen siendo compatibles).
 
-## Funciones (46 en 1G y 2G)
+## Funciones (47 en 1G y 2G)
 
 ### Audio, gapless y DSP por hardware
-- `gapless` — reproducción gapless exacta de AAC / MP3 / ALAC, con pre-activación asíncrona de `-3,5 s` para CF-a-SD / iFlash / Microdrive y traspaso seguro para el COP (cabe dentro de los `96 KiB` de IRAM del `PP5020` en el Mini 1G y de los `128 KiB` en el Mini 2G).
-- `hw_tone` — graves / agudos con biquad shelving `Q2.30` Direct Form I en el COP del `PP5022` / `PP5020` + contorno de sonoridad adaptativo a `130 Hz`; evita el ecualizador por software de Apple, que satura.
+- `gapless` — reproducción gapless exacta de AAC / MP3 / ALAC, con pre-activación asíncrona de `-3,5 s` para CF-a-SD / iFlash / Microdrive, colchón de desmuteo de `6` ranuras en saltos manuales, agrupador de saltos rápidos de `150 ms`, protección VFS de `32 bits` + `RETIRED_HEAD` + `1.500 ms` frente a bloqueos en Disk Mode USB y traspaso seguro para el COP (cabe dentro de los `96 KiB` de IRAM del `PP5020` en el Mini 1G y de los `128 KiB` en el Mini 2G).
+- `hw_tone` — ecualizador `Q2.30` unificado de 2 etapas con compensación de margen en el COP (`Ajustes → Sonido → EQ`): menú `EQ` de 6 filas (`Perfil`, `Graves`, `Agudos`, `Modo`: `Adaptativo` / `130 Hz` / `200 Hz`, `Frec. agudos`: `8` / `4` / `10 kHz`, `Restablecer (0 dB)`) + submenú `Preajustes` de 9 perfiles (`Desactivado`, `Rock`, `Acústica`, `Jazz`, `Clásica`, `Electrónica`, `Refuerzo graves`, `Refuerzo voz`, `Refuerzo agudos`) + estado `Personaliz.`, margen antirecorte de `-0,35 dB` y fundido cruzado de `64` muestras; evita el ecualizador por software de Apple, que satura.
 - `iem_audio` — curva IEM híbrida del `WM8711LG` / `WM8731L` de `-79..+6 dB` en pasos de `0,5 dB`, balance L/R por hardware en 13 pasos, mezcla Mono BIBO sin recorte, bypass automático a nivel unitario en la salida Line-Out del Dock.
-- `volume_limit` — tope de volumen por hardware aplicado tras el trim en el convertidor Wolfson.
+- `volume_limit` — tope de volumen por hardware aplicado tras el trim en el convertidor Wolfson, más **`Límite vol. UE`** conmutable (`Ajustes → Sonido → Límite vol. UE`, inicializado según `SysCfg`, desbloqueo en vivo de `+9 dB` en la etapa de auriculares Wolfson en unidades europeas, combinación ortogonal con `Límite de volumen` y `Balance`, y aislamiento fijo a `0 dBFS` en Line-Out del Dock).
 - `bt_accessory` **`[Experimental]`** — `Ajustes → Adaptador BT`: alimentación de `Pin 18 (3.3V)` (`PCF50606` `D2REGC1`) para transmisores A2DP de 30 patillas sin batería ni autenticación (como WyMod AeroStream V1/V2, **no** adaptadores con chip MFi de Apple como Kokkia), con apagado total a `0 µA` en reposo profundo (manual, temporizado o tras 2 minutos de inactividad); control digital de volumen `Vol. rueda` en Line-Out únicamente con los auriculares de 3,5 mm desconectados (`0 dB` bit a bit en `No`, nunca refuerza por encima de `0 dBFS` y respeta `Límite de volumen` y `Curva IEM`); compatible con Simple Remote Lingo `0x02` (`Play/Pause/Next/Prev`) por el puerto serie del dock. **Todavía no se probó en hardware físico de dongle Bluetooth: agradecemos los comentarios y reportes de errores mediante GitHub Issues.**
 
 ### Cola, navegación y biblioteca
@@ -42,7 +42,7 @@ No necesitás adivinar al parchear: el **parcheador en el navegador**, **`pixo-p
 
 ### Experiencia de reproducción y voz hablada
 - `album_view` — cambio en vivo desde `Ajustes → Pantalla → Ahora suena` entre **`3 lín.`** (`Título`, `Artista`, `Álbum` / fecha de podcast — por defecto) y el modo clásico de fábrica **`2 lín.`** (`Título`, `Artista`), conservando los contadores `Cap. X de Y` en el encabezado en ambos diseños.
-- `lyrics` — `Ajustes → Pantalla → Letras`: vista previa de letras MP4 (`©lyr`), ID3v2 (`ULT`/`USLT`/`SYLT`) y LRC al mantener Select (`2,5 s`) en Ahora suena, con precarga Flash sin encender el disco.
+- `lyrics` — `Ajustes → Pantalla → Letras`: vista previa de letras MP4 (`©lyr`), ID3v2 (`ULT`/`USLT`/`SYLT`) y LRC al mantener Select (`2,5 s`) en Ahora suena, con precarga Flash sin encender el disco y recarga automática en cambios de pista o saltos rápidos (con retorno automático a `Ahora suena` en pistas sin letra).
 - `skip_shuffle` — respeta la etiqueta *Omitir al mezclar* de cada pista durante la reproducción aleatoria.
 - `np_spoken_meta` — programa y fecha de episodios; capítulos `.m4b`/`.aa` y contadores en vivo.
 - `skip_guard` — intervalos de salto configurables para Podcasts / Audiolibros.
@@ -53,6 +53,7 @@ No necesitás adivinar al parchear: el **parcheador en el navegador**, **`pixo-p
 
 ### Sistema, energía y localización
 - `header_battery`, `about_battery` — curva de voltaje `Q4` calibrada (usando la tabla Li-Ion de 15 puntos propia de cada generación: `0x103902C2` en 2G, `0x103902A4` en 1G por FireWire y USB), bloqueo de arranque del Microdrive, `XX%` arriba a la derecha con iconos Batería / Rayo / Enchufe, eliminación automática de la fila duplicada en `Acerca de` y continuidad tras carga nocturna y reposo profundo.
+- `screensaver` — `Ajustes → Pantalla → Salvapantallas`: `Tiempo` de inactividad (`Desactivado`, `15s`, `30s`, `1m`) y `Estilo` (`Clásico` — reloj `HH:MM` suavizado de `2 bpp` con `AM`/`PM` en modo 12 h, ranura `[ Play | Pausa | Candado 14x18 ]` y medidor de batería `42x20` con rayo lateral y animación de carga en 4 pasos a `1 Hz` o `% batería: Sí` con `XX%` + icono `10x18` de batería vertical/rayo/enchufe — y `Plus` — iconos de estado Play/Pausa, Hold y Batería/`% batería` en las coordenadas exactas del encabezado del sistema sin barra divisoria, reloj `HH:MM` con `AM`/`PM` en 12 h y Título/Artista en vivo o fecha `AAAA-MM-DD`), supresión de repintado a `1 Hz` para ahorrar batería, bloqueo de bolsillo con `Hold` y despertar al quitar `Hold`, `Pocket Volume Guard` y superposición estable sobre `Bloqueo pantalla`.
 - `stopwatch` (`Extras → Cronómetro`, cronómetro de `10 ms` con 64 vueltas, anclable en `Menú principal`), `screen_lock` (`Extras → Bloqueo pantalla`, PIN de 4 dígitos con desbloqueo automático en Disk Mode USB, anclable en `Menú principal`), `pomodoro`, `timer_recovery`, `alarm_light`, `alarm_pattern`, `clock_shortcuts`.
 - `hold_menu` (`Ajustes → Menú principal → Mantener Menú`: `Inicio` / `Luz`; en `Inicio`, `Hold MENU` vuelve al menú principal o alterna la luz desde el inicio), `menu_scroll` (`Ajustes → Pantalla → Vel. texto`: `Normal` / `Lento` [`4 px`] / `Rápido` / `Rápido+` / `No`), `settings_submenus` (submenús `Sonido`, `Pantalla` y `Reproducción` en `Ajustes`), `perf_fixes`, `lcd_serialization`.
 - `i18n` — `6` idiomas completos de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português` — `0` glifos faltantes en todas las fuentes bitmap) con respaldo automático en inglés para los `13` paquetes restantes de fábrica.
@@ -62,7 +63,7 @@ No necesitás adivinar al parchear: el **parcheador en el navegador**, **`pixo-p
 ### Lo más fácil: parchear el IPSW original de Apple o HP (sin volcado ni `ipodpatcher`)
 
 > [!NOTE]
-> Verificado frente a nuestros oráculos de compilación: `iPod_7.1.4.1.ipsw` se parchea al `osos` de Mini 2G (`e67b2671…a86bf3d9`), e `iPod_3.1.4.1.ipsw` / `iPod_6.1.4.1.ipsw` se parchean a `Firmware-3.2.6.1` / `Firmware-6.2.6.1` (`cd97f05c…c7499f`, `osos` `25739f09…d8def18a`). Conservá tu `.ipsw` original como vía de recuperación.
+> Verificado frente a nuestros oráculos de compilación: `iPod_7.1.4.1.ipsw` se parchea al `osos` de Mini 2G (`fdb8772b…66340079`), e `iPod_3.1.4.1.ipsw` / `iPod_6.1.4.1.ipsw` se parchean a `Firmware-3.2.6.1` / `Firmware-6.2.6.1` (`b025a787…9f6bbb7`, `osos` `522837fd…9577b402`). Conservá tu `.ipsw` original como vía de recuperación.
 
 1. Descargá desde Apple el `.ipsw` oficial `1.4.1` de tu generación:
    - **Mini 2G:** [`iPod_7.1.4.1.ipsw`](https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/061-2690.20060912.PdMin/iPod_7.1.4.1.ipsw) (SHA-256 `8811a6c77cd478c1051c1a3de0aef26b2f341abdd76ae040a046c49d6a949ae9`)
@@ -97,7 +98,7 @@ Necesitás tres cosas: **tu propio volcado de firmware**, **una forma de aplicar
 |---|---|---|
 | **A. Parcheador en el navegador** | Cualquiera; sin instalar nada | Abrí **https://rosselman.github.io/ipod-mini-pixo-plus/web/**, soltá tu archivo 1G o 2G y descargá el resultado. Detecta la generación automáticamente en la página. |
 | **B. Aplicación precompilada** | Sin Python | Descargá `pixo-plus-patcher-<windows-x64.exe / macos / linux-x64>` de la [última versión](https://github.com/Rosselman/ipod-mini-pixo-plus/releases/latest), hacé doble clic (o arrastrá tu archivo encima) y elegí tu firmware. Detecta 1G vs 2G automáticamente. |
-| **C. Script de Python** | Desarrolladores | `python3 scripts/apply_patch.py auto ENTRADA SALIDA` (detecta con `dist/`; o pasá `dist/pixo-plus-v1.3.2-mini2g.ipepatch` / `-mini1g.ipepatch`). Python 3.9+, solo biblioteca estándar. |
+| **C. Script de Python** | Desarrolladores | `python3 scripts/apply_patch.py auto ENTRADA SALIDA` (detecta con `dist/`; o pasá `dist/pixo-plus-v1.4.0-mini2g.ipepatch` / `-mini1g.ipepatch`). Python 3.9+, solo biblioteca estándar. |
 
 Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirlas en Ajustes del Sistema → Privacidad y seguridad, y Windows SmartScreen puede mostrar «Más información → Ejecutar de todas formas». Siempre podés usar `scripts/apply_patch.py`.
 
@@ -112,8 +113,8 @@ Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirl
    ```sh
    python3 scripts/apply_patch.py auto stock_mdfw.bin pixo-plus_mdfw.bin
    # o indicá explícitamente el parche de tu generación:
-   python3 scripts/apply_patch.py dist/pixo-plus-v1.3.2-mini2g.ipepatch stock_mdfw.bin pixo-plus_mdfw.bin
-   python3 scripts/apply_patch.py dist/pixo-plus-v1.3.2-mini1g.ipepatch iPod_3.1.4.1.ipsw iPod_3.1.4.1_pixo-plus.ipsw
+   python3 scripts/apply_patch.py dist/pixo-plus-v1.4.0-mini2g.ipepatch stock_mdfw.bin pixo-plus_mdfw.bin
+   python3 scripts/apply_patch.py dist/pixo-plus-v1.4.0-mini1g.ipepatch iPod_3.1.4.1.ipsw iPod_3.1.4.1_pixo-plus.ipsw
    ```
    Entradas aceptadas: volcado MacPod de 32 MiB · WinPod de 39,19 MiB (`41.094.144` B) · imagen `!ATA` compacta · `.ipsw` de Apple/HP · `osos` crudo (`ipodpatcher -rb`). Las entradas `1.4.1` original y con Album View preaplicado producen un `osos` idéntico bit a bit. La salida se verifica por hash antes de escribirse y nunca se sobrescriben archivos.
 4. Flasheá el mismo tipo de archivo que volcaste:
@@ -123,7 +124,7 @@ Las aplicaciones precompiladas no están firmadas: macOS puede pedirte permitirl
    sudo dd if=pixo-plus_mdfw.bin of=/dev/sdX2 bs=1M conv=fsync   # alternativa cruda
    ```
 
-Comprobación: un volcado MacPod 2G original debe producir `1792d985…a8df87`, y un `Firmware-3.2.6.1`/`6.2.6.1` de 1G debe producir `cd97f05c…c7499f` (ver tabla).
+Comprobación: un volcado MacPod 2G original debe producir `53f52cce…88a635c`, y un `Firmware-3.2.6.1`/`6.2.6.1` de 1G debe producir `b025a787…9f6bbb7` (ver tabla).
 
 ## Compilar desde el código fuente
 
@@ -144,20 +145,20 @@ python3 scripts/verify_mini1g_m1b.py && python3 scripts/verify_mini1g_m2.py && p
 python3 scripts/make_ipepatch.py && python3 scripts/verify_ipepatch.py
 ```
 
-Sumas SHA-256 canónicas congeladas (`v1.3.2`):
+Sumas SHA-256 canónicas congeladas (`v1.4.0`):
 
 | Objetivo | Archivo | SHA-256 |
 |---|---|---|
-| `mini2g` | `dist/pixo-plus-v1.3.2-mini2g.ipepatch` (`98.230` B) | `59a506590f75fd2f54aa24161bd97fb3ce2c535520c7c6315c4697a44f1167c0` |
-| `mini2g` | `mini2g_141_enhanced_mdfw.bin` (MacPod 32 MiB) | `1792d985c95d37d099f015f6bee001bdf30e0536e9144cdb7134dce7f9a8df87` |
-| `mini2g` | `mini2g_141_enhanced_osos.bin` (`3.697.464` B) | `e67b26714fdb16d6856424342032c3ce078077f42da6a7a09d9e8615a86bf3d9` |
-| `mini2g` | `build/enhanced_141.elf` (`203.472` B) | `dc1bf301b2e20cfb97239dc82536c64f78f0a01f7d544ecca17dacebd511668f` |
-| `mini1g` `[Exp.]` | `dist/pixo-plus-v1.3.2-mini1g.ipepatch` (`98.333` B) | `c78ec14cc9292b36630e64f513af28a2ca3f74f780d12977ee2f98017fa6dc7c` |
-| `mini1g` `[Exp.]` | `mini1g_141_enhanced_fw.bin` (`4.803.584` B `!ATA` compacto) | `cd97f05cf6d7bd06341722d242afb5efe85e069fdacab752409f993d5cc7499f` |
-| `mini1g` `[Exp.]` | `mini1g_141_enhanced_osos.bin` (`3.697.584` B) | `25739f0923e7cc515acc9456f9d8edf342e4fd3593901fd8720d6306d8def18a` |
-| `mini1g` `[Exp.]` | `build/mini1g/enhanced_141.elf` (`203.592` B) | `e83c2236555722a0404747c692fe875130ae48f0b76b57335128361a5f7445c3` |
+| `mini2g` | `dist/pixo-plus-v1.4.0-mini2g.ipepatch` (`108.726` B) | `5b56ed95642cfe5a394f42bfed0f32acb805e177b25cfdd25e85b2d88a81e93b` |
+| `mini2g` | `mini2g_141_enhanced_mdfw.bin` (MacPod 32 MiB) | `53f52ccef6745f3bdaca6fc225558d32f99345ea1e5fc05993980b37b88a635c` |
+| `mini2g` | `mini2g_141_enhanced_osos.bin` (`3.722.920` B) | `fdb8772bb6706cb115c051f701ab89415cb9e893075f18ec65af02e866340079` |
+| `mini2g` | `build/enhanced_141.elf` (`233.384` B) | `b3bb3d898f0f8dd8094c45ae4a077e395686ad7c25b0b50534bc11425533e42f` |
+| `mini1g` `[Exp.]` | `dist/pixo-plus-v1.4.0-mini1g.ipepatch` (`108.813` B) | `f1216dd640efa1abdfcb2eafff7011c5a2c6db40f28f472226ad851788cc199d` |
+| `mini1g` `[Exp.]` | `mini1g_141_enhanced_fw.bin` (`4.829.184` B `!ATA` compacto) | `b025a787e1a242e911ee888e0c6e2cb29af15b81cfcc25eac7e4e9e4d9f6bbb7` |
+| `mini1g` `[Exp.]` | `mini1g_141_enhanced_osos.bin` (`3.723.044` B) | `522837fdea07d9463472a735bbdaa84cada5c99e24bc9026cd50f22a9577b402` |
+| `mini1g` `[Exp.]` | `build/mini1g/enhanced_141.elf` (`233.524` B) | `fc8e511097aec5a74e225aa576e366834f5f7dc6910f67befbf4911cfee47407` |
 
-`osos` de `mini2g` crece de `3.402.816` a `3.697.464` B; `osos` de `mini1g` crece de `3.402.984` a `3.697.584` B.
+`osos` de `mini2g` crece de `3.402.816` a `3.722.920` B; `osos` de `mini1g` crece de `3.402.984` a `3.723.044` B.
 
 ## Estructura del repositorio
 
@@ -167,7 +168,7 @@ Sumas SHA-256 canónicas congeladas (`v1.3.2`):
 | `scripts/` | constructor multiobjetivo, verificadores, `make_ipepatch.py`, `apply_patch.py`, `pixo_patcher.py`, `pixo_flasher.py`, `verify_ipepatch.py` |
 | `web/` | parcheador en el navegador con autodetección (página estática + Pyodide; local) |
 | `.github/workflows/` | compila y adjunta los ejecutables y los `.ipepatch` al publicar |
-| `dist/` | `.ipepatch` redistribuibles `v1.3.2` (sin bytes de Apple) |
+| `dist/` | `.ipepatch` redistribuibles `v1.4.0` (sin bytes de Apple) |
 | `docs/` | manuales (ES/EN) y referencia de arquitectura multiobjetivo |
 | `baselines/`, `build/`, `extracted/` | locales, ignorados por git |
 

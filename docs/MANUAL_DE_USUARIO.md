@@ -1,8 +1,8 @@
-# iPod mini (1.ª y 2.ª generación) — Manual de usuario de Pixo Plus v1.3.2
+# iPod mini (1.ª y 2.ª generación) — Manual de usuario de Pixo Plus v1.4.0
 
 > **English:** [Read the User Manual in English →](USER_MANUAL.md)
 
-Te damos la bienvenida a **Pixo Plus v1.3.2**, una versión mejorada del último firmware `1.4.1` de Apple tanto para el **iPod mini 2.ª generación** (probado en hardware) como para el **iPod mini 1.ª generación** (`[Experimental / Pruebas comunitarias en hardware]`). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad, una cola en directo, búsqueda en la biblioteca, letras incrustadas, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
+Te damos la bienvenida a **Pixo Plus v1.4.0**, una versión mejorada del último firmware `1.4.1` de Apple tanto para el **iPod mini 2.ª generación** (probado en hardware) como para el **iPod mini 1.ª generación** (`[Experimental / Pruebas comunitarias en hardware]`). Conserva el aspecto, el tacto y la fiabilidad del software original y añade los controles que siempre ha querido quien escucha música, podcasts y audiolibros en serio: reproducción continua sin pausas, un ecualizador de verdad con preajustes, salvapantallas de inactividad, una cola en directo, búsqueda en la biblioteca, letras incrustadas, contadores de reproducciones honestos, un control de volumen pensado para monitores intraurales y mucho más.
 
 Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada función empieza explicando cómo se comporta el iPod mini sin ella, después qué cambia y, por último, qué botones debes pulsar.
 
@@ -36,9 +36,9 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
   - [4.5 Ver álbum y Ver artista con retorno mediante MENU](#45-ver-álbum-y-ver-artista-con-retorno-mediante-menu)
   - [4.6 Búsqueda en la biblioteca (Música → Buscar)](#46-búsqueda-en-la-biblioteca-música--buscar)
 - [Capítulo 5: Sonido, ecualizador y salida para auriculares](#capítulo-5-sonido-ecualizador-y-salida-para-auriculares)
-  - [5.1 Ecualizador de shelving y protección contra saturación](#51-ecualizador-de-shelving-y-protección-contra-saturación)
+  - [5.1 Ecualizador unificado de 2 etapas, preajustes y protección contra saturación](#51-ecualizador-unificado-de-2-etapas-preajustes-y-protección-contra-saturación)
   - [5.2 Salida audio para monitores intraurales sensibles, mezcla mono y balance](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance)
-  - [5.3 Límite de volumen por hardware](#53-límite-de-volumen-por-hardware)
+  - [5.3 Límite de volumen por hardware y Límite vol. UE](#53-límite-de-volumen-por-hardware-y-límite-vol-ue)
   - [5.4 Modo del conector de auriculares](#54-modo-del-conector-de-auriculares)
   - [5.5 Compatibilidad con adaptadores Bluetooth de 30 patillas \[Experimental\]](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental)
 - [Capítulo 6: Podcasts y audiolibros](#capítulo-6-podcasts-y-audiolibros)
@@ -47,13 +47,14 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
   - [6.3 Menús de acciones para contenido hablado](#63-menús-de-acciones-para-contenido-hablado)
   - [6.4 Desde el inicio con un solo toque](#64-desde-el-inicio-con-un-solo-toque)
   - [6.5 Protección de salto](#65-protección-de-salto)
-- [Capítulo 7: Reloj, Extras, Cronómetro y Bloqueo pantalla](#capítulo-7-reloj-extras-cronómetro-y-bloqueo-pantalla)
+- [Capítulo 7: Reloj, Extras, Cronómetro, Bloqueo pantalla y Salvapantallas](#capítulo-7-reloj-extras-cronómetro-bloqueo-pantalla-y-salvapantallas)
   - [7.1 Accesos directos en el menú principal y Mantener Menú](#71-accesos-directos-en-el-menú-principal-y-mantener-menú)
   - [7.2 Temporizador de reposo «Fin de canción» y acceso rápido](#72-temporizador-de-reposo-fin-de-canción-y-acceso-rápido)
   - [7.3 Temporizador de enfoque Pomodoro](#73-temporizador-de-enfoque-pomodoro)
   - [7.4 Mejoras de la alarma y fiabilidad del despertar del reposo profundo](#74-mejoras-de-la-alarma-y-fiabilidad-del-despertar-del-reposo-profundo)
   - [7.5 Cronómetro (Extras → Cronómetro)](#75-cronómetro-extras--cronómetro)
   - [7.6 Bloqueo de pantalla (Extras → Bloqueo pantalla)](#76-bloqueo-de-pantalla-extras--bloqueo-pantalla)
+  - [7.7 Salvapantallas de inactividad (Ajustes → Pantalla → Salvapantallas)](#77-salvapantallas-de-inactividad-ajustes--pantalla--salvapantallas)
 - [Capítulo 8: Batería, restablecimiento y fiabilidad del sistema](#capítulo-8-batería-restablecimiento-y-fiabilidad-del-sistema)
   - [8.1 Porcentaje de batería preciso (barra superior y Acerca de)](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de)
   - [8.2 Comportamiento de Reset All Settings](#82-comportamiento-de-reset-all-settings)
@@ -61,7 +62,7 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
 - [Capítulo 9: Apéndice de referencia rápida](#capítulo-9-apéndice-de-referencia-rápida)
   - [9.1 Guía completa de botones y gestos de pulsación prolongada](#91-guía-completa-de-botones-y-gestos-de-pulsación-prolongada)
   - [9.2 Mapa completo del menú Ajustes (nivel superior y submenús)](#92-mapa-completo-del-menú-ajustes-nivel-superior-y-submenús)
-  - [9.3 Índice completo de los 46 módulos (para quien compila firmware personalizado)](#93-índice-completo-de-los-46-módulos-para-quien-compila-firmware-personalizado)
+  - [9.3 Índice completo de los 47 módulos (para quien compila firmware personalizado)](#93-índice-completo-de-los-47-módulos-para-quien-compila-firmware-personalizado)
 
 ---
 
@@ -69,14 +70,14 @@ Esta guía sigue el estilo de las clásicas *Guías del usuario* de Apple: cada 
 
 ### 1.1 ¿Qué es Pixo Plus?
 
-El último firmware de Apple para el iPod mini es un reproductor pulido pero minimalista: no tiene cola en directo, búsqueda ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo Plus (`v1.3.2`)** conserva el firmware `1.4.1` de Apple como base y mejora la escucha diaria con `46` mejoras y `6` idiomas de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) sin cambiar el aspecto ni el tacto del iPod.
+El último firmware de Apple para el iPod mini es un reproductor pulido pero minimalista: no tiene cola en directo, búsqueda ni reproducción continua sin pausas, su ecualizador por software satura y el contador de reproducciones sube tanto si escuchaste una canción como si saltaste a su último segundo. **Pixo Plus (`v1.4.0`)** conserva el firmware `1.4.1` de Apple como base y mejora la escucha diaria con `47` mejoras y `6` idiomas de interfaz (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) sin cambiar el aspecto ni el tacto del iPod.
 
 **Generaciones compatibles (`A1051`)**
 
 Ambas generaciones comparten la referencia **`A1051`** en la carcasa trasera:
 
 - **iPod mini 2.ª generación (`2005`, `PP5022`, `7.1.4.1`) — Probado en hardware:** `4GB` o `6GB` grabados atrás e iconos de la Click Wheel del color de la carcasa.
-- **iPod mini 1.ª generación (`2004`, `PP5020`, Apple `3.1.4.1` y HP `6.1.4.1`) — `[Experimental / Pruebas comunitarias en hardware]`:** solo de 4 GB sin capacidad grabada atrás e iconos de la Click Wheel en gris. Las `46` funciones y los `6` idiomas están compilados y verificados sin conexión (auditoría estática, emulación y contenedores); agradecemos las pruebas comunitarias en hardware real.
+- **iPod mini 1.ª generación (`2004`, `PP5020`, Apple `3.1.4.1` y HP `6.1.4.1`) — `[Experimental / Pruebas comunitarias en hardware]`:** solo de 4 GB sin capacidad grabada atrás e iconos de la Click Wheel en gris. Las `47` funciones y los `6` idiomas están compilados y verificados sin conexión (auditoría estática, emulación y contenedores); agradecemos las pruebas comunitarias en hardware real.
 
 **Filosofía de diseño**
 
@@ -95,7 +96,7 @@ Pixo Plus se apoya en el trabajo de otras personas. A cada cual lo suyo:
 
 - **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)), de **sd-zhang**, con licencia MIT. Es el creador original de los **18 parches de funciones fundamentales** escritos para el iPod de 4.ª generación monocromo (OS 3.1.1), entre ellos la reproducción continua sin pausas, el desplazamiento de letrero, el atajo de mantener MENU, los menús de acciones de Ahora suena y de On-The-Go, el desplazamiento rápido, los encabezados de varios discos, Pomodoro y los accesos directos del reloj, las correcciones de alarma, LCD, temporizador y rueda, y la pantalla de límite de volumen. Este proyecto los portó a la arquitectura del iPod mini (OS 1.4.1, tanto 2G como 1G), a su geometría de pantalla de 138 × 110 y a su hardware Wolfson.
 - **miniwithAlbumV2-2G**, modificación comunitaria de la disposición de pantalla. Fue la inspiración para la geometría de tres líneas de Ahora suena (título, artista y álbum) (`album_view`), reimplementada desde cero como un módulo de recursos estructurado.
-- **Aportaciones originales de Pixo Plus.** Los 27 módulos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen, y el compilador universal de firmware para ambas generaciones.
+- **Aportaciones originales de Pixo Plus.** Los 28 módulos creados específicamente para esta bifurcación (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `screensaver`, `settings_submenus`), el interpolador de la curva de batería al 1 % y la eliminación dinámica de duplicados en Acerca de, el techo de volumen por hardware del Wolfson posterior a Ajuste volumen junto con el `Límite vol. UE` conmutable, y el compilador universal de firmware para ambas generaciones.
 
 > [!NOTE]
 > Este manual cubre tanto el iPod mini de 2.ª generación como el de 1.ª generación (`[Experimental]`). Los nombres de menús y valores se citan tal y como aparecen en la pantalla del iPod con el idioma `Español` seleccionado.
@@ -257,7 +258,7 @@ Sin esta función, el iPod mini solo muestra los metadatos de la pista y la valo
 - **Formatos compatibles:** lee letras incrustadas en archivos MP4 / `.m4a` / ALAC y etiquetas ID3v2 de MP3 (`USLT`, `ULT`, `SYLT`), incluidas marcas de tiempo LRC (`[mm:ss.xx]`, desplazamientos de tiempo y varias marcas para estribillos), precargadas en segundo plano sin encender el disco innecesariamente.
 - **Letras sincronizadas:** centra y destaca en negrita el verso que está sonando mientras muestra los versos anteriores y siguientes. Al girar la **Click Wheel** puedes desplazarte manualmente por la letra; tras **`2,5` segundos** sin mover la rueda, la sincronización en directo se reanuda automáticamente.
 - **Letras en texto plano:** ajusta las líneas largas en seis filas legibles con barra de desplazamiento lateral para recorrerlas con la Click Wheel.
-- **Cambio automático de pista:** si la canción avanza a la siguiente mientras está abierta la vista de Letras, la pantalla se actualiza sola con la letra de la nueva pista o regresa limpiamente a Ahora suena si la siguiente canción no tiene letra.
+- **Cambio automático de pista y saltos rápidos:** si la canción avanza naturalmente o saltas rápidamente entre pistas (`>>|` / `|<<`) mientras está abierta la vista de Letras, la pantalla se recarga sola al asentarse la nueva pista o regresa directamente a Ahora suena si esa canción no contiene letras incrustadas.
 
 **Ajuste:** `Ajustes → Pantalla → Letras` — `Sí` / `No` (valor de fábrica `Sí`).
 
@@ -464,24 +465,24 @@ La lista completa de resultados muestra cinco coincidencias a la vez con barra d
 
 ## Capítulo 5: Sonido, ecualizador y salida para auriculares
 
-### 5.1 Ecualizador de shelving y protección contra saturación
+### 5.1 Ecualizador unificado de 2 etapas, preajustes y protección contra saturación
 
-El menú `EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `EQ` por filtros de shelving de alta precisión que se ejecutan en el coprocesador de audio dedicado.
+El menú `EQ` de Apple ofrece 22 preajustes por software que elevan la señal y pueden saturar con música alta, y además respeta la etiqueta de ecualización que cada canción lleva guardada en iTunes. Pixo Plus **omite de forma permanente el EQ por software de 22 preajustes de Apple y las etiquetas de EQ por pista**, y sustituye `EQ` por un ecualizador unificado de 2 etapas con compensación de margen (combinando perfiles de banda media con filtros shelving de graves y agudos) que se ejecuta en el coprocesador de audio dedicado.
 
 **Navegación:** `Ajustes → Sonido → EQ`
 
 | Fila | Valores | Valor de fábrica | Notas |
 | --- | --- | --- | --- |
-| `Graves` | De `-6.0 dB` a `+9.0 dB` en pasos de `1.5 dB` | `0.0 dB` | Pulsa el botón central para avanzar; el cambio se oye en directo |
+| `Perfil` | Abre el submenú `Preajustes` (`Desactivado`, `Rock`, `Acústica`, `Jazz`, `Clásica`, `Electrónica`, `Refuerzo graves`, `Refuerzo voz`, `Refuerzo agudos`); muestra `Personaliz.` al ajustar manualmente | `Desactivado` | Lista con marca de verificación; al elegir un perfil se carga al instante su curva de graves, medios y agudos |
+| `Graves` | De `-6.0 dB` a `+9.0 dB` en pasos de `1.5 dB` | `0.0 dB` | Pulsa el botón central para avanzar; ajustarlo manualmente pasa `Perfil` a `Personaliz.` |
 | `Agudos` | De `-6.0 dB` a `+9.0 dB` en pasos de `1.5 dB` | `0.0 dB` | Mismo intervalo que los graves |
 | `Modo` | `Adaptativo`, `130 Hz`, `200 Hz` | `Adaptativo` | Comportamiento del shelving de graves (véase más abajo) |
-| `Frec. agudos` | `8 kHz`, `4 kHz` | `8 kHz` | Frecuencia de corte del shelving de agudos |
-| `Restablecer (0 dB)` | — | — | Un toque devuelve **los cuatro** ajustes a su valor de fábrica y actualiza al instante cada fila en pantalla: `Graves` y `Agudos` a `0.0 dB`, `Modo` a `Adaptativo` y `Frec. agudos` a `8 kHz`. El ecualizador queda entonces desactivado |
+| `Frec. agudos` | `8 kHz`, `4 kHz`, `10 kHz` | `8 kHz` | Frecuencia de corte de agudos (`10 kHz` aporta brillo en la última octava) |
+| `Restablecer (0 dB)` | — | — | Un toque devuelve **todas** las filas a su valor de fábrica y actualiza la pantalla al instante: `Perfil` a `Desactivado`, `Graves` y `Agudos` a `0.0 dB`, `Modo` a `Adaptativo` y `Frec. agudos` a `8 kHz` |
 
-- **El resumen en el submenú Sonido.** Cuando las dos bandas están en `0.0 dB`, la fila `EQ` en `Ajustes → Sonido` muestra `Desactivado`, sea cual sea el valor de `Modo` y `Frec. agudos`. En caso contrario, muestra siempre las dos bandas con las iniciales de `Graves` y `Agudos`: por ejemplo, `G+3 A0` para un refuerzo solo de graves o `G0 A-1.5` para un recorte solo de agudos.
-- **Orden de los pasos.** Cada pulsación del botón central en `Graves` o `Agudos` sube de `+1.5 dB` a `+9.0 dB`, continúa en `-6.0 dB` y vuelve a subir hasta `0.0 dB`.
-- **Modo.** `Adaptativo` mantiene las voces y los medios a pleno volumen en los pasajes tranquilos y moderados, y reduce de forma dinámica el refuerzo de graves solo cuando los picos se acercan a `0 dBFS`, de modo que un ajuste alto de graves no convierte las pistas fuertes en distorsión. `130 Hz` y `200 Hz` son shelvings fijos clásicos para quien prefiere una curva constante.
-- **Limpio por diseño.** Los filtros usan cálculo de 64 bits con guardado de fracciones con modelado de ruido, de modo que el refuerzo de graves no produce siseo ni zumbido en reposo, y el margen de cabeza se calcula para que la salida no pueda saturar.
+- **El resumen en el submenú Sonido.** Cuando `Perfil` está en `Desactivado` y las dos bandas en `0.0 dB`, la fila `EQ` en `Ajustes → Sonido` muestra `Desactivado`. Si eliges un perfil predefinido, muestra el nombre del perfil (`Rock`, `Jazz`, `Refuerzo graves`, etc.); si ajustas las bandas manualmente (`Personaliz.`), muestra las ganancias de graves y agudos (por ejemplo, `G+3 A0` o `G0 A-1.5`).
+- **Fundido cruzado de `64` muestras y margen antirecorte de `-0,35 dB`.** Cambiar de perfil o ajustar `Graves` / `Agudos` aplica un fundido suave de `64` muestras sin chasquidos, mientras que la compensación de margen de `-0,35 dB` y la aritmética de 64 bits con modelado de ruido evitan la saturación digital y el siseo en reposo.
+- **Modo.** `Adaptativo` mantiene las voces y los medios a pleno volumen en los pasajes tranquilos y moderados, y reduce de forma dinámica el refuerzo de graves solo cuando los picos se acercan a `0 dBFS`. `130 Hz` y `200 Hz` son shelvings fijos clásicos para quien prefiere una curva constante.
 - **En todas partes.** El ecualizador funciona tanto en el conector de auriculares de 3,5 mm como en la salida de línea (Line Out) del conector de 30 patillas.
 
 > [!TIP]
@@ -505,7 +506,7 @@ La curva de volumen de Apple dedica la parte baja de la rueda a niveles que ya r
 - La escucha a poco volumen se vuelve más fina y suave: el piso ultrasilencioso (de `-79.0 dB` a `-73.0 dB`) avanza en pasos de `0.5 dB` y después enlaza con suavidad (con una resolución de `0.5–1.0 dB`) con la curva superior de Apple, en lugar de los saltos bruscos de la curva original.
 - Disminuye el siseo del amplificador analógico en monitores intraurales sensibles de `16–32 Ω`.
 - La mitad superior de la rueda conserva el intervalo de volumen de Apple, de modo que el volumen máximo no cambia.
-- Siempre se respeta el `Límite de volumen` ([5.3](#53-límite-de-volumen-por-hardware)).
+- Siempre se respeta el `Límite de volumen` ([5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue)).
 - La salida de línea de 30 patillas del convertidor Wolfson usa salidas de línea estéreo dedicadas, independientes del amplificador de auriculares, de modo que la ganancia analógica de los auriculares (el intervalo analógico de `Curva IEM`, el `Límite de volumen` y los pasos de `Balance` de decibelios enteros) nunca afecta a la salida de línea del conector de 30 patillas.
 - Siempre que los auriculares de 3,5 mm están **desconectados**, el coprocesador de audio también omite cualquier atenuación digital de `0.5 dB` o de volumen ultrabajo, de modo que la salida de línea recibe estéreo puro con ganancia unitaria de `0 dB`.
 
@@ -522,18 +523,22 @@ La curva de volumen de Apple dedica la parte baja de la rueda a niveles que ya r
 > [!NOTE]
 > Si dejas los auriculares de 3,5 mm **conectados a la vez** que un cable de salida de línea de 30 patillas, `Mezcla mono` y cualquier subpaso activo de `0.5 dB` (o el ajuste digital de la posición más baja) siguen activos en el flujo de audio digital compartido hasta que desconectes los auriculares. Cuando los auriculares de 3,5 mm están desconectados, `Adaptador BT → Vol. rueda` puede atenuar la salida de línea digitalmente de forma opcional ([5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental)); de lo contrario, la salida de línea permanece a ganancia unitaria `0 dB` bit a bit.
 
-### 5.3 Límite de volumen por hardware
+### 5.3 Límite de volumen por hardware y Límite vol. UE
 
-El límite de volumen de Apple (cuando existe) es un tope regional fijo. `Ajustes → Sonido → Límite de volumen` te da un techo personal y persistente que protege tus oídos y tus monitores intraurales.
+El límite de volumen de Apple (cuando existe) es un tope regional fijo. Pixo Plus te ofrece tanto un control deslizante personal y persistente (**`Límite de volumen`**) como un interruptor independiente para el tope europeo (**`Límite vol. UE`**).
 
-**Navegación:** `Ajustes → Sonido → Límite de volumen`. Se abre un control deslizante de volumen con iconos de altavoz. Gira la Click Wheel para fijar el techo y pulsa el **botón central** para guardarlo. Si el iPod no puede guardar el ajuste, muestra `Error de límite`.
+**`Límite de volumen`:** `Ajustes → Sonido → Límite de volumen`. Se abre un control deslizante de volumen con iconos de altavoz. Gira la Click Wheel para fijar el techo y pulsa el **botón central** para guardarlo. Si el iPod no puede guardar el ajuste, muestra `Error de límite`.
 
 - El límite limita **tanto** el control deslizante de volumen en pantalla **como** la etapa real del amplificador de auriculares Wolfson.
 - Se aplica **después** de `Ajuste volumen` y de los ajustes de volumen por pista de iTunes, de modo que una pista muy fuerte, un refuerzo positivo de Ajuste volumen o un ajuste de iTunes de `+100%` nunca pueden superar tu techo.
 - Si bajas el control deslizante al mínimo, la reproducción queda estrictamente silenciada (`0%`).
-- Funciona junto con `Curva IEM` y con el ecualizador de `Graves` y `Agudos`.
-- **Sobrevive a `Reset All Settings`.** El límite se conserva a propósito cuando restableces todo lo demás, de modo que un restablecimiento nunca elimina la protección sin que lo notes ([8.2](#82-comportamiento-de-reset-all-settings)).
-- En los iPod sujetos a la normativa europea de volumen, el extremo derecho del control deslizante es ese tope regional.
+- Funciona junto con `Límite vol. UE`, `Curva IEM`, `Balance` y el `EQ`.
+- **Sobrevive a `Reset All Settings`.** Tu límite personal se conserva a propósito cuando restableces todo lo demás, de modo que un restablecimiento nunca elimina la protección auditiva ([8.2](#82-comportamiento-de-reset-all-settings)).
+
+**`Límite vol. UE`:** `Ajustes → Sonido → Límite vol. UE` — `Sí` / `No` (inicializado automáticamente a partir del indicador regional `SysCfg` de fábrica de tu iPod: `Sí` en unidades europeas, `No` en el resto).
+
+- **Desbloqueo en vivo de `+9 dB` en el Wolfson:** poner `Límite vol. UE` en `No` en un iPod mini europeo desbloquea al instante los `+9 dB` completos de margen analógico del amplificador de auriculares Wolfson, sin reiniciar ni usar herramientas externas.
+- **Ortogonal y aislado de Line-Out:** `Límite vol. UE` se combina limpiamente con `Límite de volumen`, `Curva IEM` y `Balance`, y nunca altera el nivel fijo de `0 dBFS` de la salida Line-Out del conector de 30 patillas. `Reset All Settings` restablece `Límite vol. UE` al valor `SysCfg` de fábrica de tu unidad.
 
 ### 5.4 Modo del conector de auriculares
 
@@ -569,7 +574,7 @@ El firmware de Apple solo alimenta el Pin 18 del conector dock de 30 patillas cu
 
 - **Hardware compatible (`Pin 18 (3.3V)`).** Pensado para transmisores Bluetooth A2DP de 30 patillas **sin batería y sin autenticación** alimentados por el Pin 18 (como **WyMod AeroStream V1/V2** y dongles genéricos sin autenticación). **No** está pensado para adaptadores bloqueados con chip de autenticación MFi de Apple (como los transmisores Kokkia), que exigen un apretón de manos MFi.
 - **Apagado a `0 µA` en reposo profundo.** Siempre que `Pin 18 (3.3V)` está en `Sí`, entrar en reposo profundo —tanto por `Reposo` manual o temporizado como por el reposo automático tras 2 minutos de inactividad o pausa— corta la alimentación del Pin 18 a **`0 µA`** para que un dongle conectado no descargue la batería durante la noche, y vuelve a energizar el Pin 18 automáticamente al despertar.
-- **Salida de línea bit a bit y volumen digital seguro (`Vol. rueda`).** `Vol. rueda` se aplica **únicamente cuando los auriculares de 3,5 mm están desconectados**. Cuando `Vol. rueda` está en `No` (o cuando hay auriculares de 3,5 mm conectados), la salida de línea se mantiene en ganancia unitaria pura de `0 dB` bit a bit. Cuando está activo, nunca refuerza por encima de `0 dBFS`, integra Ajuste volumen y respeta `Límite de volumen` ([5.3](#53-límite-de-volumen-por-hardware)) y `Curva IEM` ([5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance)), incluido un silencio limpio al `0 %` incluso con el `EQ` activado.
+- **Salida de línea bit a bit y volumen digital seguro (`Vol. rueda`).** `Vol. rueda` se aplica **únicamente cuando los auriculares de 3,5 mm están desconectados**. Cuando `Vol. rueda` está en `No` (o cuando hay auriculares de 3,5 mm conectados), la salida de línea se mantiene en ganancia unitaria pura de `0 dB` bit a bit. Cuando está activo, nunca refuerza por encima de `0 dBFS`, integra Ajuste volumen y respeta `Límite de volumen` ([5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue)) y `Curva IEM` ([5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance)), incluido un silencio limpio al `0 %` incluso con el `EQ` activado.
 - **Botones de mando simple.** Los comandos Simple Remote del protocolo de accesorios de Apple (`Reproducir/Pausa`, `Siguiente`, `Anterior`) siguen funcionando por el puerto serie del conector de 30 patillas.
 
 ---
@@ -653,7 +658,7 @@ En el firmware de Apple, un toque accidental en `|<<` o `>>|` mientras caminas s
 
 ---
 
-## Capítulo 7: Reloj, Extras, Cronómetro y Bloqueo pantalla
+## Capítulo 7: Reloj, Extras, Cronómetro, Bloqueo pantalla y Salvapantallas
 
 ### 7.1 Accesos directos en el menú principal y Mantener Menú
 
@@ -792,6 +797,33 @@ Sin esta función, solo el interruptor físico Hold protege tu iPod mini frente 
 - **Persistencia y protección:** mientras está bloqueado, se bloquean todos los controles de navegación y reproducción fuera de la pantalla de desbloqueo (el interruptor físico Hold sigue funcionando con normalidad). Mantener **Reproducir/Pausa** mientras está bloqueado pone el iPod en reposo, y al despertar vuelve directamente a la pantalla de combinación bloqueada con los dígitos marcados reiniciados a `0 0 0 0`; el bloqueo también permanece activo tras reiniciar.
 - **Recuperación si olvidas el código:** **conectar el iPod a un ordenador en Disk Mode (USB o FireWire) desbloquea automáticamente la pantalla**, y **`Reset All Settings`** también borra el código guardado y el estado de bloqueo.
 
+### 7.7 Salvapantallas de inactividad (Ajustes → Pantalla → Salvapantallas)
+
+Los iPod Classic posteriores pasan tras unos segundos de inactividad a un reloj en espera de bajo consumo para que puedas consultar la hora, el estado de reproducción y la batería de un vistazo sin encender la luz de fondo ni gastar batería redibujando la barra de progreso cada segundo. Pixo Plus lleva este **Salvapantallas** al iPod mini en dos estilos seleccionables.
+
+**Navegación:** `Ajustes → Pantalla → Salvapantallas`
+
+| Fila | Valores | Valor de fábrica | Qué hace |
+| --- | --- | --- | --- |
+| `Tiempo` | `Desactivado`, `15s`, `30s`, `1m` | `Desactivado` | Tiempo de inactividad antes de activar el salvapantallas |
+| `Estilo` | `Clásico`, `Plus` | `Clásico` | Elige entre el reloj en espera clásico de dos ranuras y el panel Plus sin bordes |
+
+**Dos estilos visuales**
+
+- **`Clásico`:** Reloj central `HH:MM` suavizado de `2 bpp` (con indicador **`AM` / `PM`** cuando `Ajustes → Fecha y hora → Hora` está en `12 horas`) sobre una fila limpia de estado con dos ranuras:
+  - **Ranura izquierda:** Muestra de forma mutuamente excluyente **`Reproducir` (`▶`)**, **`Pausa` (`❚❚`)** o un nítido **candado suavizado de `14 × 18`** cuando el interruptor físico **Hold** está activado (sustituyendo en el sitio a Reproducir/Pausa).
+  - **Ranura derecha:** Respeta `Ajustes → Pantalla → % batería`:
+    - Con `% batería` en `No`: un medidor horizontal de `42 × 20` (que incorpora un rayo en el borde izquierdo al estilo original de Pixo y una animación fluida de llenado en 4 pasos a `1 Hz` durante la carga activa, o barra llena estática cuando la carga ha terminado).
+    - Con `% batería` en `Sí`: `XX%` acompañado de una batería vertical de `10 × 18` con batería, un rayo de `10 × 18` sustituyendo a la batería durante la carga o un enchufe de dos clavijas de `10 × 18` con carga completa.
+- **`Plus`:** Dibuja los iconos de Reproducir/Pausa, candado Hold y Batería / `% batería` en las **coordenadas exactas del encabezado del sistema** —sin título y sin línea divisoria horizontal— sobre el reloj central `HH:MM` (`+ AM/PM` en modo `12 horas`) y el **Título** y **Artista** de la pista actual (o la fecha **`AAAA-MM-DD`** cuando está detenido).
+
+**Despertar seguro, bloqueo con Hold y ahorro de batería**
+
+- **Supresión de repintado a `1 Hz`:** con alimentación por batería, el salvapantallas suprime los repintados de `1 Hz` en segundo plano y solo actualiza la pantalla al cambiar el minuto (la animación a `1 Hz` solo corre mientras carga activamente con alimentación externa y `% batería: No`), sin impedir nunca el reposo automático normal tras 2 minutos en pausa.
+- **Comportamiento del interruptor `Hold`:** activar `Hold` mientras el salvapantallas está visible mantiene el salvapantallas en pantalla con la luz apagada, muestra al instante el candado y bloquea cualquier botón o giro de rueda en el bolsillo. Desactivar `Hold` cierra limpiamente el salvapantallas, restaura la vista anterior y enciende la luz de fondo.
+- **Pulsación de despertar y Pocket Volume Guard:** con `Hold` desactivado, la primera pulsación o giro de la Click Wheel despierta la pantalla sin provocar saltos accidentales de menú o pista, sin disparar `Mant. Menú` y sin alterar el volumen (`250 ms` de Pocket Volume Guard).
+- **Integración con `Bloqueo pantalla` y Disk Mode USB:** si `Extras → Bloqueo pantalla` está activo, el salvapantallas se activa suavemente sobre él tras el tiempo configurado y al despertar vuelve directamente al dial fijo de 4 dígitos sin desbloquearlo; al conectar por USB en Disk Mode se restaura el encabezado completo de `"No desconectar."`.
+
 ---
 
 ## Capítulo 8: Batería, restablecimiento y fiabilidad del sistema
@@ -821,7 +853,7 @@ El icono de batería de Apple solo muestra un nivel de llenado. Pixo Plus puede 
 
 **Navegación:** `Ajustes → Reset All Settings` y después `Reset` (o `Cancel`). Este menú de Apple no tiene traducción en el firmware, por lo que aparece en inglés.
 
-- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Mant. Menú` vuelve a `Inicio`, `Álbumes art.` y `Orden álb.` a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Letras` a `Sí`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` a plano, `Salida audio` a `No` / `No` / `Centro`, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`), `% batería` a `No`, y borra cualquier código y bloqueo guardados de `Bloqueo pantalla`.
+- Restablece todos los ajustes a su valor de fábrica, incluidos los nuevos: `Mant. Menú` vuelve a `Inicio`, `Salvapantallas` vuelve a `Desactivado` / `Clásico`, `Álbumes art.` y `Orden álb.` a `Título`, `Luz de alarma` a `Sí`, `Ahora suena` a `3 lín.`, `Letras` a `Sí`, `Vel. texto` a `Normal`, `Retroceso` y `Avance` a `No`, `EQ` (`Perfil` y bandas) a `Desactivado` (plano), `Salida audio` a `No` / `No` / `Centro`, `Límite vol. UE` al indicador regional `SysCfg` de fábrica de tu iPod, `Conector` a `Pausar`, `Adaptador BT` a `No` / `No` (`Pin 18 (3.3V)` y `Vol. rueda`), `% batería` a `No`, y borra cualquier código y bloqueo guardados de `Bloqueo pantalla`.
 - **`Límite de volumen` se conserva a propósito.** Tu techo de protección auditiva nunca se levanta con un restablecimiento.
 - Tu música, tus listas de reproducción, tus contadores de reproducciones y tus marcadores nunca se tocan.
 - `Restaurar menú` es independiente: solo restablece los interruptores de visibilidad del menú principal (con las opciones `Cancelar` y `Restaurar`).
@@ -855,6 +887,7 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | **Buscar (lista de resultados)** | Abrir Artista (`[A]`) / Álbum (`[L]`) o reproducir Canción (`[S]`) | `Opciones` en Canción (`[S]`) / Álbum (`[L]`); abrir Artista (`[A]`) | Volver a la barra de caracteres | Sigue `Mant. Menú` | Desplazar resultados | Corta: pista anterior / siguiente | Clic: reproducir / pausar; mantener: reposo |
 | **Cronómetro** | Detenido/en pausa: Iniciar/Reanudar; en marcha: Vuelta | En pausa: Reiniciar (se ignora en marcha) | Salir (sigue en segundo plano) | Sigue `Mant. Menú` | Desplazar resumen y vueltas | En pausa: Reiniciar (se ignora en marcha) | Clic: Iniciar / Pausa; mantener: reposo |
 | **Bloqueo pantalla (dial)** | Confirmar dígito y avanzar (envía en el 4.º dígito) | — | Retroceder un dígito (en el 1.er dígito cancela si está desbloqueado) | — | Girar dígito (`0–9`) | `\|<<`: retroceder un dígito | Mantener: reposo (despierta en la pantalla bloqueada reiniciada a `0 0 0 0`) |
+| **Salvapantallas (inactivo)** | Despertar a la vista anterior (con `Hold` quitado) | Despertar (absorbido limpiamente) | Despertar a la vista anterior | Despertar (sin disparar `Mant. Menú`) | Despertar sin cambiar volumen (`Pocket Volume Guard`) | Despertar sin saltar pista | Despertar sin pausar/reproducir (quitar `Hold` también despierta) |
 
 ### 9.2 Mapa completo del menú Ajustes (nivel superior y submenús)
 
@@ -866,8 +899,8 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 2 | `Menú principal` | `Mant. Menú` (`Inicio`, `Luz`), 25 interruptores de visibilidad del menú principal (`Música` … `Reposo`) y `Restaurar menú` | `Inicio` / Distribución de Apple | [1.2](#12-click-wheel-gestos-de-pulsación-prolongada-y-mantener-menú), [7.1](#71-accesos-directos-en-el-menú-principal-y-mantener-menú) |
 | 3 | `Aleatorio` | `No`, `Canciones`, `Álbumes` | `No` | [2.3](#23-menú-de-acciones-de-ahora-suena-música), [2.6](#26-omitir-al-mezclar) |
 | 4 | `Repetir` | Alterna en la misma fila: `No`, `Una`, `Todas` | `No` | [2.3](#23-menú-de-acciones-de-ahora-suena-música) |
-| 5 | `Sonido` | Abre el submenú `Sonido` (7 filas, véase abajo) | — | [Cap. 5](#capítulo-5-sonido-ecualizador-y-salida-para-auriculares) |
-| 6 | `Pantalla` | Abre el submenú `Pantalla` (9 filas, véase abajo) | — | [1.3](#13-desplazamiento-horizontal-automático-del-texto), [2.1](#21-pantalla-ahora-suena-de-tres-líneas), [2.5](#25-letras-incrustadas-en-ahora-suena), [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
+| 5 | `Sonido` | Abre el submenú `Sonido` (8 filas, véase abajo) | — | [Cap. 5](#capítulo-5-sonido-ecualizador-y-salida-para-auriculares) |
+| 6 | `Pantalla` | Abre el submenú `Pantalla` (10 filas, véase abajo) | — | [1.3](#13-desplazamiento-horizontal-automático-del-texto), [2.1](#21-pantalla-ahora-suena-de-tres-líneas), [2.5](#25-letras-incrustadas-en-ahora-suena), [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb), [7.7](#77-salvapantallas-de-inactividad-ajustes--pantalla--salvapantallas) |
 | 7 | `Reproducción` | Abre el submenú `Reproducción` (2 filas, véase abajo) | — | [6.3](#63-menús-de-acciones-para-contenido-hablado), [6.5](#65-protección-de-salto) |
 | 8 | `Fecha y hora` | `Ajust. zona horaria`, `Ajust. fecha y hora`, `Hora`, `Hora en título` | — | — |
 | 9 | `Contactos` | `Ordenar`, `Mostrar` | Ajuste de Apple | — |
@@ -875,33 +908,35 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 11 | `Copyright` | Información legal | — | — |
 | 12 | `Reset All Settings` | `Cancel`, `Reset` (sin traducción en el firmware de Apple) | — | [8.2](#82-comportamiento-de-reset-all-settings) |
 
-**`Ajustes → Sonido` (7 filas en el orden exacto de la pantalla)**
+**`Ajustes → Sonido` (8 filas en el orden exacto de la pantalla)**
 
 `Ajustes → Sonido`, `Ajustes → Pantalla` y `Ajustes → Reproducción` muestran barra de desplazamiento y desplazamiento de vista cuando las filas superan el área visible de la pantalla.
 
 | N.º | Fila en pantalla | Opciones / valores | Valor de fábrica | Capítulo |
 | ---: | --- | --- | --- | --- |
-| 1 | `Límite de volumen` | Control deslizante; el botón central guarda | Sin límite | [5.3](#53-límite-de-volumen-por-hardware) |
-| 2 | `EQ` | `Graves`, `Agudos`, `Modo`, `Frec. agudos`, `Restablecer (0 dB)` | `Desactivado` (plano) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) |
-| 3 | `Salida audio` | `Curva IEM`, `Mezcla mono`, `Balance`, `Restablecer` | `No` / `No` / `Centro` | [5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance) |
-| 4 | `Ajuste volumen` | `Sí`, `No` | Ajuste de Apple | [5.3](#53-límite-de-volumen-por-hardware) |
-| 5 | `Conector` | `Pausar`, `Reanudar`, `No` | `Pausar` | [5.4](#54-modo-del-conector-de-auriculares) |
-| 6 | `Adaptador BT` **`[Experimental]`** | `Pin 18 (3.3V)` (`Sí`/`No`), `Vol. rueda` (`Sí`/`No`); resumen `No` / `3.3V` / `Vol` / `Sí` | `No` / `No` | [5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental) |
-| 7 | `Clicker` | `Desactivado`, `Altavoz`, `Auriculares`, `Ambos` | Ajuste de Apple | — |
+| 1 | `Límite de volumen` | Control deslizante; el botón central guarda | Sin límite | [5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue) |
+| 2 | `Límite vol. UE` | `Sí`, `No` (`No` desbloquea en vivo `+9 dB` de margen Wolfson en unidades europeas) | Indicador `SysCfg` de fábrica | [5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue) |
+| 3 | `EQ` | `Perfil` (`Preajustes`: `Desactivado`, `Rock`, `Acústica`, `Jazz`, `Clásica`, `Electrónica`, `Refuerzo graves`, `Refuerzo voz`, `Refuerzo agudos` + `Personaliz.`), `Graves`, `Agudos`, `Modo`, `Frec. agudos` (`8`/`4`/`10 kHz`), `Restablecer (0 dB)` | `Desactivado` (plano) | [5.1](#51-ecualizador-unificado-de-2-etapas-preajustes-y-protección-contra-saturación) |
+| 4 | `Salida audio` | `Curva IEM`, `Mezcla mono`, `Balance`, `Restablecer` | `No` / `No` / `Centro` | [5.2](#52-salida-audio-para-monitores-intraurales-sensibles-mezcla-mono-y-balance) |
+| 5 | `Ajuste volumen` | `Sí`, `No` | Ajuste de Apple | [5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue) |
+| 6 | `Conector` | `Pausar`, `Reanudar`, `No` | `Pausar` | [5.4](#54-modo-del-conector-de-auriculares) |
+| 7 | `Adaptador BT` **`[Experimental]`** | `Pin 18 (3.3V)` (`Sí`/`No`), `Vol. rueda` (`Sí`/`No`); resumen `No` / `3.3V` / `Vol` / `Sí` | `No` / `No` | [5.5](#55-compatibilidad-con-adaptadores-bluetooth-de-30-patillas-experimental) |
+| 8 | `Clicker` | `Desactivado`, `Altavoz`, `Auriculares`, `Ambos` | Ajuste de Apple | — |
 
-**`Ajustes → Pantalla` (9 filas en el orden exacto de la pantalla)**
+**`Ajustes → Pantalla` (10 filas en el orden exacto de la pantalla)**
 
 | N.º | Fila en pantalla | Opciones / valores | Valor de fábrica | Capítulo |
 | ---: | --- | --- | --- | --- |
 | 1 | `Temporiz. luz` | `Desactivada`, `2 segundos`, `5 segundos`, `10 segundos`, `20 segundos`, `Siempre activada` | Ajuste de Apple | — |
-| 2 | `Luz de alarma` | `Sí`, `No` | `Sí` | [7.4](#74-mejoras-de-la-alarma-y-fiabilidad-del-despertar-del-reposo-profundo) |
-| 3 | `Contraste` | Control deslizante | Ajuste de Apple | — |
-| 4 | `% batería` | `Sí`, `No` (`Sí` muestra `XX%` emparejado con icono de batería / rayo / enchufe en la barra superior y oculta la fila `Batería` duplicada en `Acerca de`) | `No` | [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
-| 5 | `Ahora suena` | `3 lín.`, `2 lín.` | `3 lín.` | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) |
-| 6 | `Letras` | `Sí`, `No` | `Sí` | [2.5](#25-letras-incrustadas-en-ahora-suena) |
-| 7 | `Álbumes art.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
-| 8 | `Orden álb.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
-| 9 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
+| 2 | `Salvapantallas` | `Tiempo` (`Desactivado`, `15s`, `30s`, `1m`), `Estilo` (`Clásico`, `Plus`) | `Desactivado` / `Clásico` | [7.7](#77-salvapantallas-de-inactividad-ajustes--pantalla--salvapantallas) |
+| 3 | `Luz de alarma` | `Sí`, `No` | `Sí` | [7.4](#74-mejoras-de-la-alarma-y-fiabilidad-del-despertar-del-reposo-profundo) |
+| 4 | `Contraste` | Control deslizante | Ajuste de Apple | — |
+| 5 | `% batería` | `Sí`, `No` (`Sí` muestra `XX%` emparejado con icono de batería / rayo / enchufe en la barra superior y oculta la fila `Batería` duplicada en `Acerca de`) | `No` | [8.1](#81-porcentaje-de-batería-preciso-barra-superior-y-acerca-de) |
+| 6 | `Ahora suena` | `3 lín.`, `2 lín.` | `3 lín.` | [2.1](#21-pantalla-ahora-suena-de-tres-líneas) |
+| 7 | `Letras` | `Sí`, `No` | `Sí` | [2.5](#25-letras-incrustadas-en-ahora-suena) |
+| 8 | `Álbumes art.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
+| 9 | `Orden álb.` | `Título`, `Año+`, `Año-` | `Título` | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) |
+| 10 | `Vel. texto` | `Normal`, `Lento`, `Rápido`, `Rápido+`, `No` | `Normal` | [1.3](#13-desplazamiento-horizontal-automático-del-texto) |
 
 **`Ajustes → Reproducción` (2 filas en el orden exacto de la pantalla)**
 
@@ -910,9 +945,9 @@ Algunas mejoras funcionan en silencio, en segundo plano.
 | 1 | `Audiolibros` | `Lenta`, `Normal`, `Rápida` | `Normal` | [6.3](#63-menús-de-acciones-para-contenido-hablado) |
 | 2 | `Salto podcast` | `Retroceso` y `Avance`: `No`, `10s`, `15s`, `30s`, `60s` | `No` / `No` | [6.5](#65-protección-de-salto) |
 
-### 9.3 Índice completo de los 46 módulos (para quien compila firmware personalizado)
+### 9.3 Índice completo de los 47 módulos (para quien compila firmware personalizado)
 
-Si compilas tu propio firmware con el script del proyecto, estos son los 46 indicadores de módulo de la lista `--features` predeterminada, en orden.
+Si compilas tu propio firmware con el script del proyecto, estos son los 47 indicadores de módulo de la lista `--features` predeterminada, en orden.
 
 | N.º | Indicador `--features` | Origen | Apartado del manual | Resumen en una línea |
 | ---: | --- | --- | --- | --- |
@@ -921,7 +956,7 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 46 indi
 | 3 | `menu_scroll` | Portado de ipod-enhanced (4G) | [1.3](#13-desplazamiento-horizontal-automático-del-texto) | Desplazamiento horizontal en 5 velocidades (`Normal` / `Lento` / `Rápido` / `Rápido+` / `No`) en las filas resaltadas que no caben en menús desde `Ajustes → Pantalla → Vel. texto` |
 | 4 | `artists_comp` | Portado de ipod-enhanced (4G) | [4.3](#43-menú-artistas-limpio-filtrado-de-recopilaciones) | Oculta de la lista de artistas a quienes solo aparecen en recopilaciones |
 | 5 | `hold_menu` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [1.2](#12-click-wheel-gestos-de-pulsación-prolongada-y-mantener-menú) | Selector `Ajustes → Menú principal → Mant. Menú` (`Inicio` / `Luz`) para el gesto de mantener MENU |
-| 6 | `volume_limit` | Portado de ipod-enhanced (4G) + ext. Mini 2G | [5.3](#53-límite-de-volumen-por-hardware) | Techo de volumen por hardware persistente, aplicado después de Ajuste volumen |
+| 6 | `volume_limit` | Portado de ipod-enhanced (4G) + Pixo Plus | [5.3](#53-límite-de-volumen-por-hardware-y-límite-vol-ue) | Techo de volumen por hardware tras Ajuste volumen + `Límite vol. UE` conmutable |
 | 7 | `perf_fixes` | Portado de ipod-enhanced (4G) | [8.3](#83-fiabilidad-de-pantalla-y-entrada-bajo-el-capó) | Recuperación de la rueda, caché de listas más rápida y la etiqueta de versión 1.4.1 Plus |
 | 8 | `np_actions` | Portado de ipod-enhanced (4G) | [2.3](#23-menú-de-acciones-de-ahora-suena-música) | Menú de acciones con pulsación prolongada en Ahora suena (música) |
 | 9 | `sleep_shortcut` | Portado de ipod-enhanced (4G) | [2.3](#23-menú-de-acciones-de-ahora-suena-música) | Fila de temporizador de reposo en las hojas de acciones |
@@ -947,7 +982,7 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 46 indi
 | 29 | `media_restart` | Original (1.4.1 Plus) | [6.4](#64-desde-el-inicio-con-un-solo-toque) | Desde el inicio con un solo toque para contenido hablado |
 | 30 | `jack_resume` | Original (1.4.1 Plus) | [5.4](#54-modo-del-conector-de-auriculares) | Conector (`Pausar`/`Reanudar`/`No`), antirrebote `60 ms`/`280 ms`, confirmación al desplazar y reconciliación del detector |
 | 31 | `np_spoken_meta` | Original (1.4.1 Plus) | [6.2](#62-capítulos-y-fechas-de-episodio-en-directo-en-ahora-suena) | Fechas de podcast y capítulos de audiolibro en directo en Ahora suena |
-| 32 | `hw_tone` | Original (1.4.1 Plus) | [5.1](#51-ecualizador-de-shelving-y-protección-contra-saturación) | Ecualizador de shelving de graves y agudos que sustituye al EQ de Apple |
+| 32 | `hw_tone` | Original (Pixo Plus) | [5.1](#51-ecualizador-unificado-de-2-etapas-preajustes-y-protección-contra-saturación) | Ecualizador unificado de 2 etapas en el COP (`Preajustes` + graves/agudos, margen `-0,35 dB`, fundido de `64` muestras) |
 | 33 | `artist_chrono` | Original (Pixo Plus) | [4.2](#42-discografías-cronológicas-o-alfabéticas-álbumes-art-y-orden-álb) | Orden independiente `Título` / `Año+` / `Año-` para `Álbumes art.` y `Música → Álbumes` |
 | 34 | `browse_backstack` | Original (1.4.1 Plus) | [4.5](#45-ver-álbum-y-ver-artista-con-retorno-mediante-menu) | MENU vuelve a tu lista y a tu fila anteriores exactas |
 | 35 | `up_next` | Original (1.4.1 Plus) | [3.3](#33-la-pantalla-cola-actual) | Pantalla Cola actual en directo con Opciones cola |
@@ -961,4 +996,5 @@ Si compilas tu propio firmware con el script del proyecto, estos son los 46 indi
 | 43 | `screen_lock` | Original (1.4.1 Plus) | [7.6](#76-bloqueo-de-pantalla-extras--bloqueo-pantalla) | `Extras → Bloqueo pantalla` (PIN de 4 dígitos con la rueda, desbloqueo en Disk Mode, anclaje en Menú principal) |
 | 44 | `lyrics` | Original (1.4.1 Plus) | [2.5](#25-letras-incrustadas-en-ahora-suena) | Visor de letras MP4/ID3v2 sincronizadas (LRC) y en texto plano desde Ahora suena |
 | 45 | `search` | Original (1.4.1 Plus) | [4.6](#46-búsqueda-en-la-biblioteca-música--buscar) | `Música → Buscar` incremental en Artistas / Álbumes / Canciones con cinta de caracteres y cola |
-| 46 | `settings_submenus` | Original (1.4.1 Plus) | [9.2](#92-mapa-completo-del-menú-ajustes-nivel-superior-y-submenús) | Organiza `Ajustes` en los submenús `Sonido`, `Pantalla` y `Reproducción` |
+| 46 | `screensaver` | Original (Pixo Plus) | [7.7](#77-salvapantallas-de-inactividad-ajustes--pantalla--salvapantallas) | `Salvapantallas` de inactividad (estilos `Clásico` y `Plus`, ahorro de `1 Hz` y bloqueo de bolsillo con Hold) |
+| 47 | `settings_submenus` | Original (1.4.1 Plus) | [9.2](#92-mapa-completo-del-menú-ajustes-nivel-superior-y-submenús) | Organiza `Ajustes` en los submenús `Sonido`, `Pantalla` y `Reproducción` |

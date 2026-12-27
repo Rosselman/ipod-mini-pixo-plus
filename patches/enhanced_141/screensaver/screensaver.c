@@ -115,7 +115,7 @@ typedef struct {
     u8  clock_init;              /* +0x5C: 1 once last_us is seeded */
     u8  prev_hold;               /* +0x5D: previous observed physical Hold lock state */
     u8  timer_armed;             /* +0x5E: 1 while ui_timer is scheduled */
-    u8  anim_state;              /* +0x5F: bits 0..1 = Classic chg phase (0..3), bit 2 = 1Hz chg active */
+    u8  anim_state;              /* +0x5F: bits 0..3 = chg phase (0..9), bit 7 (0x80) = 1Hz chg active */
 } ScreensaverState;
 
 _Static_assert(sizeof(ScreensaverState) == 96u, "ScreensaverState must be 96 bytes");
@@ -303,8 +303,18 @@ static u32 ss_is_ext_charged(u32 ext_or_chg, u32 charge_st, u32 pct) {
     return (charge_st == 2u || charge_st == 3u || (charge_st == 0u && pct >= 100u)) ? 1u : 0u;
 }
 
+static u32 ss_anim_frame_count(u32 style, u32 batt_pct_en, u32 ext_or_chg, u32 charge_st, u32 pct) {
+    if (batt_pct_en != 0u || ext_or_chg == 0u)
+        return 0u;
+    if (style == 0u)
+        return ss_is_ext_charged(ext_or_chg, charge_st, pct) ? 0u : 4u;
+    if (charge_st == 3u || (charge_st == 0u && pct >= 100u))
+        return 0u;
+    return (charge_st == 2u) ? 10u : 5u;
+}
+
 static u32 ss_active_period_ms(void) {
-    return ((g_ss.anim_state & 4u) != 0u) ? 1000u : ss_next_minute_ms();
+    return ((g_ss.anim_state & 0x80u) != 0u) ? 1000u : ss_next_minute_ms();
 }
 
 int screensaver_is_inhibited(void) {
@@ -526,21 +536,6 @@ static void ss_draw_1bpp_u16(void *ctx, i32 x0, i32 y0, i32 w, i32 h, const u16 
     }
 }
 
-static void ss_draw_1bpp_u8(void *ctx, i32 x0, i32 y0, i32 w, i32 h, const u8 *rows) {
-    for (i32 y = 0; y < h; ++y) {
-        u32 bits = (u32)rows[y];
-        if (!bits) continue;
-        i32 x = 0;
-        while (x < w) {
-            while (x < w && (bits & (0x80u >> (u32)x)) == 0u) ++x;
-            if (x >= w) break;
-            i32 sx = x;
-            while (x < w && (bits & (0x80u >> (u32)x)) != 0u) ++x;
-            ss_fill_box(ctx, y0 + y, x0 + sx, y0 + y + 1, x0 + x);
-        }
-    }
-}
-
 static int ss_blit_bmap_ptr(void *ctx, const u8 *res, i32 sx, i32 sy, i32 sw, i32 sh, i32 dx, i32 dy) {
     if (!res) return 0;
     u32 src_ctx[17];
@@ -558,6 +553,11 @@ static int ss_blit_bmap_ptr(void *ctx, const u8 *res, i32 sx, i32 sy, i32 sw, i3
 static int ss_blit_bmap_sub(void *ctx, u32 bmap_id, i32 sx, i32 sy, i32 sw, i32 sh, i32 dx, i32 dy) {
     const u8 *res = CALL(FW_A_0006F6A0, const u8 *(*)(u32, u32))(SS_BMAP_4CC, bmap_id);
     return ss_blit_bmap_ptr(ctx, res, sx, sy, sw, sh, dx, dy);
+}
+
+static void ss_blit_hb_icon(void *ctx, u32 bmap_id, const u8 *fallback, i32 dx, i32 dy) {
+    const u8 *res = CALL(FW_A_0006F6A0, const u8 *(*)(u32, u32))(SS_BMAP_4CC, bmap_id);
+    (void)ss_blit_bmap_ptr(ctx, res ? res : fallback, 0, 0, 8, 10, dx, dy);
 }
 
 static void ss_draw_clock_bmap(void *ctx, u8 *root, i32 y0, u32 hour24, u32 minute, u32 is_24h) {
@@ -852,7 +852,7 @@ static void ss_paint_frame(
     static const u32 style_chic12[4]  = { 0x2528u, 12u, 0u, 0u };
     static const u32 style_espy10b[4] = { 0x252Fu, 10u, 0u, 1u };
     static const u32 style_espy10[4]  = { 0x252Fu, 10u, 0u, 0u };
-    static const u32 style_espy9b[4]  = { 0x252Fu,  9u, 0u, 1u };
+    static const u32 style_pixo6r[4]  = { 0x2523u,  6u, 0u, 0x200u }; /* Type 0x2547: Pixo 6 Regular right-aligned */
     u32 white = 0x00FFFFFFu;
     u32 black = 0x00000000u;
     u8 align = 0u;
@@ -884,7 +884,8 @@ static void ss_paint_frame(
         /* Style 0: Classic (6th/7th-Gen iPod Classic 2-slot layout):
          *   Clock: stock Pixo 2bpp anti-aliased BMap 0x25BA..0x25C3 + 0x25B9 + 12h AM/PM
          *   Left slot (mutually exclusive): 14x18 2bpp Padlock (Hold ON) | Play | Pause
-         *   Right slot: 42x20 / 46x20 left-bolt battery gauge (Battery % Off) | [9x12 bolt +] Chicago 12 % + 10x18 vertical battery (Battery % On)
+         *   Right slot: 42x20 / 46x20 left-bolt battery gauge (Battery % Off) |
+         *               Chicago 12 "XX%" + 10x18 [vertical battery | bolt | plug] (Battery % On)
          */
         ss_draw_clock_bmap(ctx, root, 22, (u32)now->hour, (u32)now->minute, is_24h);
 
@@ -901,7 +902,7 @@ static void ss_paint_frame(
             CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_chic12, ctx, &align);
             CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
             pw = CALL(FW_A_000962A0, i32 (*)(void *, const char *))(ctx, pbuf);
-            right_w = pw + 14 + (ext_or_chg ? 12 : 0);
+            right_w = pw + 14;
         }
         i32 gap = (left_w + 14 + right_w <= 118) ? 14 : 12;
         i32 gx = (138 - (left_w + gap + right_w)) / 2;
@@ -918,57 +919,74 @@ static void ss_paint_frame(
         if (batt_pct_en == 0u) {
             ss_draw_classic_gauge(ctx, rx, 62, pct, ext_mode, anim_step);
         } else {
-            i32 tx = rx;
-            if (ext_or_chg != 0u) {
-                CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-                ss_draw_1bpp_u16(ctx, rx, 66, 9, 12, k_ss_12_bolt);
-                tx = rx + 12;
-            }
+            i32 ix = rx + pw + 4;
             CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_chic12, ctx, &align);
             CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, tx, 78);
+            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, rx, 78);
             CALL(FW_A_00058C18, void (*)(void *, const char *, i32, u32))(ctx, pbuf, pw + 2, (u32)align);
-            ss_draw_vert_batt(ctx, tx + pw + 4, 63, 10, 18, 2, 12u, pct);
+            if (ext_mode == 0u) {
+                ss_draw_vert_batt(ctx, ix, 63, 10, 18, 2, 12u, pct);
+            } else if (ext_mode == 1u) {
+                (void)ss_blit_bmap_ptr(ctx, (const u8 *)&k_ss_bolt_10x18_bmap, 0, 0, 10, 18, ix, 63);
+            } else {
+                (void)ss_blit_bmap_ptr(ctx, (const u8 *)&k_ss_plug_10x18_bmap, 0, 0, 10, 18, ix, 63);
+            }
         }
     } else {
-        /* Style 1: Plus (glanceable track / date dashboard) */
-        i32 lx = 6;
+        /* Style 1: Plus (exact View 0x261D / View 0x334A system-header icon parity,
+         * borderless with zero y=18 divider line and zero header title):
+         *   Play/Pause: View 0x261D[1] (T=4, L=4, B=14, R=24) -> BMap 0x3330 / 0x332F (20x10)
+         *   Hold:       View 0x261D[2] (T=3, L=24, B=13, R=32) -> BMap 0x25A7 (8x10, fixed slot)
+         *   Battery Off: View 0x334A[0..19] (T=4, L=112, B=14, R=137) -> BMap 0x25C5..0x25D8 (25x10)
+         *   Battery On:  View 0x334A[21..23] TextView 0x61B1 (T=5, L=104, B=14, R=128) Pixo 6 Regular
+         *                + BMap 0x61B6..0x61B8 (T=4, L=129, B=14, R=137, 8x10)
+         */
         if (play_state == 1u) {
-            (void)ss_blit_bmap_sub(ctx, 0x3330u, 6, 1, 9, 9, lx, 5);
-            lx = 20;
+            (void)ss_blit_bmap_sub(ctx, 0x3330u, 0, 0, 20, 10, 4, 4);
         } else if (play_state == 2u) {
-            (void)ss_blit_bmap_sub(ctx, 0x332Fu, 6, 1, 9, 9, lx, 5);
-            lx = 20;
+            (void)ss_blit_bmap_sub(ctx, 0x332Fu, 0, 0, 20, 10, 4, 4);
         }
         if (hold_locked) {
-            (void)ss_blit_bmap_sub(ctx, 0x25A7u, 0, 0, 8, 10, lx, 4);
+            (void)ss_blit_bmap_sub(ctx, 0x25A7u, 0, 0, 8, 10, 24, 3);
         }
 
         if (batt_pct_en == 0u) {
-            u32 bmap_id;
             if (ext_or_chg != 0u) {
-                bmap_id = (charge_st == 3u || charge_st == 2u || pct >= 100u) ? 0x25C8u : 0x25C7u;
+                if (charge_st == 3u || (charge_st == 0u && pct >= 100u)) {
+                    (void)ss_blit_bmap_sub(ctx, 0x25C7u, 0, 0, 25, 10, 112, 4);
+                } else if (charge_st == 2u) {
+                    (void)ss_blit_bmap_sub(ctx, 0x25C6u, 0, (i32)(anim_step * 10u), 25, 10, 112, 4);
+                } else {
+                    (void)ss_blit_bmap_sub(ctx, 0x25C5u, 0, (i32)(anim_step * 10u), 25, 10, 112, 4);
+                }
             } else {
                 u32 cpct = (pct > 100u) ? 100u : pct;
                 u32 step = ((cpct * 15u + 50u) * 41u) >> 12;
                 if (step > 15u) step = 15u;
-                bmap_id = 0x25C9u + step;
+                (void)ss_blit_bmap_sub(ctx, 0x25C9u + step, 0, 0, 25, 10, 112, 4);
             }
-            (void)ss_blit_bmap_sub(ctx, bmap_id, 0, 0, 25, 10, 107, 4);
         } else {
             char pbuf[8];
             batt_pct_format_buf(pct, pbuf);
-            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_espy9b, ctx, &align);
+            CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(root, style_pixo6r, ctx, &align);
             CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
-            i32 pw = CALL(FW_A_000962A0, i32 (*)(void *, const char *))(ctx, pbuf);
-            i32 bx = 126;
-            i32 px = bx - 3 - pw;
-            if (ext_or_chg != 0u) {
-                ss_draw_1bpp_u8(ctx, px - 8, 5, 6, 9, k_ss_9_bolt);
+            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, 104, 12);
+            CALL(FW_A_00058C18, void (*)(void *, const char *, i32, u32))(ctx, pbuf, 24, (u32)align);
+            if (ext_or_chg == 0u) {
+                u32 cpct = (pct > 100u) ? 100u : pct;
+                u32 fh = ((cpct * 5u + 50u) * 656u) >> 16;
+                if (fh > 5u) fh = 5u;
+                ss_blit_hb_icon(ctx, 0x61B6u, (const u8 *)&k_ss_hb_61b6_bmap, 129, 4);
+                if (fh < 5u) {
+                    CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &white);
+                    ss_fill_box(ctx, 7, 132, 12 - (i32)fh, 134);
+                    CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &black);
+                }
+            } else if (ss_is_ext_charged(ext_or_chg, charge_st, pct)) {
+                ss_blit_hb_icon(ctx, 0x61B8u, (const u8 *)&k_ss_hb_61b8_bmap, 129, 4);
+            } else {
+                ss_blit_hb_icon(ctx, 0x61B7u, (const u8 *)&k_ss_hb_61b7_bmap, 129, 4);
             }
-            CALL(FW_A_000978A0, void (*)(void *, i32, i32))(ctx, px, 13);
-            CALL(FW_A_00058C18, void (*)(void *, const char *, i32, u32))(ctx, pbuf, pw + 2, (u32)align);
-            ss_draw_vert_batt(ctx, bx, 4, 6, 10, 1, 5u, pct);
         }
 
         ss_draw_clock_bmap(ctx, root, 30, (u32)now->hour, (u32)now->minute, is_24h);
@@ -1029,16 +1047,17 @@ int screensaver_check_and_repaint(u32 force) {
     }
     cur_item = (style != 0u) ? ss_get_cur_item(query) : (u8 *)0;
 
-    u32 is_charged = ss_is_ext_charged(ext_or_chg, charge_st, pct);
-    u32 want_anim = (style == 0u && batt_pct_en == 0u && ext_or_chg != 0u && !is_charged) ? 1u : 0u;
+    u32 n_frames = ss_anim_frame_count(style, batt_pct_en, ext_or_chg, charge_st, pct);
     u32 anim_step = 0u;
-    if (want_anim != 0u) {
-        anim_step = (u32)(g_ss.anim_state & 3u);
-        g_ss.anim_state = (u8)(anim_step | 4u);
+    if (n_frames != 0u) {
+        anim_step = (u32)(g_ss.anim_state & 0x0Fu);
+        if (anim_step >= n_frames)
+            anim_step = 0u;
+        g_ss.anim_state = (u8)(anim_step | 0x80u);
     } else {
         g_ss.anim_state = 0u;
     }
-    u32 hi4 = (style == 0u) ? (want_anim ? anim_step : 0u) : ((u32)now.day & 15u);
+    u32 hi4 = (n_frames != 0u) ? anim_step : ((style == 0u) ? 0u : ((u32)now.day & 15u));
 
     u32 sig = 1u
             | (((u32)now.hour & 31u) << 1)
@@ -1369,8 +1388,8 @@ int screensaver_poll_tick(u32 now_ms) {
         return 0;
     }
 
-    if ((g_ss.anim_state & 4u) != 0u)
-        g_ss.anim_state = (u8)(((g_ss.anim_state + 1u) & 3u) | 4u);
+    if ((g_ss.anim_state & 0x80u) != 0u)
+        g_ss.anim_state = (u8)(((g_ss.anim_state + 1u) & 0x0Fu) | 0x80u);
     int painted = screensaver_check_and_repaint(0u);
     ss_arm_timer_ms(ss_active_period_ms());
     return painted;
@@ -1393,9 +1412,9 @@ int screensaver_ui_event(void *owner, void *event) {
             g_ss.prev_hold = 1u;
             ss_sync_modal_gates();
             if (g_screensaver_active != 0u) {
-                u32 was_anim = (u32)(g_ss.anim_state & 4u);
+                u32 was_anim = (u32)(g_ss.anim_state & 0x80u);
                 (void)screensaver_check_and_repaint(0u);
-                if ((u32)(g_ss.anim_state & 4u) != was_anim)
+                if ((u32)(g_ss.anim_state & 0x80u) != was_anim)
                     ss_arm_timer_ms(ss_active_period_ms());
             }
         } else if (ev_tag == SS_EV_HOLD_OFF) {
@@ -1455,9 +1474,9 @@ void screensaver_on_window_draw(void *win) {
     }
     g_ss.prev_hold = (u8)hold_now;
     g_ss.suppress_count += 1u;
-    u32 was_anim = (u32)(g_ss.anim_state & 4u);
+    u32 was_anim = (u32)(g_ss.anim_state & 0x80u);
     (void)screensaver_check_and_repaint(0u);
-    if ((u32)(g_ss.anim_state & 4u) != was_anim)
+    if ((u32)(g_ss.anim_state & 0x80u) != was_anim)
         ss_arm_timer_ms(ss_active_period_ms());
 }
 

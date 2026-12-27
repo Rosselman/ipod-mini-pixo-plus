@@ -16,7 +16,7 @@ Stock 1.4.1 and Album-View pre-patched osos both yield a bit-identical patched o
 
 Usage:  python3 scripts/apply_patch.py auto INPUT OUTPUT
         python3 scripts/apply_patch.py dist/ INPUT OUTPUT
-        python3 scripts/apply_patch.py dist/pixo-plus-v1.3.2-mini2g.ipepatch INPUT OUTPUT
+        python3 scripts/apply_patch.py dist/pixo-plus-v1.4.0-mini2g.ipepatch INPUT OUTPUT
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ import zipfile
 from pathlib import Path
 
 MAGIC = b"IPEPATCH1\n"
-PATCH_VERSION = "1.3.2"
+PATCH_VERSION = "1.4.0"
 SECTOR = 0x200
 HEADER_MAGIC_OFFSET = 0x100
 HEADER_DIR_INFO_OFFSET = 0x104
@@ -57,8 +57,8 @@ TARGET_SPECS: dict[str, dict] = {
         "orig_osos_len": 0x33EC40,
         "stock_osos_sha256": "346504450c5201a632cafa38312093fc04b402b4ca37c79d7ca4a4167bb8f34d",
         "album_osos_sha256": "2370c1305b6bef59882edf228508d7e5a6effd79dd09bbe4657732d13f36b726",
-        "dst_osos_len": 0x38CD90,
-        "dst_osos_sha256": "257506c88bf9b8bc3e8f1e90263fbaf5d61ad4f9f827fc90261d2d27f2f0167f",
+        "dst_osos_len": 0x38CEA8,
+        "dst_osos_sha256": "fdb8772bb6706cb115c051f701ab89415cb9e893075f18ec65af02e866340079",
         "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini2g.ipepatch",
         "dpua_ok": {
             ("62fab4bdca7c6645212f11d13152f8350c338c230bf2367ec807da98496437e9", 0x0843617B, 0x0C13D674),
@@ -73,8 +73,8 @@ TARGET_SPECS: dict[str, dict] = {
         "orig_osos_len": 0x33ECE8,
         "stock_osos_sha256": "2f844307acf62702fc247b19a148f35d497ce59d6ef7790b242200b5d64b09df",
         "album_osos_sha256": "937005e3af309c3cd38640bdb1e4a95ca1066507d74e0839065db48f985b31cd",
-        "dst_osos_len": 0x38CE10,
-        "dst_osos_sha256": "07059795fe7f9b708809557a33d0effa17e8ad5a3cc628f4dc6c9e67d14f84f9",
+        "dst_osos_len": 0x38CF24,
+        "dst_osos_sha256": "522837fdea07d9463472a735bbdaa84cada5c99e24bc9026cd50f22a9577b402",
         "patch_filename": f"pixo-plus-v{PATCH_VERSION}-mini1g.ipepatch",
         "dpua_ok": {
             ("71a1c7a18453fe72783808bab092a2c2688e6244170fd2e5381a3a943d15d667", 0x0842B04A, 0x0C322350),

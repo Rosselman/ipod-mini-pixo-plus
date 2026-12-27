@@ -1,8 +1,8 @@
-# iPod mini (1st & 2nd Generation) — Pixo Plus v1.3.2 User Manual
+# iPod mini (1st & 2nd Generation) — Pixo Plus v1.4.0 User Manual
 
 > **Español:** [Leer el Manual de Usuario en español →](MANUAL_DE_USUARIO.md)
 
-Welcome to **Pixo Plus v1.3.2**, an enhanced build of Apple's final `1.4.1` firmware for both the **iPod mini 2nd Generation** (Hardware-Tested) and **iPod mini 1st Generation** (`[Experimental / Community Hardware Testing]`). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer, a live queue, library search, embedded lyrics, honest play counts, in-ear-monitor-friendly volume control and much more.
+Welcome to **Pixo Plus v1.4.0**, an enhanced build of Apple's final `1.4.1` firmware for both the **iPod mini 2nd Generation** (Hardware-Tested) and **iPod mini 1st Generation** (`[Experimental / Community Hardware Testing]`). It keeps the look, feel and rock-solid reliability of the original software and adds the controls a serious music, podcast and audiobook listener has always wanted: gapless playback, a real equalizer with presets, an idle screensaver, a live queue, library search, embedded lyrics, honest play counts, in-ear-monitor-friendly volume control and much more.
 
 This guide follows the style of Apple's classic *User's Guide*: every feature opens with how the iPod mini behaves without it, then what changes, then exactly which buttons to press.
 
@@ -36,9 +36,9 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
   - [4.5 Contextual Browse Album and Browse Artist with a MENU Back-Stack](#45-contextual-browse-album-and-browse-artist-with-a-menu-back-stack)
   - [4.6 Library Search (Music → Search)](#46-library-search-music--search)
 - [Chapter 5: Sound, Equalizer and Earphone Output](#chapter-5-sound-equalizer-and-earphone-output)
-  - [5.1 Shelving Equalizer and Zero-Clipping Protection](#51-shelving-equalizer-and-zero-clipping-protection)
+  - [5.1 Unified 2-Stage Equalizer, Presets and Zero-Clipping Protection](#51-unified-2-stage-equalizer-presets-and-zero-clipping-protection)
   - [5.2 Audio Output for Sensitive In-Ear Monitors, Mono Mix and Balance](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance)
-  - [5.3 Hardware Volume Limit](#53-hardware-volume-limit)
+  - [5.3 Hardware Volume Limit and EU Volume Cap](#53-hardware-volume-limit-and-eu-volume-cap)
   - [5.4 Headphone Jack Mode](#54-headphone-jack-mode)
   - [5.5 30-Pin Bluetooth Adapter Support \[Experimental\]](#55-30-pin-bluetooth-adapter-support-experimental)
 - [Chapter 6: Podcasts and Audiobooks](#chapter-6-podcasts-and-audiobooks)
@@ -47,13 +47,14 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
   - [6.3 Spoken-Word Action Menus](#63-spoken-word-action-menus)
   - [6.4 One-Tap Start Over](#64-one-tap-start-over)
   - [6.5 Skip Guard](#65-skip-guard)
-- [Chapter 7: Clock, Extras, Stopwatch and Screen Lock](#chapter-7-clock-extras-stopwatch-and-screen-lock)
+- [Chapter 7: Clock, Extras, Stopwatch, Screen Lock and Screensaver](#chapter-7-clock-extras-stopwatch-screen-lock-and-screensaver)
   - [7.1 Main Menu Shortcuts and Hold Menu](#71-main-menu-shortcuts-and-hold-menu)
   - [7.2 End of Track Sleep Timer and Quick Access](#72-end-of-track-sleep-timer-and-quick-access)
   - [7.3 Pomodoro Focus Timer](#73-pomodoro-focus-timer)
   - [7.4 Alarm Enhancements and Deep-Sleep Wake Reliability](#74-alarm-enhancements-and-deep-sleep-wake-reliability)
   - [7.5 Stopwatch (Extras → Stopwatch)](#75-stopwatch-extras--stopwatch)
   - [7.6 Screen Lock (Extras → Screen Lock)](#76-screen-lock-extras--screen-lock)
+  - [7.7 Idle Screensaver (Settings → Display → Screensaver)](#77-idle-screensaver-settings--display--screensaver)
 - [Chapter 8: Battery, Reset Behavior and System Reliability](#chapter-8-battery-reset-behavior-and-system-reliability)
   - [8.1 Precision Battery Percentage (Header and About)](#81-precision-battery-percentage-header-and-about)
   - [8.2 Reset All Settings Behavior](#82-reset-all-settings-behavior)
@@ -61,7 +62,7 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
 - [Chapter 9: Quick-Reference Appendix](#chapter-9-quick-reference-appendix)
   - [9.1 Complete Button and Hold-Gesture Cheat Sheet](#91-complete-button-and-hold-gesture-cheat-sheet)
   - [9.2 Complete Settings Menu Map (Top Level and Submenus)](#92-complete-settings-menu-map-top-level-and-submenus)
-  - [9.3 Complete 46-Module Index (For Custom Firmware Builders)](#93-complete-46-module-index-for-custom-firmware-builders)
+  - [9.3 Complete 47-Module Index (For Custom Firmware Builders)](#93-complete-47-module-index-for-custom-firmware-builders)
 
 ---
 
@@ -69,14 +70,14 @@ This guide follows the style of Apple's classic *User's Guide*: every feature op
 
 ### 1.1 What Is Pixo Plus?
 
-Apple's last firmware for the iPod mini is a polished but minimal player: no live queue, no gapless playback, no search, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo Plus (`v1.3.2`)** keeps Apple's `1.4.1` firmware as its foundation and improves everyday listening across `46` enhancements and `6` UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) without changing the way the iPod looks or feels.
+Apple's last firmware for the iPod mini is a polished but minimal player: no live queue, no gapless playback, no search, a software equalizer that clips, and a play count that goes up whether you listened to a song or merely skipped to its last second. **Pixo Plus (`v1.4.0`)** keeps Apple's `1.4.1` firmware as its foundation and improves everyday listening across `47` enhancements and `6` UI languages (`English`, `Español`, `Deutsch`, `Français`, `Italiano`, `Português`) without changing the way the iPod looks or feels.
 
 **Supported Generations (`A1051`)**
 
 Both generations share model **`A1051`** on the rear shell:
 
 - **iPod mini 2nd Generation (`2005`, `PP5022`, `7.1.4.1`) — Hardware-Tested:** `4GB` or `6GB` engraved on the back, color-matched Click Wheel icons.
-- **iPod mini 1st Generation (`2004`, `PP5020`, Apple `3.1.4.1` & HP `6.1.4.1`) — `[Experimental / Community Hardware Testing]`:** 4 GB only with no capacity engraved on the back, gray Click Wheel icons. All `46` features and `6` UI languages are compiled and verified offline via static, emulation and container suites; community physical hardware testing is welcome.
+- **iPod mini 1st Generation (`2004`, `PP5020`, Apple `3.1.4.1` & HP `6.1.4.1`) — `[Experimental / Community Hardware Testing]`:** 4 GB only with no capacity engraved on the back, gray Click Wheel icons. All `47` features and `6` UI languages are compiled and verified offline via static, emulation and container suites; community physical hardware testing is welcome.
 
 **Design philosophy**
 
@@ -95,7 +96,7 @@ Pixo Plus stands on the shoulders of other people's work. Credit where it is due
 
 - **iPod Enhanced** ([github.com/sd-zhang/ipod-enhanced](https://github.com/sd-zhang/ipod-enhanced)) by **sd-zhang**, MIT License. The original creator of the **18 foundational feature patches** written for the iPod 4th Generation monochrome (OS 3.1.1), including gapless playback, marquee scrolling, the Hold-MENU shortcut, Now Playing and On-The-Go action menus, quick-scroll, multi-disc headings, Pomodoro and clock shortcuts, alarm, LCD, timer and wheel fixes, and the Volume Limit screen. This project ported them to the iPod mini (`OS 1.4.1`, both 2G and 1G) architecture, its 138 × 110 screen geometry, and its Wolfson DAC.
 - **miniwithAlbumV2-2G** community layout mod. The inspiration for the three-line Now Playing Title / Artist / Album screen geometry (`album_view`), re-implemented cleanly as a structured resource module.
-- **Original Pixo Plus additions.** The 27 modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `settings_submenus`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling, and the universal dual-generation firmware builder.
+- **Original Pixo Plus additions.** The 28 modules created specifically for this fork (`media_filter`, `media_actions`, `skip_guard`, `about_battery`, `play_next`, `queue_actions`, `browse_actions`, `header_battery`, `sleep_eot`, `media_restart`, `jack_resume`, `np_spoken_meta`, `hw_tone`, `artist_chrono`, `browse_backstack`, `up_next`, `smart_scrobble`, `iem_audio`, `playlist_actions`, `bt_accessory` `[Experimental]`, `i18n`, `skip_shuffle`, `stopwatch`, `screen_lock`, `lyrics`, `search`, `screensaver`, `settings_submenus`), the 1% battery curve interpolator and dynamic About de-duplication, the post-Sound-Check Wolfson hardware volume ceiling and toggleable `EU Volume Cap`, and the universal dual-generation firmware builder.
 
 > [!NOTE]
 > This manual covers both the iPod mini 2nd Generation and 1st Generation (`[Experimental]`). Menu names and values are quoted exactly as they appear on the iPod's screen in English.
@@ -257,7 +258,7 @@ Without this feature, the iPod mini displays only track metadata and star rating
 - **Supported formats:** Reads embedded lyrics from MP4 / `.m4a` / ALAC and MP3 ID3v2 (`USLT`, `ULT`, `SYLT`), including LRC timestamps (`[mm:ss.xx]`, time offsets, and multi-tag chorus lines), prefetched silently in the background without extra drive spin-ups.
 - **Synchronized lyrics:** Centers and highlights the currently sung line in bold while showing surrounding lines above and below. Turning the **Click Wheel** lets you scroll ahead or back manually; after **`2.5` seconds** without wheel movement, live playback synchronization resumes automatically.
 - **Plain-text lyrics:** Wraps long lines cleanly across six readable rows with a scrollbar on the right edge for Click Wheel scrolling.
-- **Automatic track handoff:** If the song advances to the next track while Lyrics is open, the screen refreshes automatically with the new song's lyrics—or returns cleanly to Now Playing if the next song has none.
+- **Automatic track handoff & rapid-skip reload:** If the song advances naturally or you skip rapidly across tracks (`>>|` / `|<<`) while Lyrics is open, the screen reloads automatically once playback settles on the new track—or falls straight back to Now Playing if the settled song has no embedded lyrics.
 
 **Setting:** `Settings → Display → Lyrics` — `On` / `Off` (factory default `On`).
 
@@ -464,24 +465,24 @@ The full Results list shows five matches at a time with a scrollbar, disclosure 
 
 ## Chapter 5: Sound, Equalizer and Earphone Output
 
-### 5.1 Shelving Equalizer and Zero-Clipping Protection
+### 5.1 Unified 2-Stage Equalizer, Presets and Zero-Clipping Protection
 
-Apple's `EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `EQ` with high-precision shelving filters that run on the dedicated audio coprocessor.
+Apple's `EQ` offers 22 software presets that boost the signal and can clip on loud music, and it also follows the EQ tag stored with each song in iTunes. Pixo Plus **permanently bypasses Apple's 22-preset software EQ and the per-track EQ tags** and replaces `EQ` with a unified 2-stage headroom-compensated equalizer (combining mid-band peaking presets with Bass/Treble shelving filters) that runs on the dedicated audio coprocessor.
 
 **Navigation:** `Settings → Sound → EQ`
 
 | Row | Values | Factory default | Notes |
 | --- | --- | --- | --- |
-| `Bass` | `-6.0 dB` to `+9.0 dB` in `1.5 dB` steps | `0.0 dB` | Press Select to step; the change is heard live |
+| `Preset` | Opens `Presets` submenu (`Off`, `Rock`, `Acoustic`, `Jazz`, `Classical`, `Electronic`, `Bass Booster`, `Vocal Booster`, `Treble Booster`); displays `Custom` when manually adjusted | `Off` | Radio-checkmark submenu; picking a preset loads its Bass, Mid and Treble curve immediately |
+| `Bass` | `-6.0 dB` to `+9.0 dB` in `1.5 dB` steps | `0.0 dB` | Press Select to step; adjusting manually switches `Preset` to `Custom` |
 | `Treble` | `-6.0 dB` to `+9.0 dB` in `1.5 dB` steps | `0.0 dB` | Same range as Bass |
 | `Mode` | `Adaptive`, `130 Hz`, `200 Hz` | `Adaptive` | Bass shelf behavior (see below) |
-| `Treble Freq` | `8 kHz`, `4 kHz` | `8 kHz` | Treble shelf corner frequency |
-| `Reset Flat (0 dB)` | — | — | One tap returns **all four** settings to their factory defaults and refreshes every row on screen immediately: `Bass` and `Treble` to `0.0 dB`, `Mode` to `Adaptive` and `Treble Freq` to `8 kHz`. The equalizer is then off |
+| `Treble Freq` | `8 kHz`, `4 kHz`, `10 kHz` | `8 kHz` | Treble shelf corner frequency (`10 kHz` adds an airy top-octave shelf) |
+| `Reset Flat (0 dB)` | — | — | One tap returns **every** row to its factory default and refreshes the screen immediately: `Preset` to `Off`, `Bass` and `Treble` to `0.0 dB`, `Mode` to `Adaptive` and `Treble Freq` to `8 kHz` |
 
-- **The Sound submenu summary.** When both bands are at `0.0 dB`, the `EQ` row under `Settings → Sound` reads `Off`, whatever `Mode` and `Treble Freq` are set to. Otherwise it always shows both bands, using the initials of `Bass` and `Treble`: for example `B+3 T0` for a Bass-only boost or `B0 T-1.5` for a Treble-only cut.
-- **Stepping order.** Each press of Select on `Bass` or `Treble` moves up through `+1.5 dB` … `+9.0 dB`, then continues at `-6.0 dB` and climbs back to `0.0 dB`.
-- **Mode.** `Adaptive` keeps vocals and midrange at full volume on quiet and moderate passages and dynamically backs off the bass boost only when peaks approach `0 dBFS`, so a big bass setting does not turn loud tracks into distortion. `130 Hz` and `200 Hz` are classic fixed shelves if you prefer a constant curve.
-- **Clean by design.** The filters use 64-bit math with noise-shaped fraction saving, so there is no hiss or idle whine from bass boost, and the headroom is calculated so the output cannot clip.
+- **The Sound submenu summary.** When `Preset` is `Off` and both bands are at `0.0 dB`, `EQ` under `Settings → Sound` reads `Off`. When a preset is active, it shows the preset name (`Rock`, `Jazz`, `Bass Booster`, etc.); when manually tuned (`Custom`), it shows the active Bass and Treble gains (for example `B+3 T0` or `B0 T-1.5`).
+- **Glitch-free `64`-frame crossfade & `-0.35 dB` anti-clipping headroom.** Switching presets or stepping `Bass` / `Treble` crossfades smoothly across `64` audio frames with zero clicks or pops, while `-0.35 dB` headroom compensation and 64-bit noise-shaped fraction saving prevent digital clipping and idle hiss.
+- **Mode.** `Adaptive` keeps vocals and midrange at full volume on quiet and moderate passages and dynamically backs off the bass boost only when peaks approach `0 dBFS`, so a generous bass setting does not turn loud tracks into distortion. `130 Hz` and `200 Hz` are classic fixed shelves if you prefer a constant curve.
 - **Everywhere.** The equalizer works on both the 3.5 mm headphone jack and the 30-pin Dock Line Out.
 
 > [!TIP]
@@ -505,7 +506,7 @@ Apple's volume curve spends the bottom of the wheel on levels that are already l
 - Quiet listening becomes finer and smoother: the whisper-quiet floor (`-79.0 dB` to `-73.0 dB`) steps in `0.5 dB` increments and then transitions smoothly (`0.5–1.0 dB` resolution) into Apple's upper curve, instead of the sudden jumps of the stock curve.
 - Analog amplifier hiss drops on sensitive `16–32 Ω` in-ear monitors.
 - The top half of the wheel keeps Apple's loudness range, so maximum volume is unchanged.
-- `Volume Limit` ([5.3](#53-hardware-volume-limit)) is always respected.
+- `Volume Limit` ([5.3](#53-hardware-volume-limit-and-eu-volume-cap)) is always respected.
 - The Wolfson DAC's 30-pin Line Out uses dedicated stereo line outputs that are separate from the headphone amplifier, so analog headphone gain (the analog range of `IEM Curve`, `Volume Limit` and whole-decibel `Balance` steps) never affects the 30-pin Dock Line Out.
 - Whenever 3.5 mm headphones are **unplugged**, the audio coprocessor also bypasses any `0.5 dB` or ultra-low-volume digital attenuation, so the Dock Line Out receives pure `0 dB` stereo unity.
 
@@ -522,18 +523,22 @@ Apple's volume curve spends the bottom of the wheel on levels that are already l
 > [!NOTE]
 > If 3.5 mm headphones are left **plugged in at the same time** as a 30-pin Line Out cable, `Mono Mix` and any active `0.5 dB` sub-step (or lowest-notch digital trim) stay active on the shared digital audio stream until the headphones are unplugged. When 3.5 mm headphones are unplugged, `BT Adapter → Wheel Vol` can optionally attenuate Line Out digitally ([5.5](#55-30-pin-bluetooth-adapter-support-experimental)); otherwise Line Out stays bit-exact `0 dB` unity.
 
-### 5.3 Hardware Volume Limit
+### 5.3 Hardware Volume Limit and EU Volume Cap
 
-Apple's volume limit (where available) is a fixed regional cap. `Settings → Sound → Volume Limit` gives you a personal, persistent ceiling that protects your ears and your IEMs.
+Apple's volume limit (where available) is a fixed regional cap. Pixo Plus gives you both a personal, persistent **`Volume Limit`** slider and an independent **`EU Volume Cap`** switch.
 
-**Navigation:** `Settings → Sound → Volume Limit`. A volume slider with speaker icons opens. Turn the Click Wheel to set the ceiling, then press **Select** to save. If the iPod cannot store the setting it shows `Couldn't Set Limit`.
+**`Volume Limit`:** `Settings → Sound → Volume Limit`. A volume slider with speaker icons opens. Turn the Click Wheel to set the ceiling, then press **Select** to save. If the iPod cannot store the setting it shows `Couldn't Set Limit`.
 
 - The limit caps **both** the on-screen volume slider and the actual Wolfson headphone amplifier stage.
 - It is applied **after** `Sound Check` and per-track iTunes volume adjustments, so a loud track, a positive Sound Check boost or a `+100%` iTunes adjustment can never push you above your ceiling.
 - Setting the slider all the way down keeps playback strictly muted (`0%`).
-- It works together with `IEM Curve` and the `Bass` / `Treble` equalizer.
-- **It survives `Reset All Settings`.** The limit is intentionally kept when you reset everything else, so a reset can never silently remove the protection ([8.2](#82-reset-all-settings-behavior)).
-- On iPods subject to the European volume regulation, the right end of the slider is that regional ceiling.
+- It works together with `EU Volume Cap`, `IEM Curve`, `Balance`, and the `EQ`.
+- **It survives `Reset All Settings`.** The personal limit is intentionally kept when you reset everything else, so a reset can never silently remove your ear protection ([8.2](#82-reset-all-settings-behavior)).
+
+**`EU Volume Cap`:** `Settings → Sound → EU Volume Cap` — `On` / `Off` (automatically seeded from your iPod's factory `SysCfg` region flag: `On` on European units, `Off` elsewhere).
+
+- **Live `+9 dB` Wolfson unlock:** Switching `EU Volume Cap` to `Off` on a European-capped iPod mini immediately restores the full `+9 dB` of analog Wolfson headphone amplifier headroom—live, with no restart or restore tool needed.
+- **Orthogonal & Line-Out safe:** `EU Volume Cap` composes cleanly with your personal `Volume Limit`, `IEM Curve`, and `Balance`, and never alters the fixed `0 dBFS` 30-pin Dock Line Out. `Reset All Settings` restores `EU Volume Cap` to your iPod's factory `SysCfg` default.
 
 ### 5.4 Headphone Jack Mode
 
@@ -569,7 +574,7 @@ Apple's firmware powers 30-pin dock Pin 18 only when a recognized Apple accessor
 
 - **Supported hardware target (`Pin 18 (3.3V)`).** Designed for **unauthenticated, battery-less** Pin-18-powered 30-pin Bluetooth A2DP transmitters (such as **WyMod AeroStream V1/V2** and generic unauthenticated dongles). It is **not** intended for Apple MFi handshake-locked adapters (such as Kokkia transmitters), which require an Apple authentication chip handshake.
 - **`0 µA` deep-sleep shutdown.** Whenever `Pin 18 (3.3V)` is `On`, entering deep sleep—both from manual/timed `Sleep` and from the 2-minute idle/paused auto-sleep—cuts Pin 18 power to **`0 µA`** so a docked dongle never drains your battery overnight, and re-energizes Pin 18 automatically on wake.
-- **Bit-exact Line Out & safe digital volume (`Wheel Vol`).** `Wheel Vol` applies **strictly when 3.5 mm headphones are unplugged**. When `Wheel Vol` is `Off` (or when 3.5 mm headphones are plugged in), Line Out stays pure `0 dB` bit-exact unity. When enabled, it never boosts above `0 dBFS`, integrates Sound Check, and respects `Volume Limit` ([5.3](#53-hardware-volume-limit)) and `IEM Curve` ([5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance))—including clean `0%` zero-mute even with `EQ` active.
+- **Bit-exact Line Out & safe digital volume (`Wheel Vol`).** `Wheel Vol` applies **strictly when 3.5 mm headphones are unplugged**. When `Wheel Vol` is `Off` (or when 3.5 mm headphones are plugged in), Line Out stays pure `0 dB` bit-exact unity. When enabled, it never boosts above `0 dBFS`, integrates Sound Check, and respects `Volume Limit` ([5.3](#53-hardware-volume-limit-and-eu-volume-cap)) and `IEM Curve` ([5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance))—including clean `0%` zero-mute even with `EQ` active.
 - **Simple Remote buttons.** Apple Accessory Protocol Simple Remote commands (`Play/Pause`, `Next`, `Previous`) continue to work over the 30-pin dock serial interface.
 
 ---
@@ -653,7 +658,7 @@ On Apple's firmware, an accidental tap of `|<<` or `>>|` while walking jumps to 
 
 ---
 
-## Chapter 7: Clock, Extras, Stopwatch and Screen Lock
+## Chapter 7: Clock, Extras, Stopwatch, Screen Lock and Screensaver
 
 ### 7.1 Main Menu Shortcuts and Hold Menu
 
@@ -792,6 +797,33 @@ Without this feature, only the physical Hold switch protects your iPod mini from
 - **Persistence & protection:** While locked, all navigation and playback inputs outside the unlock screen are blocked (the physical Hold switch still works normally). Holding **Play/Pause** while locked puts the iPod to sleep, and waking it returns directly to the locked combination prompt with dialed digits cleared to `0 0 0 0`; the lock also stays active across restarts.
 - **Forgotten combination recovery:** **Connecting the iPod to a computer in Disk Mode (USB or FireWire) automatically unlocks the screen**, and **`Reset All Settings`** also clears the saved combination and lock state.
 
+### 7.7 Idle Screensaver (Settings → Display → Screensaver)
+
+Later iPod Classic models switch to a low-power standby clock after a period of inactivity so you can glance at the time, playback status, and battery level without lighting up the backlight or draining the battery with `1 Hz` Now Playing progress-bar redraws. Pixo Plus brings an idle **Screensaver** to the iPod mini in two selectable styles.
+
+**Navigation:** `Settings → Display → Screensaver`
+
+| Row | Values | Factory default | What it does |
+| --- | --- | --- | --- |
+| `Timer` | `Off`, `15s`, `30s`, `1m` | `Off` | Idle timeout before the Screensaver covers the screen |
+| `Style` | `Classic`, `Plus` | `Classic` | Chooses between the classic 2-slot standby clock and the borderless Plus dashboard |
+
+**Two visual styles**
+
+- **`Classic`:** Centered anti-aliased `HH:MM` clock (with an **`AM` / `PM`** indicator whenever `Settings → Date & Time → Time` is set to `12-hour`) above a clean 2-slot status row:
+  - **Left slot:** Mutually exclusive **`Play` (`▶`)**, **`Pause` (`❚❚`)**, or a crisp **`14 × 18` anti-aliased padlock** when the physical **Hold** switch is engaged (replacing Play/Pause in-place).
+  - **Right slot:** Honors `Settings → Display → Battery %`:
+    - When `Battery %` is `Off`: a `42 × 20` horizontal battery gauge (adding a stock-style left-wall lightning bolt and smooth `1 Hz` 4-step left-to-right fill animation while actively charging, or a static full bar when charged).
+    - When `Battery %` is `On`: `XX%` paired with a `10 × 18` vertical battery gauge when unplugged, a `10 × 18` lightning bolt replacing the battery while charging, or a `10 × 18` 2-prong power plug when charged.
+- **`Plus`:** Renders Play/Pause, Hold padlock, and Battery / `Battery %` icons at the **exact coordinates of the system header**—borderless, with no header title and no horizontal divider line—above the centered `HH:MM` (`+ AM/PM` in `12-hour` mode) clock and the live **Track Title** and **Artist** (or **`YYYY-MM-DD`** date when stopped).
+
+**Smart wake, Hold lockout & battery savings**
+
+- **Battery-saving `1 Hz` suppression:** While on battery power, the Screensaver suppresses background `1 Hz` UI redraws and wakes only on `60-second` minute boundaries (`1 Hz` animation runs strictly while actively charging on external power with `Battery %: Off`), never blocking the iPod's normal 2-minute paused auto-sleep.
+- **Physical `Hold` switch behavior:** Sliding `Hold` **ON** while the Screensaver is active keeps the Screensaver on screen with the backlight off, updates the padlock icon immediately, and locks out all pocket button presses and Click Wheel spins. Sliding `Hold` **OFF** cleanly dismisses the Screensaver, restores the underlying screen, and wakes the backlight.
+- **Wake press & Pocket Volume Guard:** When `Hold` is `Off`, your first button press or Click Wheel turn wakes the screen cleanly without triggering an unintended menu jump, track skip, `Hold MENU` action, or volume spike (`250 ms` Pocket Volume Guard).
+- **Works with `Screen Lock` & USB Disk Mode:** If `Extras → Screen Lock` is locked, the Screensaver activates smoothly over the locked screen after your idle timeout and wakes straight back to the stationary 4-digit PIN tumbler without unlocking; connecting USB Disk Mode restores the full `"Do not disconnect."` screen and header cleanly.
+
 ---
 
 ## Chapter 8: Battery, Reset Behavior and System Reliability
@@ -821,7 +853,7 @@ Apple's battery icon only shows a fill level. Pixo Plus can show a number.
 
 **Navigation:** `Settings → Reset All Settings`, then choose `Reset` (or `Cancel`).
 
-- Restores every setting to its factory default, including the new ones: `Hold Menu` returns to `Home`, `Artist Albums` and `Album Sort` to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Lyrics` to `On`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` to flat, `Audio Output` to `Off` / `Off` / `Center`, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`), `Battery %` to `Off`, and clears any saved `Screen Lock` combination and lock state.
+- Restores every setting to its factory default, including the new ones: `Hold Menu` returns to `Home`, `Screensaver` returns to `Off` / `Classic`, `Artist Albums` and `Album Sort` to `Title`, `Alarm Backlight` to `On`, `Now Playing` to `3 Lines`, `Lyrics` to `On`, `Text Speed` to `Normal`, `Skip Back` and `Skip Forward` to `Off`, `EQ` (`Preset` and shelves) to `Off` (flat), `Audio Output` to `Off` / `Off` / `Center`, `EU Volume Cap` to your iPod's factory `SysCfg` region default, `Jack Mode` to `Pause`, `BT Adapter` to `Off` / `Off` (`Pin 18 (3.3V)` and `Wheel Vol`), `Battery %` to `Off`, and clears any saved `Screen Lock` combination and lock state.
 - **`Volume Limit` is intentionally preserved.** Your ear-protection ceiling is never lifted by a reset.
 - Your music, playlists, play counts and bookmarks are never touched.
 - `Reset Main Menu` is separate: it only restores the Main Menu item visibility switches.
@@ -855,6 +887,7 @@ A few improvements work silently in the background.
 | **Search (Results List)** | Open Artist (`[A]`) / Album (`[L]`) or play Song (`[S]`) | `Options` on Song (`[S]`) / Album (`[L]`); open Artist (`[A]`) | Back to Character Bar | Follows `Hold Menu` | Scroll matches | Short: previous / next track | Click: play / pause; hold: sleep |
 | **Stopwatch** | Stopped/paused: Start/Resume; running: Lap | While paused: Reset (ignored while running) | Exit (keeps running in background) | Follows `Hold Menu` | Scroll summary & laps | While paused: Reset (ignored while running) | Click: Start / Pause; hold: sleep |
 | **Screen Lock (Tumbler)** | Confirm digit & advance (submits on 4th digit) | — | Step back a digit (cancels setup on digit 1 when unlocked) | — | Roll digit (`0–9`) | `\|<<`: step back a digit | Hold: sleep (wakes to locked prompt cleared to `0 0 0 0`) |
+| **Screensaver (Idle)** | Wake to previous screen (when `Hold` is `Off`) | Wake (swallowed cleanly) | Wake to previous screen | Wake (swallowed cleanly without firing `Hold Menu`) | Wake without changing volume (`Pocket Volume Guard`) | Wake without skipping track | Wake without toggling play/pause (`Hold OFF` also wakes) |
 
 ### 9.2 Complete Settings Menu Map (Top Level and Submenus)
 
@@ -866,8 +899,8 @@ A few improvements work silently in the background.
 | 2 | `Main Menu` | `Hold Menu` (`Home`, `Light`), 25 Main Menu visibility switches (`Music` … `Sleep`), and `Reset Main Menu` | `Home` / Apple layout | [1.2](#12-click-wheel-long-press-gestures-and-configurable-hold-menu), [7.1](#71-main-menu-shortcuts-and-hold-menu) |
 | 3 | `Shuffle` | `Off`, `Songs`, `Albums` | `Off` | [2.3](#23-music-now-playing-action-menu), [2.6](#26-skip-when-shuffling) |
 | 4 | `Repeat` | Cycles inline: `Off`, `One`, `All` | `Off` | [2.3](#23-music-now-playing-action-menu) |
-| 5 | `Sound` | Opens `Sound` submenu (7 rows, see below) | — | [Ch. 5](#chapter-5-sound-equalizer-and-earphone-output) |
-| 6 | `Display` | Opens `Display` submenu (9 rows, see below) | — | [1.3](#13-automatic-horizontal-text-scrolling), [2.1](#21-three-line-now-playing-screen), [2.5](#25-embedded-lyrics-on-now-playing), [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
+| 5 | `Sound` | Opens `Sound` submenu (8 rows, see below) | — | [Ch. 5](#chapter-5-sound-equalizer-and-earphone-output) |
+| 6 | `Display` | Opens `Display` submenu (10 rows, see below) | — | [1.3](#13-automatic-horizontal-text-scrolling), [2.1](#21-three-line-now-playing-screen), [2.5](#25-embedded-lyrics-on-now-playing), [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort), [7.7](#77-idle-screensaver-settings--display--screensaver) |
 | 7 | `Playback` | Opens `Playback` submenu (2 rows, see below) | — | [6.3](#63-spoken-word-action-menus), [6.5](#65-skip-guard) |
 | 8 | `Date & Time` | `Set Time Zone`, `Set Date & Time`, `Time`, `Time in Title` | — | — |
 | 9 | `Contacts` | `Sort`, `Display` | Apple's setting | — |
@@ -875,33 +908,35 @@ A few improvements work silently in the background.
 | 11 | `Legal` | Legal information | — | — |
 | 12 | `Reset All Settings` | `Cancel`, `Reset` | — | [8.2](#82-reset-all-settings-behavior) |
 
-**`Settings → Sound` (7 Rows in Exact On-Screen Order)**
+**`Settings → Sound` (8 Rows in Exact On-Screen Order)**
 
 `Settings → Sound`, `Settings → Display`, and `Settings → Playback` render a scrollbar and viewport scrolling whenever rows extend beyond the visible screen area.
 
 | # | Row on screen | Options / values | Factory default | Chapter |
 | ---: | --- | --- | --- | --- |
-| 1 | `Volume Limit` | Slider; Select saves | No limit | [5.3](#53-hardware-volume-limit) |
-| 2 | `EQ` | `Bass`, `Treble`, `Mode`, `Treble Freq`, `Reset Flat (0 dB)` | `Off` (flat) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) |
-| 3 | `Audio Output` | `IEM Curve`, `Mono Mix`, `Balance`, `Reset Default` | `Off` / `Off` / `Center` | [5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance) |
-| 4 | `Sound Check` | `On`, `Off` | Apple's setting | [5.3](#53-hardware-volume-limit) |
-| 5 | `Jack Mode` | `Pause`, `Resume`, `Off` | `Pause` | [5.4](#54-headphone-jack-mode) |
-| 6 | `BT Adapter` **`[Experimental]`** | `Pin 18 (3.3V)` (`On`/`Off`), `Wheel Vol` (`On`/`Off`); summary `Off` / `3.3V` / `Vol` / `On` | `Off` / `Off` | [5.5](#55-30-pin-bluetooth-adapter-support-experimental) |
-| 7 | `Clicker` | `Off`, `Speaker`, `Headphones`, `Both` | Apple's setting | — |
+| 1 | `Volume Limit` | Slider; Select saves | No limit | [5.3](#53-hardware-volume-limit-and-eu-volume-cap) |
+| 2 | `EU Volume Cap` | `On`, `Off` (`Off` unlocks live `+9 dB` Wolfson headphone headroom on EU iPods) | Factory `SysCfg` flag | [5.3](#53-hardware-volume-limit-and-eu-volume-cap) |
+| 3 | `EQ` | `Preset` (`Presets`: `Off`, `Rock`, `Acoustic`, `Jazz`, `Classical`, `Electronic`, `Bass Booster`, `Vocal Booster`, `Treble Booster` + `Custom`), `Bass`, `Treble`, `Mode`, `Treble Freq` (`8`/`4`/`10 kHz`), `Reset Flat (0 dB)` | `Off` (flat) | [5.1](#51-unified-2-stage-equalizer-presets-and-zero-clipping-protection) |
+| 4 | `Audio Output` | `IEM Curve`, `Mono Mix`, `Balance`, `Reset Default` | `Off` / `Off` / `Center` | [5.2](#52-audio-output-for-sensitive-in-ear-monitors-mono-mix-and-balance) |
+| 5 | `Sound Check` | `On`, `Off` | Apple's setting | [5.3](#53-hardware-volume-limit-and-eu-volume-cap) |
+| 6 | `Jack Mode` | `Pause`, `Resume`, `Off` | `Pause` | [5.4](#54-headphone-jack-mode) |
+| 7 | `BT Adapter` **`[Experimental]`** | `Pin 18 (3.3V)` (`On`/`Off`), `Wheel Vol` (`On`/`Off`); summary `Off` / `3.3V` / `Vol` / `On` | `Off` / `Off` | [5.5](#55-30-pin-bluetooth-adapter-support-experimental) |
+| 8 | `Clicker` | `Off`, `Speaker`, `Headphones`, `Both` | Apple's setting | — |
 
-**`Settings → Display` (9 Rows in Exact On-Screen Order)**
+**`Settings → Display` (10 Rows in Exact On-Screen Order)**
 
 | # | Row on screen | Options / values | Factory default | Chapter |
 | ---: | --- | --- | --- | --- |
 | 1 | `Backlight Timer` | `Off`, `2 Seconds`, `5 Seconds`, `10 Seconds`, `20 Seconds`, `Always On` | Apple's setting | — |
-| 2 | `Alarm Backlight` | `On`, `Off` | `On` | [7.4](#74-alarm-enhancements-and-deep-sleep-wake-reliability) |
-| 3 | `Contrast` | Slider | Apple's setting | — |
-| 4 | `Battery %` | `On`, `Off` (`On` shows `XX%` paired with a battery / lightning-bolt / power-plug icon in the header and hides the duplicate `Battery` row in `About`) | `Off` | [8.1](#81-precision-battery-percentage-header-and-about) |
-| 5 | `Now Playing` | `3 Lines`, `2 Lines` | `3 Lines` | [2.1](#21-three-line-now-playing-screen) |
-| 6 | `Lyrics` | `On`, `Off` | `On` | [2.5](#25-embedded-lyrics-on-now-playing) |
-| 7 | `Artist Albums` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
-| 8 | `Album Sort` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
-| 9 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
+| 2 | `Screensaver` | `Timer` (`Off`, `15s`, `30s`, `1m`), `Style` (`Classic`, `Plus`) | `Off` / `Classic` | [7.7](#77-idle-screensaver-settings--display--screensaver) |
+| 3 | `Alarm Backlight` | `On`, `Off` | `On` | [7.4](#74-alarm-enhancements-and-deep-sleep-wake-reliability) |
+| 4 | `Contrast` | Slider | Apple's setting | — |
+| 5 | `Battery %` | `On`, `Off` (`On` shows `XX%` paired with a battery / lightning-bolt / power-plug icon in the header and hides the duplicate `Battery` row in `About`) | `Off` | [8.1](#81-precision-battery-percentage-header-and-about) |
+| 6 | `Now Playing` | `3 Lines`, `2 Lines` | `3 Lines` | [2.1](#21-three-line-now-playing-screen) |
+| 7 | `Lyrics` | `On`, `Off` | `On` | [2.5](#25-embedded-lyrics-on-now-playing) |
+| 8 | `Artist Albums` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
+| 9 | `Album Sort` | `Title`, `Year+`, `Year-` | `Title` | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) |
+| 10 | `Text Speed` | `Normal`, `Slow`, `Fast`, `Faster`, `Off` | `Normal` | [1.3](#13-automatic-horizontal-text-scrolling) |
 
 **`Settings → Playback` (2 Rows in Exact On-Screen Order)**
 
@@ -910,9 +945,9 @@ A few improvements work silently in the background.
 | 1 | `Audiobooks` | `Slower`, `Normal`, `Faster` | `Normal` | [6.3](#63-spoken-word-action-menus) |
 | 2 | `Podcast Skip` | `Skip Back` and `Skip Forward`: `Off`, `10s`, `15s`, `30s`, `60s` | `Off` / `Off` | [6.5](#65-skip-guard) |
 
-### 9.3 Complete 46-Module Index (For Custom Firmware Builders)
+### 9.3 Complete 47-Module Index (For Custom Firmware Builders)
 
-If you build your own firmware with the project's builder script, these are the 46 module flags of the default `--features` list, in order.
+If you build your own firmware with the project's builder script, these are the 47 module flags of the default `--features` list, in order.
 
 | # | `--features` flag | Origin | Manual section | One-line summary |
 | ---: | --- | --- | --- | --- |
@@ -921,7 +956,7 @@ If you build your own firmware with the project's builder script, these are the 
 | 3 | `menu_scroll` | Ported from ipod-enhanced (4G) | [1.3](#13-automatic-horizontal-text-scrolling) | 5-speed horizontal marquee scrolling (`Normal` / `Slow` / `Fast` / `Faster` / `Off`) on highlighted truncated menu rows via `Settings → Display → Text Speed` |
 | 4 | `artists_comp` | Ported from ipod-enhanced (4G) | [4.3](#43-clean-artists-menu-compilation-filtering) | Hides compilation-only artists from the Artists list |
 | 5 | `hold_menu` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [1.2](#12-click-wheel-long-press-gestures-and-configurable-hold-menu) | Configurable `Settings → Main Menu → Hold Menu` (`Home` / `Light`) gesture |
-| 6 | `volume_limit` | Ported from ipod-enhanced (4G) + Mini 2G ext. | [5.3](#53-hardware-volume-limit) | Persistent hardware volume ceiling applied after Sound Check |
+| 6 | `volume_limit` | Ported from ipod-enhanced (4G) + Pixo Plus | [5.3](#53-hardware-volume-limit-and-eu-volume-cap) | Persistent hardware volume ceiling after Sound Check + toggleable `EU Volume Cap` |
 | 7 | `perf_fixes` | Ported from ipod-enhanced (4G) | [8.3](#83-under-the-hood-display-and-input-reliability) | Wheel recovery, playlist cache speed-up and the 1.4.1 Plus version label |
 | 8 | `np_actions` | Ported from ipod-enhanced (4G) | [2.3](#23-music-now-playing-action-menu) | Hold-Select action menu on Music Now Playing |
 | 9 | `sleep_shortcut` | Ported from ipod-enhanced (4G) | [2.3](#23-music-now-playing-action-menu) | Sleep Timer row on action sheets |
@@ -947,7 +982,7 @@ If you build your own firmware with the project's builder script, these are the 
 | 29 | `media_restart` | Original (1.4.1 Plus) | [6.4](#64-one-tap-start-over) | One-tap Start Over for spoken word |
 | 30 | `jack_resume` | Original (1.4.1 Plus) | [5.4](#54-headphone-jack-mode) | Jack Mode (`Pause`/`Resume`/`Off`), responsive debounce, scrub commit, and jack-sense self-heal |
 | 31 | `np_spoken_meta` | Original (1.4.1 Plus) | [6.2](#62-live-chapters-and-episode-release-dates-on-now-playing) | Podcast release dates and live Audiobook chapters on Now Playing |
-| 32 | `hw_tone` | Original (1.4.1 Plus) | [5.1](#51-shelving-equalizer-and-zero-clipping-protection) | Shelving Bass and Treble equalizer replacing Apple's EQ |
+| 32 | `hw_tone` | Original (Pixo Plus) | [5.1](#51-unified-2-stage-equalizer-presets-and-zero-clipping-protection) | Unified 2-stage COP equalizer (`Presets` + Bass/Treble shelves, `-0.35 dB` headroom, `64`-frame crossfade) |
 | 33 | `artist_chrono` | Original (Pixo Plus) | [4.2](#42-chronological-or-alphabetical-discographies-artist-albums--album-sort) | Independent `Title` / `Year+` / `Year-` sort for `Artist Albums` and global `Music → Albums` |
 | 34 | `browse_backstack` | Original (1.4.1 Plus) | [4.5](#45-contextual-browse-album-and-browse-artist-with-a-menu-back-stack) | MENU returns to your exact previous list and row |
 | 35 | `up_next` | Original (1.4.1 Plus) | [3.3](#33-the-live-playing-queue-screen) | Live Playing Queue screen with Queue Options |
@@ -961,4 +996,5 @@ If you build your own firmware with the project's builder script, these are the 
 | 43 | `screen_lock` | Original (1.4.1 Plus) | [7.6](#76-screen-lock-extras--screen-lock) | `Extras → Screen Lock` (4-digit tumbler PIN, Disk Mode auto-unlock, Main Menu pin) |
 | 44 | `lyrics` | Original (1.4.1 Plus) | [2.5](#25-embedded-lyrics-on-now-playing) | Synced LRC & plain-text embedded MP4/ID3v2 lyrics viewer on Now Playing |
 | 45 | `search` | Original (1.4.1 Plus) | [4.6](#46-library-search-music--search) | `Music → Search` incremental Artist / Album / Song search with character ribbon and queue options |
-| 46 | `settings_submenus` | Original (1.4.1 Plus) | [9.2](#92-complete-settings-menu-map-top-level-and-submenus) | Organizes `Settings` into `Sound`, `Display` and `Playback` submenus |
+| 46 | `screensaver` | Original (Pixo Plus) | [7.7](#77-idle-screensaver-settings--display--screensaver) | Idle `Screensaver` (`Classic` & `Plus` styles, `1 Hz` battery-saving suppression, Hold pocket lockout) |
+| 47 | `settings_submenus` | Original (1.4.1 Plus) | [9.2](#92-complete-settings-menu-map-top-level-and-submenus) | Organizes `Settings` into `Sound`, `Display` and `Playback` submenus |

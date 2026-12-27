@@ -35743,8 +35743,8 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 162448 if target_name == "mini2g" else 162408
-                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9284 and int(sec_m["bss"]) == 34216
+                exp_txt = 162360 if target_name == "mini2g" else 162316
+                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9652 and int(sec_m["bss"]) == 34216
 
         assert 0 < max_excursion < 2560
         details.append(
@@ -43122,19 +43122,26 @@ def verify_screensaver_rom_strict(
         assert all(px_lk_play[y][x] == 0 for y in range(60, 84) for x in list(range(0, gx_lk)) + list(range(gx_lk + 14, rx_lk)))
         assert sum(1 for y in range(62, 82) for x in range(rx_lk, rx_lk + 14) if px_lk_play[y][x] == 3) >= 40
 
-        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): [9x12 bolt + 3px +] Chicago 12 "XX%" + 10x18 vertical battery (@ y=63..80)
+        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): Chicago 12 "XX%" + 4px gap + 10x18 [vertical battery | 2bpp bolt | 2bpp plug] (@ y=63..80)
         f_chic = fonts["Chicago12"]
         pw_20 = f_chic.measure("20%")[0]
         pw_90 = f_chic.measure("90%")[0]
+        pw_100 = f_chic.measure("100%")[0]
         px_pct_20 = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=20, ext=0, chg=0)
         px_pct_90 = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=90, ext=0, chg=0)
         px_pct_chg = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=90, ext=1, chg=1)
+        px_pct_chgd = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=100, ext=1, chg=3)
         assert sum(1 for y in range(62, 82) for x in range(55, 115) if px_pct_90[y][x] == 2) == 0  # no 42x20 shade-2 horizontal bar!
         gx_90 = (138 - (14 + 14 + (pw_90 + 14))) // 2
         rx_90 = gx_90 + 28
         bx_90 = rx_90 + pw_90 + 4
         assert sum(1 for y in range(65, 80) for x in range(rx_90, rx_90 + pw_90) if px_pct_90[y][x] > 0) >= 30  # "90%" text ink
-        # 10x18 vertical battery geometry: 4x2 cap @ y=63..64, 10x16 body border @ y=65..80, 1px white inner margin, bottom-up fill
+        # Zero dark pixels between left Play/Pause/Hold icon and rx across Unplugged, Charging & Charged!
+        assert all(px_pct_90[y][x] == 0 for y in range(62, 82) for x in range(gx_90 + 14, rx_90))
+        assert all(px_pct_chg[y][x] == 0 for y in range(62, 82) for x in range(gx_90 + 14, rx_90)), (
+            "Unexpected left-of-XX% bolt pixels in Classic Battery %: On charging!"
+        )
+        # Unplugged: 10x18 vertical battery geometry @ (bx_90, 63)
         assert all(px_pct_90[y][bx_90 + c] == 3 for y in (63, 64) for c in (3, 4, 5, 6))
         assert all(px_pct_90[y][bx_90 + c] == 0 for y in (63, 64) for c in (0, 1, 2, 7, 8, 9))
         assert all(px_pct_90[65][bx_90 + c] == 3 and px_pct_90[80][bx_90 + c] == 3 for c in range(10))
@@ -43146,17 +43153,67 @@ def verify_screensaver_rom_strict(
         fill_90 = sum(1 for y in range(67, 79) if px_pct_90[y][bx_90 + 4] == 3)
         fill_20 = sum(1 for y in range(67, 79) if px_pct_20[y][bx_20 + 4] == 3)
         assert fill_90 == 11 and fill_20 == 2 and px_pct_20[78][bx_20 + 4] == 3 and px_pct_20[75][bx_20 + 4] == 0
-        ink_90 = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_90[y][x] > 0)
-        ink_chg = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_chg[y][x] > 0)
-        assert ink_chg >= ink_90 + 12, f"Expected 9x12 bolt ink in Battery % On charging ({ink_chg} vs {ink_90})"
-        # Verify Battery %: On places 9x12 charging bolt strictly to the LEFT of "90%" (rx_c..rx_c+8), with vertical battery on right!
-        gx_chg_p = (138 - (14 + 14 + (pw_90 + 26))) // 2
-        rx_chg_p = gx_chg_p + 28
-        bx_chg_p = rx_chg_p + 12 + pw_90 + 4
-        assert sum(1 for y in range(66, 78) for x in range(rx_chg_p, rx_chg_p + 9) if px_pct_chg[y][x] == 3) >= 30, "Missing left-aligned 9x12 bolt!"
-        assert all(px_pct_chg[y][x] == 0 for y in range(66, 78) for x in range(rx_chg_p + 9, rx_chg_p + 12)), "Missing 3px gap between bolt and XX%!"
-        assert all(px_pct_chg[65][bx_chg_p + c] == 3 and px_pct_chg[80][bx_chg_p + c] == 3 for c in range(10))
-        assert all(px_pct_chg[y][x] == 0 for y in range(62, 82) for x in range(bx_chg_p + 10, 138)), "Stale right-side bolt pixels after vertical battery!"
+
+        # Charging Battery %: On -> 10x18 2bpp lightning bolt REPLACES 10x18 vertical battery at (bx_90, 63)!
+        exp_bolt_10x18 = (
+            "    .#### ",
+            "   :####: ",
+            "   ####.  ",
+            "  :###:   ",
+            "  ###:    ",
+            " :###.    ",
+            " ###...   ",
+            ":######## ",
+            "#########:",
+            ":#######: ",
+            "   :####  ",
+            "   ####.  ",
+            "  :###.   ",
+            "  ###.    ",
+            " :##.     ",
+            " ##.      ",
+            ":#.       ",
+            "#.        ",
+        )
+        for ry, rstr in enumerate(exp_bolt_10x18):
+            want_row = [ch_to_sh[c] for c in rstr]
+            got_row = [px_pct_chg[63 + ry][bx_90 + cx] for cx in range(10)]
+            assert got_row == want_row, f"Classic 10x18 2bpp bolt row {ry} mismatch: {got_row} != {want_row}"
+        assert not all(px_pct_chg[65][bx_90 + c] == 3 for c in range(10)), "Vertical battery top border was not replaced by bolt!"
+        assert not all(px_pct_chg[80][bx_90 + c] == 3 for c in range(10)), "Vertical battery bottom border was not replaced by bolt!"
+        assert all(px_pct_chg[y][x] == 0 for y in range(62, 82) for x in range(bx_90 + 10, 138))
+
+        # Charged Battery %: On -> 10x18 2bpp 2-prong power plug REPLACES 10x18 vertical battery at (bx_100, 63)!
+        gx_100 = (138 - (14 + 14 + (pw_100 + 14))) // 2
+        rx_100 = gx_100 + 28
+        bx_100 = rx_100 + pw_100 + 4
+        assert all(px_pct_chgd[y][x] == 0 for y in range(62, 82) for x in range(gx_100 + 14, rx_100))
+        exp_plug_10x18 = (
+            "  ##  ##  ",
+            "  ##  ##  ",
+            "  ##  ##  ",
+            "  ##  ##  ",
+            ":########:",
+            "##########",
+            "##########",
+            "##########",
+            "##########",
+            ":########:",
+            " :######: ",
+            "  ######  ",
+            "   ####   ",
+            "    ##    ",
+            "    ##    ",
+            "    ##    ",
+            "    ##    ",
+            "    ##    ",
+        )
+        for ry, rstr in enumerate(exp_plug_10x18):
+            want_row = [ch_to_sh[c] for c in rstr]
+            got_row = [px_pct_chgd[63 + ry][bx_100 + cx] for cx in range(10)]
+            assert got_row == want_row, f"Classic 10x18 2bpp plug row {ry} mismatch: {got_row} != {want_row}"
+        assert all(px_pct_chgd[y][x] == 0 for y in range(62, 82) for x in range(bx_100 + 10, 138))
+        assert em.read8(g_ss + 0x5F) == 0
 
         # --- SS-ROM-3b: Classic Left-Bolt 4-Step Animated Charging Gauge, Charged Static State & Unplugged 60s Timer Gate ---
         em3b, st3b, env3b = _boot_ss_graf_emu()
@@ -43174,7 +43231,7 @@ def verify_screensaver_rom_strict(
         ev_tm3b = em3b.alloc(0x20); em3b.write32(ev_tm3b + 4, 0x74696D65); em3b.write32(ev_tm3b + 8, g_ss + 0x20)
         fill_steps: list[int] = []
         env3b["call"](syms["screensaver_activate"], max_steps=6_000_000)
-        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 4) == 4
+        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 0x80) == 0x80
         for tick_i in range(4):
             if tick_i > 0:
                 st3b["now_us"] = int(st3b["now_us"]) + 1_000_000
@@ -43215,7 +43272,7 @@ def verify_screensaver_rom_strict(
         env3b["seed_batt"](65, ext=1, chg=1)
         em3b.reset_regs(); em3b.regs[0] = win3b
         assert em3b.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em3b.SENTINEL_LR}) == em3b.SENTINEL_LR
-        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 4) == 4
+        assert st3b["t_set"][-1] == 1000 and (em3b.read8(g_ss + 0x5F) & 0x80) == 0x80
         env3b["seed_batt"](65, ext=0, chg=0)
         em3b.reset_regs(); em3b.regs[0] = win3b
         assert em3b.run(A["win_draw"], stop_addrs={A["win_draw_cont"], em3b.SENTINEL_LR}) == em3b.SENTINEL_LR
@@ -43226,33 +43283,170 @@ def verify_screensaver_rom_strict(
 
         details.append(
             f"PASS: SS-ROM-3/3b ({target_name}) Classic 2bpp render (12h AM/PM & 24h clock, [Play|Pause|14x18 Padlock], "
-            f"46x20 left-bolt 4-step charging {fill_steps} -> Charged/Unplugged >1000ms timer, & left-bolt Battery % On) verified."
+            f"46x20 left-bolt 4-step charging {fill_steps} -> Charged/Unplugged >1000ms timer, & Battery % On right-slot 10x18 bolt/plug replacement) verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-ROM-3 ({target_name}): {exc}")
 
-    # --- SS-ROM-4: Un-stubbed 138x110 2bpp GrafPort Extended Mode (style == 1) dashboard preservation ---
+    # --- SS-ROM-4 / SS-ROM-4b: Plus Mode (style == 1) Exact View 0x261D / View 0x334A Coordinate Parity & Zero y=18 Divider Gate ---
     try:
+        # 1. Parse real View 0x261D & View 0x334A subview records directly from enhanced_osos
+        v261d_o, v261d_s = pixo_main["View"][0x261D]
+        v261d_recs = pixo_records(enhanced_osos[v261d_o : v261d_o + v261d_s])
+        assert len(v261d_recs) == 6
+        # Child [1] (Play/Pause 0x332E): T=+4, L=+4, H=10, W=20 -> (L=4, T=4, R=24, B=14)
+        assert word(v261d_recs[1], 12) == 0x332E
+        assert struct.unpack_from("<Iii", v261d_recs[1], 28)[2] == 4 and struct.unpack_from("<Iii", v261d_recs[1], 40)[2] == 4
+        assert struct.unpack_from("<Iii", v261d_recs[1], 52)[2] == 10 and struct.unpack_from("<Iii", v261d_recs[1], 64)[2] == 20
+        # Child [2] (Hold 0x2621 -> BMap 0x25A7): T=+3, L=prev.R+0=24, H=10, W=8 -> fixed (L=24, T=3, R=32, B=13)
+        assert word(v261d_recs[2], 12) == 0x2621
+        assert struct.unpack_from("<Iii", v261d_recs[2], 28)[2] == 3 and struct.unpack_from("<Iii", v261d_recs[2], 40) == (0, 1024, 0)
+        assert struct.unpack_from("<Iii", v261d_recs[2], 52)[2] == 10 and struct.unpack_from("<Iii", v261d_recs[2], 64)[2] == 8
+        # Child [3] (Battery 0x334A)
+        assert word(v261d_recs[3], 12) == 0x334A
+        hb_w = struct.unpack_from("<Iii", v261d_recs[3], 40)[2]
+        hb_left = 138 - 1 - hb_w
+        v334a_o, v334a_s = pixo_main["View"][0x334A]
+        v334a_recs = pixo_records(enhanced_osos[v334a_o : v334a_o + v334a_s])
+        off_dx = hb_left + struct.unpack_from("<Iii", v334a_recs[0], 40)[2]
+        assert off_dx == 112 and struct.unpack_from("<Iii", v261d_recs[3], 28)[2] == 4  # (L=112, T=4, R=137, B=14)
+        if "header_battery" in feat_set:
+            assert hb_w == 33 and hb_left == 104 and len(v334a_recs) == 24
+            for idx_hb, vid_hb in ((21, 0x61B6), (22, 0x61B7), (23, 0x61B8)):
+                assert word(v334a_recs[idx_hb], 12) == vid_hb
+                vhb_o, vhb_s = pixo_main["View"][vid_hb]
+                vhb_r = pixo_records(enhanced_osos[vhb_o : vhb_o + vhb_s])
+                assert word(vhb_r[0], 12) == 0x61B1 and (word(vhb_r[0], 0x4C) >> 16) == 0x2547
+                assert hb_left + struct.unpack_from("<Iii", vhb_r[0], 40)[2] == 104
+                assert 4 + struct.unpack_from("<Iii", vhb_r[0], 28)[2] == 5
+                assert 137 + struct.unpack_from("<Iii", vhb_r[0], 64)[2] == 128
+                assert hb_left + struct.unpack_from("<Iii", vhb_r[1], 40)[2] == 129
+
+        def _decode_bmap_2bpp_grid(raw_bmap: bytes) -> list[list[int]]:
+            _, _, bh, bw, bpp_rb, _, _ = struct.unpack_from("<7I", raw_bmap, 0)
+            bpp, rb = (bpp_rb >> 16) & 0xFFFF, bpp_rb & 0xFFFF
+            out_g: list[list[int]] = []
+            for ry in range(bh):
+                row_b = raw_bmap[28 + ry * rb : 28 + (ry + 1) * rb]
+                row_p: list[int] = []
+                for rx_i in range(bw):
+                    if bpp == 2:
+                        sh = (row_b[rx_i >> 2] >> (6 - 2 * (rx_i & 3))) & 3
+                    else:
+                        sh = 3 if ((row_b[rx_i >> 3] >> (7 - (rx_i & 7))) & 1) else 0
+                    row_p.append(sh)
+                out_g.append(row_p)
+            return out_g
+
+        bm_play = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x3330][0] : sum(pixo_main["BMap"][0x3330])])
+        bm_pau = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x332F][0] : sum(pixo_main["BMap"][0x332F])])
+        bm_hold = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x25A7][0] : sum(pixo_main["BMap"][0x25A7])])
+        bm_25c5 = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x25C5][0] : sum(pixo_main["BMap"][0x25C5])])
+        bm_25c7 = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x25C7][0] : sum(pixo_main["BMap"][0x25C7])])
+
         em, st, env = _boot_ss_graf_emu()
         fb_ptr = int(env["fb_ptr"])
-        em.write8(env["prefs"] + 0xB24, 1)
-        em.write8(env["prefs"] + 0xB43, 0x04)  # style=1 (Extended), Battery %=Off
-        _set_hold_hw(em, env, 1)
 
-        # Stopped (cur_item == 0): top bar (Hold 0x25A7 @ (6,4), Battery @ (107,4)), clock @ y=30..53, YYYY-MM-DD @ base=90
+        def _assert_plus_no_divider_or_title(px_grid: list[list[int]], lbl: str) -> None:
+            assert all(px_grid[18][x] == 0 for x in range(138)), f"Non-white pixel on y=18 divider row in Plus ({lbl})!"
+            assert all(px_grid[y][x] == 0 for y in range(0, 19) for x in range(32, 104)), f"Unexpected header title pixel in Plus ({lbl})!"
+
+        # 2. Stopped (cur_item == 0), Hold ON, Battery %: Off Unplugged (pct=65 -> step 10 -> BMap 0x25D3 @ (112, 4))
+        em.write8(env["prefs"] + 0xB22, 0x10)
+        em.write8(env["prefs"] + 0xB24, 1)
+        em.write8(env["prefs"] + 0xB43, 0x04)  # style=1 (Plus), Battery %=Off
+        _set_hold_hw(em, env, 1)
+        env["seed_batt"](65, 0, 0)
         st["rtc"] = (2026, 12, 26, 18, 45, 0)
         st["play_state"] = 0
         em.write32(env["audio"] + 0x2A8, 0)
         em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
         assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=6_000_000) == 1
         px_ext0 = _fb_2bpp_pixels(em, fb_ptr)
-        assert sum(1 for y in range(4, 14) for x in range(6, 14) if px_ext0[y][x] > 0) >= 20
-        assert sum(1 for y in range(4, 14) for x in range(107, 132) if px_ext0[y][x] > 0) >= 40
+        _assert_plus_no_divider_or_title(px_ext0, "stopped/hold/batt_off")
+        assert all(px_ext0[y][x] == 0 for y in range(0, 18) for x in range(0, 24)), "Stopped state drew unexpected Play/Pause pixels!"
+        assert [[px_ext0[3 + ry][24 + cx] for cx in range(8)] for ry in range(10)] == bm_hold, (
+            "Plus Hold padlock must match BMap 0x25A7 @ fixed (24, 3) when stopped!"
+        )
+        assert all(px_ext0[y][x] == 0 for y in range(0, 18) for x in range(104, 112)), "Battery %: Off spilled left of x=112!"
+        bm_step65 = _decode_bmap_2bpp_grid(enhanced_osos[pixo_main["BMap"][0x25D3][0] : sum(pixo_main["BMap"][0x25D3])])
+        assert [[px_ext0[4 + ry][112 + cx] for cx in range(25)] for ry in range(10)] == bm_step65, (
+            "Plus Battery %: Off unplugged must match BMap 0x25D3 @ exact (112, 4)!"
+        )
         assert sum(1 for y in range(30, 54) for x in range(32, 105) if px_ext0[y][x] > 0) > 200
         assert all(px_ext0[y][x] == 0 for y in range(30, 56) for x in range(106, 138)), "24h Plus drew unexpected AM/PM pixels!"
         assert sum(1 for y in range(80, 93) for x in range(35, 103) if px_ext0[y][x] > 0) > 60
 
-        # Playing + 12h AM/PM (@ y=30, base=51) + Battery % On ([bolt] XX% + 6x10 vertical mini-battery @ x=126..131, y=4..13)
+        # 3. Paused (play_state == 2) + Hold ON -> Pause BMap 0x332F @ (4, 4, 24, 14) + Hold BMap 0x25A7 @ (24, 3, 32, 13)
+        st["play_state"] = 2
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=6_000_000) == 1
+        px_pau_p = _fb_2bpp_pixels(em, fb_ptr)
+        _assert_plus_no_divider_or_title(px_pau_p, "paused/hold")
+        assert [[px_pau_p[4 + ry][4 + cx] for cx in range(20)] for ry in range(10)] == bm_pau
+        assert [[px_pau_p[3 + ry][24 + cx] for cx in range(8)] for ry in range(10)] == bm_hold
+
+        # 4. Plus Battery %: Off 5-frame 1 Hz Charging Animation (BMap 0x25C5 @ (112, 4)) -> Charged (BMap 0x25C7, >1000ms timer)
+        env["seed_batt"](50, 1, 1)
+        st["t_set"].clear()
+        ev_tm4 = em.alloc(0x20); em.write32(ev_tm4 + 4, 0x74696D65); em.write32(ev_tm4 + 8, g_ss + 0x20)
+        env["call"](syms["screensaver_activate"], max_steps=6_000_000)
+        assert st["t_set"][-1] == 1000 and (em.read8(g_ss + 0x5F) & 0x80) == 0x80
+        for f_idx in range(5):
+            if f_idx > 0:
+                st["now_us"] = int(st["now_us"]) + 1_000_000
+                assert _send_ui_ev(em, st, env, ev_tm4) == (True, 1)
+                assert st["t_set"][-1] == 1000
+            px_f = _fb_2bpp_pixels(em, fb_ptr)
+            _assert_plus_no_divider_or_title(px_f, f"chg_frame_{f_idx}")
+            assert [[px_f[4 + ry][112 + cx] for cx in range(25)] for ry in range(10)] == bm_25c5[f_idx * 10 : (f_idx + 1) * 10], (
+                f"Plus charging frame {f_idx} mismatch vs BMap 0x25C5 @ (112, 4)!"
+            )
+        # Frame 5 wraps cleanly back to Frame 0
+        st["now_us"] = int(st["now_us"]) + 1_000_000
+        assert _send_ui_ev(em, st, env, ev_tm4) == (True, 1)
+        px_fw = _fb_2bpp_pixels(em, fb_ptr)
+        assert [[px_fw[4 + ry][112 + cx] for cx in range(25)] for ry in range(10)] == bm_25c5[0:10]
+        # Charged (ext=1, chg=3, pct=100) -> BMap 0x25C7 @ (112, 4) & >1,000 ms minute-aligned timer!
+        env["seed_batt"](100, 1, 3)
+        st["now_us"] = int(st["now_us"]) + 1_000_000
+        assert _send_ui_ev(em, st, env, ev_tm4) == (True, 1)
+        px_fc = _fb_2bpp_pixels(em, fb_ptr)
+        _assert_plus_no_divider_or_title(px_fc, "charged_batt_off")
+        assert [[px_fc[4 + ry][112 + cx] for cx in range(25)] for ry in range(10)] == bm_25c7
+        assert st["t_set"][-1] > 1000 and em.read8(g_ss + 0x5F) == 0
+
+        # 5. Playing + 12h AM/PM (@ y=30, base=51) + Battery % On (Pixo 6 "XX%" @ (104, 5, 128, 14) + 8x10 BMap 0x61B6..0x61B8 @ (129, 4, 137, 14))
+        exp_61b7 = [
+            [ch_to_sh[c] for c in r]
+            for r in (
+                "  .#### ",
+                "  :###  ",
+                " .###.  ",
+                " :## ...",
+                ".#######",
+                ":######.",
+                "   .##. ",
+                "   ##.  ",
+                "  .#    ",
+                "  #.    ",
+            )
+        ]
+        exp_61b8 = [
+            [ch_to_sh[c] for c in r]
+            for r in (
+                "  #  #  ",
+                "  #  #  ",
+                " ###### ",
+                " ###### ",
+                " ###### ",
+                "  ####  ",
+                "   ##   ",
+                "   ##   ",
+                "   ##   ",
+                "   ##   ",
+            )
+        ]
         t_raw = "Symphonic Plus Dashboard Very Long Track Title Test".encode("utf-16le")
         a_raw = "Boards of Canada".encode("utf-16le")
         t_ptr, a_ptr = em.alloc(len(t_raw) + 4), em.alloc(len(a_raw) + 4)
@@ -43265,33 +43459,57 @@ def verify_screensaver_rom_strict(
         st["play_state"] = 1
         em.write8(env["prefs"] + 0xB24, 0)     # 12h mode -> AM/PM active!
         em.write8(env["prefs"] + 0xB43, 0x05)  # Plus + Battery % On
-        env["seed_batt"](88, 1, 1)
+        env["seed_batt"](88, 1, 1)             # Actively charging -> BMap 0x61B7 bolt REPLACES battery @ (129, 4)!
         st["rtc"] = (2026, 12, 26, 22, 42, 0)  # 10:42 PM
         st["db_locks"] = st["db_unlocks"] = 0
         em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
         assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
         assert st["db_locks"] == 1 and st["db_unlocks"] == 1
+        assert em.read8(g_ss + 0x5F) == 0
         px_ext1 = _fb_2bpp_pixels(em, fb_ptr)
-        assert sum(1 for y in range(4, 15) for x in range(6, 29) if px_ext1[y][x] > 0) >= 35  # Play + Hold padlock
-        # 6x10 header-scale vertical mini-battery @ x=126..131, y=4..13 (4x1 cap @ y=4, 6x9 border @ y=5..13, 1px white margin, fh(88%)=4)
-        assert all(px_ext1[4][126 + c] == 3 for c in (1, 2, 3, 4)) and px_ext1[4][126] == 0 and px_ext1[4][131] == 0
-        assert all(px_ext1[5][126 + c] == 3 and px_ext1[13][126 + c] == 3 for c in range(6))
-        assert all(px_ext1[y][126] == 3 and px_ext1[y][131] == 3 for y in range(6, 13))
-        assert all(px_ext1[y][127] == 0 and px_ext1[y][130] == 0 for y in range(6, 13))
-        assert sum(1 for y in range(7, 12) if px_ext1[y][128] == 3) == 4  # 88% -> 4/5 px bottom-up fill (rows 8..11)
-        assert sum(1 for y in range(5, 14) for x in range(85, 124) if px_ext1[y][x] > 0) >= 30  # bolt + "88%" text
+        _assert_plus_no_divider_or_title(px_ext1, "playing/chg_pct_on")
+        assert [[px_ext1[4 + ry][4 + cx] for cx in range(20)] for ry in range(10)] == bm_play
+        assert [[px_ext1[3 + ry][24 + cx] for cx in range(8)] for ry in range(10)] == bm_hold
+        # Zero left-of-XX% bolt pixels (Pixo 6 "88%" spans x=110..126, y=5..11; x=32..109 is completely white!)
+        assert all(px_ext1[y][x] == 0 for y in range(0, 18) for x in range(32, 110)), "Unexpected left-of-XX% bolt pixels in Plus!"
+        assert sum(1 for y in range(5, 12) for x in range(110, 127) if px_ext1[y][x] == 3) >= 25
+        assert all(px_ext1[y][x] == 0 for y in range(0, 18) for x in (127, 128))
+        assert [[px_ext1[4 + ry][129 + cx] for cx in range(8)] for ry in range(10)] == exp_61b7, (
+            "Plus Battery %: On charging must render 8x10 BMap 0x61B7 bolt @ (129, 4) replacing battery!"
+        )
         assert sum(1 for y in range(41, 54) for x in range(109, 134) if px_ext1[y][x] > 0) >= 25  # "PM" @ y_base=51
         assert sum(1 for y in range(72, 85) for x in range(4, 134) if px_ext1[y][x] > 0) > 100
         assert sum(1 for y in range(87, 100) for x in range(15, 123) if px_ext1[y][x] > 0) > 60
         assert all(px_ext1[y][x] == 0 for y in range(70, 102) for x in (0, 1, 2, 135, 136, 137))
 
-        # Also verify Plus 12h AM ("00:15" & "09:30") vs PM ("12:15") & low battery 20% -> 1/5 px vertical fill
+        # Charged Battery %: On (100%, ext=1, chg=3) -> Pixo 6 "100%" @ x=106..126 + 8x10 BMap 0x61B8 plug @ (129, 4)!
+        env["seed_batt"](100, 1, 3)
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
+        px_ext_plug = _fb_2bpp_pixels(em, fb_ptr)
+        _assert_plus_no_divider_or_title(px_ext_plug, "charged_pct_on")
+        assert all(px_ext_plug[y][x] == 0 for y in range(0, 18) for x in range(32, 106))
+        assert sum(1 for y in range(5, 12) for x in range(106, 127) if px_ext_plug[y][x] == 3) >= 30
+        assert [[px_ext_plug[4 + ry][129 + cx] for cx in range(8)] for ry in range(10)] == exp_61b8
+
+        # Unplugged Battery %: On (88% -> 4/5 px fill & 20% -> 1/5 px fill inside BMap 0x61B6 @ (129, 4)) + 12h AM/PM checks
+        env["seed_batt"](88, 0, 0)
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
+        px_ext_88u = _fb_2bpp_pixels(em, fb_ptr)
+        _assert_plus_no_divider_or_title(px_ext_88u, "unplug_88_pct_on")
+        assert all(px_ext_88u[4][129 + c] == 3 for c in (2, 3, 4, 5)) and px_ext_88u[4][130] == 0 and px_ext_88u[4][135] == 0
+        assert all(px_ext_88u[5][130 + c] == 3 and px_ext_88u[13][130 + c] == 3 for c in range(6))
+        assert all(px_ext_88u[y][130] == 3 and px_ext_88u[y][135] == 3 for y in range(6, 13))
+        assert sum(1 for y in range(7, 12) if px_ext_88u[y][132] == 3 and px_ext_88u[y][133] == 3) == 4 and px_ext_88u[7][132] == 0
+
         env["seed_batt"](20, 0, 0)
         st["rtc"] = (2026, 12, 26, 0, 15, 0)
         em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
         assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
         px_ext_am = _fb_2bpp_pixels(em, fb_ptr)
-        assert sum(1 for y in range(7, 12) if px_ext_am[y][128] == 3) == 1 and px_ext_am[11][128] == 3
+        _assert_plus_no_divider_or_title(px_ext_am, "unplug_20_am")
+        assert sum(1 for y in range(7, 12) if px_ext_am[y][132] == 3) == 1 and px_ext_am[11][132] == 3
         st["rtc"] = (2026, 12, 26, 12, 15, 0)
         em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
         assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
@@ -43303,8 +43521,9 @@ def verify_screensaver_rom_strict(
         px_ext_930 = _fb_2bpp_pixels(em, fb_ptr)
         assert sum(1 for y in range(41, 54) for x in range(101, 126) if px_ext_930[y][x] > 0) >= 25
         details.append(
-            f"PASS: SS-ROM-4 ({target_name}) un-stubbed 138x110 2bpp Plus render (top bar % + 6x10 vert battery, "
-            "y=30 12h AM/PM & 24h clock, locked-DB UTF-16LE Title/Artist '...' clip & YYYY-MM-DD fallback) verified."
+            f"PASS: SS-ROM-4/4b ({target_name}) Plus exact View 0x261D/0x334A header coordinate parity "
+            "(Play/Pause @(4,4), fixed Hold @(24,3), Batt Off @(112,4) 5-step chg, Batt On Pixo6 @(104,5,128,14) + "
+            "0x61B6..0x61B8 @(129,4), 0 y=18 divider pixels, 12h AM/PM & Title/Artist/Date) verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-ROM-4 ({target_name}): {exc}")
@@ -43398,13 +43617,14 @@ def verify_screensaver_rom_strict(
             symtab = elff.get_section_by_name(".symtab")
             all_sym_names = {s.name for s in symtab.iter_symbols() if s.name}
         assert "k_ss_18_lock" not in all_sym_names
+        assert "k_ss_12_bolt" not in all_sym_names and "k_ss_9_bolt" not in all_sym_names
         assert not any(n.startswith("__aeabi_") for n in all_sym_names)
         dis = subprocess.run(["arm-none-eabi-objdump", "-d", str(elf_path)], capture_output=True, text=True, check=True).stdout
         assert "\tblx\t" not in dis and " blx " not in dis
         if manifest is not None:
             if len(feat_set) == 1:
-                assert int(manifest["sections"]["rodata"]) < 512
-            assert int(manifest["remaining_tail_bytes"]) >= 12500
+                assert int(manifest["sections"]["rodata"]) < 1024
+            assert int(manifest["remaining_tail_bytes"]) >= 12000
         if target_name == "mini1g":
             assert 0x40016CA4 < 0x40018000
             m2g_osos_p = ROOT / "build" / "mini2g_141_enhanced_osos.bin"

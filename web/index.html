@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pixo Plus v1.3.2 — Browser Patcher (iPod mini 1G &amp; 2G)</title>
+<title>Pixo Plus v1.4.0 — Browser Patcher (iPod mini 1G &amp; 2G)</title>
 <style>
   body{font:16px/1.5 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#222}
   h1{font-size:1.5rem} code{background:#eee;padding:0 .25em;border-radius:3px}
@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<h1>Pixo Plus v1.3.2 — Browser Patcher</h1>
+<h1>Pixo Plus v1.4.0 — Browser Patcher</h1>
 <p>Patch <b>your own</b> stock <b>iPod mini 1st Gen or 2nd Gen</b> firmware with <b>47 enhancements</b> across <b>6 full UI languages</b>
 (English, Español, Deutsch, Français, Italiano, Português) without installing anything. Your file is auto-detected (1G vs 2G) and processed
 <b>locally in this page</b>; nothing is uploaded, and no Apple firmware is hosted here.</p>
@@ -36,15 +36,15 @@ Accepted formats: 32&nbsp;MiB MacPod dump, WinPod dump (41,094,144&nbsp;B), comp
 Stock 1.4.1 and Album-View pre-patched inputs give a bit-identical result.</p>
 
 <div class="hashes">
-  <b>Expected v1.3.2 SHA-256 readouts:</b><br>
+  <b>Expected v1.4.0 SHA-256 readouts:</b><br>
   <b>Mini 2G (Hardware-Tested):</b><br>
-  Patch (<code>pixo-plus-v1.3.2-mini2g.ipepatch</code>, 108,752&nbsp;B): <code>483f657d43a35cd040ca152e511061ad32dc0e22e82ff5f52b0a378de92a7704</code><br>
-  Expected <code>osos</code> (3,722,640&nbsp;B, any 2G input): <code>257506c88bf9b8bc3e8f1e90263fbaf5d61ad4f9f827fc90261d2d27f2f0167f</code><br>
-  Expected MacPod <code>mdfw</code> (32&nbsp;MiB, stock 2G input): <code>06c666f9af76449d939c6ef7630395de0967ebb0cd22d88e1f3570dae410325e</code><br><br>
+  Patch (<code>pixo-plus-v1.4.0-mini2g.ipepatch</code>, 108,726&nbsp;B): <code>5b56ed95642cfe5a394f42bfed0f32acb805e177b25cfdd25e85b2d88a81e93b</code><br>
+  Expected <code>osos</code> (3,722,920&nbsp;B, any 2G input): <code>fdb8772bb6706cb115c051f701ab89415cb9e893075f18ec65af02e866340079</code><br>
+  Expected MacPod <code>mdfw</code> (32&nbsp;MiB, stock 2G input): <code>53f52ccef6745f3bdaca6fc225558d32f99345ea1e5fc05993980b37b88a635c</code><br><br>
   <b>Mini 1G (Apple 3.1.4.1 / HP 6.1.4.1 — [Experimental]):</b><br>
-  Patch (<code>pixo-plus-v1.3.2-mini1g.ipepatch</code>, 109,244&nbsp;B): <code>57f16af706aa1d14db2de8102d040908398a480bcea246e1c1cd160381804b3b</code><br>
-  Expected <code>osos</code> (3,722,768&nbsp;B, any 1G input): <code>07059795fe7f9b708809557a33d0effa17e8ad5a3cc628f4dc6c9e67d14f84f9</code><br>
-  Expected compact <code>Firmware-3.2.6.1</code> / <code>6.2.6.1</code> (4,828,672&nbsp;B): <code>bf392335e2a59b553979e1b975f08e4e3adc5556ff88bf3f13181555fb471310</code>
+  Patch (<code>pixo-plus-v1.4.0-mini1g.ipepatch</code>, 108,813&nbsp;B): <code>f1216dd640efa1abdfcb2eafff7011c5a2c6db40f28f472226ad851788cc199d</code><br>
+  Expected <code>osos</code> (3,723,044&nbsp;B, any 1G input): <code>522837fdea07d9463472a735bbdaa84cada5c99e24bc9026cd50f22a9577b402</code><br>
+  Expected compact <code>Firmware-3.2.6.1</code> / <code>6.2.6.1</code> (4,829,184&nbsp;B): <code>b025a787e1a242e911ee888e0c6e2cb29af15b81cfcc25eac7e4e9e4d9f6bbb7</code>
 </div>
 
 <div id="exp-note" class="exp" hidden>
@@ -63,8 +63,8 @@ Stock 1.4.1 and Album-View pre-patched inputs give a bit-identical result.</p>
 <div id="log">Loading Python runtime (first load ~10 MB)…</div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
-const PATCH_2G_URL = "../dist/pixo-plus-v1.3.2-mini2g.ipepatch";
-const PATCH_1G_URL = "../dist/pixo-plus-v1.3.2-mini1g.ipepatch";
+const PATCH_2G_URL = "../dist/pixo-plus-v1.4.0-mini2g.ipepatch";
+const PATCH_1G_URL = "../dist/pixo-plus-v1.4.0-mini1g.ipepatch";
 const log = m => { document.getElementById("log").textContent = m; };
 let py, chosen = null;
 const drop = document.getElementById("drop"), fileEl = document.getElementById("file");
@@ -85,7 +85,7 @@ async function init() {
   py.FS.writeFile("/p_mini2g.ipepatch", await fetchBytes(PATCH_2G_URL));
   py.FS.writeFile("/p_mini1g.ipepatch", await fetchBytes(PATCH_1G_URL));
   py.runPython("import sys; sys.path.insert(0,'/')");
-  log("Ready (v1.3.2 — auto-detects iPod mini 1G & 2G). Choose your firmware file.");
+  log("Ready (v1.4.0 — auto-detects iPod mini 1G & 2G). Choose your firmware file.");
   go.disabled = !chosen;
 }
 function pick(f) {
