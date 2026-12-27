@@ -24,6 +24,7 @@ typedef signed int i32;
 
 #define CALL(addr, type) ((type)(addr))
 #define BYTE(p, n)       (*(volatile u8 *)((u8 *)(p) + (n)))
+#define HALF(p, n)       (*(volatile u16 *)((u8 *)(p) + (n)))
 #define WORD(p, n)       (*(volatile u32 *)((u8 *)(p) + (n)))
 #define PTR(p, n)        (*(void *volatile *)((u8 *)(p) + (n)))
 
@@ -99,9 +100,11 @@ typedef struct {
     u8  digits[4];      /* +0x20 */
     u8  draft[4];       /* +0x24 */
     u32 ui_timer[10];   /* +0x28: 40 B native Pixo Timer */
-    signed char wheel_accum; /* +0x50: de-accelerated signed detent accumulator */
-    u8  wheel_pad[3];   /* +0x51 */
-} ScreenLockState;      /* 84 bytes */
+    signed char wheel_accum;      /* +0x50: de-accelerated signed detent accumulator */
+    u8          focus_armed;      /* +0x51: 1 once focus_view 0x615A/0x615B observed */
+    u8          heal_swallow_key; /* +0x52: self-heal kDwn keycode swallowed on matching kUp */
+    u8          wheel_pad;        /* +0x53 */
+} ScreenLockState;                /* 84 bytes */
 
 _Static_assert(sizeof(ScreenLockState) == 84u, "ScreenLockState must be 84 bytes");
 
@@ -306,6 +309,8 @@ void screen_lock_reset_prefs(void) {
     g_sl.arm_after_save = 0u;
     g_sl.slot = 0u;
     g_sl.mode = SL_MODE_UNLOCK;
+    g_sl.focus_armed = 0u;
+    g_sl.heal_swallow_key = 0u;
     sl_zero_digits();
     sl_sync_modal_mask();
 }
@@ -382,6 +387,57 @@ void screen_lock_on_db_loaded(u8 *query, int load_rc) {
     (void)screen_lock_try_push_pending();
 }
 
+static __attribute__((noinline)) void sl_sync_focus_state(void *owner, int strict_focus) {
+    u8 *cur = owner ? (u8 *)PTR(owner, 0x24u) : (u8 *)0;
+    if (!cur && strict_focus != 0 && *(volatile u32 *)FW_A_10419D30 != 0u) {
+        u8 *vm = CALL(FW_A_0006966C, u8 *(*)(void))();
+        if (vm)
+            cur = (u8 *)PTR(vm, 0x24u);
+    }
+    if (cur) {
+        u32 vid = (u32)HALF(cur, 0x1Cu);
+        if (vid == SL_VIEW_LOCK_ID || vid == SL_BMP_LOCK_ID) {
+            g_sl.focus_armed = 1u;
+        } else if (vid != 0u && (strict_focus != 0 || g_sl.focus_armed != 0u)) {
+            g_sl.view_visible = 0u;
+            g_sl.focus_armed = 0u;
+        }
+    }
+    u8 *app = *(u8 *volatile *)FW_A_10419D18;
+    if (app && BYTE(app, 0x108u) == 0u) {
+        u8 *top = (u8 *)WORD(app, 0x104u);
+        if (top) {
+            u32 top_cmd = WORD(top, 0x08u);
+            if ((top_cmd & 3u) == 2u && top_cmd != SL_CMD_LOCK_SCREEN) {
+                g_sl.view_visible = 0u;
+                g_sl.focus_armed = 0u;
+            }
+        }
+    }
+}
+
+void screen_lock_on_screensaver_wake(void) {
+    if (g_screen_locked == 0u) {
+        sl_sync_modal_mask();
+        return;
+    }
+    void *owner = sl_renderer();
+    sl_sync_focus_state(owner, 1);
+    g_sl.mode = SL_MODE_UNLOCK;
+    g_sl.wheel_accum = 0;
+    g_sl.heal_swallow_key = 0u;
+    if (g_sl.view_visible == 0u) {
+        g_sl.pending_push = 1u;
+        sl_sync_modal_mask();
+        if (!screen_lock_try_push_pending())
+            sl_arm_timer_ms(10u);
+    } else {
+        g_sl.pending_push = 0u;
+        sl_sync_modal_mask();
+        sl_invalidate(owner);
+    }
+}
+
 void screen_lock_on_wake(void) {
     if (g_screen_locked == 0u) {
         sl_sync_modal_mask();
@@ -392,6 +448,7 @@ void screen_lock_on_wake(void) {
     g_sl.slot = 0u;
     g_sl.flash_kind = SL_FLASH_NONE;
     g_sl.arm_after_save = 0u;
+    g_sl.heal_swallow_key = 0u;
     sl_zero_digits();
     if (g_sl.view_visible == 0u) {
         g_sl.pending_push = 1u;
@@ -412,6 +469,8 @@ void screen_lock_on_disk_mode(void) {
     g_sl.flash_kind = SL_FLASH_NONE;
     g_sl.arm_after_save = 0u;
     g_sl.slot = 0u;
+    g_sl.focus_armed = 0u;
+    g_sl.heal_swallow_key = 0u;
     sl_zero_digits();
     sl_sync_modal_mask();
     if (was_locked != 0u)
@@ -500,15 +559,34 @@ int screen_lock_on_event(void *bf, void *app, void *ev) {
             is_wheel = 1;
     }
 
-    if (g_sl.pending_push != 0u && g_sl.view_visible == 0u)
-        (void)screen_lock_try_push_pending();
+    sl_sync_focus_state((void *)0, 0);
 
-    if (g_sl.view_visible == 0u) {
+    if (g_sl.heal_swallow_key != 0u) {
+        if (is_key_ev && key == (u32)g_sl.heal_swallow_key && ev_tag != SL_KDWN_4CC) {
+            if (ev_tag == SL_KUP_4CC)
+                g_sl.heal_swallow_key = 0u;
+            return 1;
+        }
+        if ((is_key_ev && ev_tag == SL_KDWN_4CC) || is_wheel)
+            g_sl.heal_swallow_key = 0u;
+    }
+
+    int was_displaced = (g_sl.view_visible == 0u) ? 1 : 0;
+    if (was_displaced) {
+        g_sl.pending_push = 1u;
+        sl_sync_modal_mask();
+        if (!screen_lock_try_push_pending())
+            sl_arm_timer_ms(10u);
         if (is_wheel) {
             sl_neutralize_wheel(ev, ev_tag);
             return 1;
         }
-        return is_key_ev ? 1 : 0;
+        if (is_key_ev) {
+            if (ev_tag == SL_KDWN_4CC)
+                g_sl.heal_swallow_key = (u8)key;
+            return 1;
+        }
+        return 0;
     }
 
     if (is_wheel)
@@ -688,6 +766,8 @@ int screen_lock_dispatch(u32 command, void *event) {
         }
         g_sl.slot = 0u;
         g_sl.flash_kind = SL_FLASH_NONE;
+        g_sl.focus_armed = 0u;
+        g_sl.heal_swallow_key = 0u;
         sl_zero_digits();
         g_sl.pending_push = 0u;
         sl_sync_modal_mask();
@@ -702,6 +782,8 @@ int screen_lock_dispatch(u32 command, void *event) {
         g_sl.arm_after_save = 0u;
         g_sl.slot = 0u;
         g_sl.flash_kind = SL_FLASH_NONE;
+        g_sl.focus_armed = 0u;
+        g_sl.heal_swallow_key = 0u;
         sl_zero_digits();
         g_sl.pending_push = 0u;
         sl_sync_modal_mask();
@@ -710,10 +792,22 @@ int screen_lock_dispatch(u32 command, void *event) {
     if (command == SL_CMD_LOCK_LEAVE) {
         sl_stop_timer();
         g_sl.view_visible = 0u;
+        g_sl.focus_armed = 0u;
         g_sl.flash_kind = SL_FLASH_NONE;
         g_sl.arm_after_save = 0u;
+        if (g_screen_locked != 0u) {
+            g_sl.pending_push = 1u;
+            sl_arm_timer_ms(10u);
+        }
         sl_sync_modal_mask();
         return sl_next_dispatch(command, event);
+    }
+    if (command == SL_CMD_LOCK_SCREEN &&
+        g_screen_locked == 0u && g_sl.mode == SL_MODE_UNLOCK && g_sl.flash_kind == SL_FLASH_NONE) {
+        g_sl.view_visible = 0u;
+        g_sl.focus_armed = 0u;
+        sl_sync_modal_mask();
+        return sl_pop_view();
     }
     if (command == SL_CMD_SELECT) {
         sl_commit_slot(sl_renderer());
@@ -738,19 +832,26 @@ int screen_lock_dispatch(u32 command, void *event) {
 
     int result = sl_next_dispatch(command, event);
     if (command == SL_CMD_LOCK_SCREEN && result) {
+        void *owner = sl_renderer();
         g_sl.view_visible = 1u;
         g_sl.wheel_accum = 0;
         g_sl.pending_push = 0u;
+        sl_sync_focus_state(owner, 0);
         sl_sync_modal_mask();
-        sl_invalidate(sl_renderer());
+        sl_invalidate(owner);
     }
     return result;
 }
 
 int screen_lock_ui_event(void *owner, void *event) {
+    if (g_screen_locked != 0u)
+        sl_sync_focus_state(owner, 0);
+
     if (event && WORD(event, 4u) == SL_TIME_4CC && PTR(event, 8u) == g_sl.ui_timer) {
         g_sl.timer_active = 0u;
-        if (g_screen_locked != 0u && g_sl.pending_push != 0u && g_sl.view_visible == 0u) {
+        if (g_screen_locked != 0u && g_sl.view_visible == 0u) {
+            g_sl.pending_push = 1u;
+            sl_sync_modal_mask();
             if (!screen_lock_try_push_pending())
                 sl_arm_timer_ms(20u);
             return 1;
@@ -767,8 +868,12 @@ int screen_lock_ui_event(void *owner, void *event) {
         return 1;
     }
 
-    if (g_screen_locked != 0u && g_sl.pending_push != 0u && g_sl.view_visible == 0u)
-        (void)screen_lock_try_push_pending();
+    if (g_screen_locked != 0u && g_sl.view_visible == 0u) {
+        g_sl.pending_push = 1u;
+        sl_sync_modal_mask();
+        if (!screen_lock_try_push_pending())
+            sl_arm_timer_ms(20u);
+    }
 
     if (g_sl.view_visible != 0u && event && WORD(event, 4u) == SL_WHEEL_4CC) {
         short delta = 0;

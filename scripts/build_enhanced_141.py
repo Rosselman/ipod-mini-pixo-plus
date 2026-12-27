@@ -6293,7 +6293,7 @@ def mutate_screensaver_resources(composer: PixoResourceComposer) -> dict:
         (0x6214, b"30s\x00"),
         (0x6215, b"1m\x00"),
         (0x6216, b"Classic\x00"),
-        (0x6217, b"Extended\x00"),
+        (0x6217, b"Plus\x00"),
     )
     for key, blob in str_entries:
         composer.put("Str ", key, blob, require_new=True)

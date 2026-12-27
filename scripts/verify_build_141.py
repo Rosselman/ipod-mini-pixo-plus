@@ -5157,7 +5157,7 @@ def audit_resources(
             (0x6214, b"30s\x00"),
             (0x6215, b"1m\x00"),
             (0x6216, b"Classic\x00"),
-            (0x6217, b"Extended\x00"),
+            (0x6217, b"Plus\x00"),
         ):
             so_ss, sz_ss = strs.get(sid, (0, 0))
             if sz_ss == 0 or enhanced_osos[so_ss : so_ss + sz_ss] != exp_b:
@@ -6642,6 +6642,7 @@ def audit_elf_and_hooks(
             text_bytes = text_sec.data()
             symtab = elf.get_section_by_name(".symtab")
             symbols: dict[str, int] = {}
+            func_ranges: list[tuple[int, int]] = []
             thumb_syms: list[str] = []
             undef_syms: list[str] = []
             libgcc_syms: list[str] = []
@@ -6651,8 +6652,13 @@ def audit_elf_and_hooks(
                 if sym["st_shndx"] == "SHN_UNDEF":
                     undef_syms.append(sym.name)
                 else:
-                    if sym["st_info"]["type"] == "STT_FUNC" and (sym["st_value"] & 1):
-                        thumb_syms.append(sym.name)
+                    if sym["st_info"]["type"] == "STT_FUNC":
+                        s_val = int(sym["st_value"])
+                        s_sz = int(sym["st_size"])
+                        if s_val & 1:
+                            thumb_syms.append(sym.name)
+                        if s_sz > 0:
+                            func_ranges.append((s_val & ~1, (s_val & ~1) + s_sz))
                     symbols[sym.name] = int(sym["st_value"])
                 if sym.name in ("memcpy", "memset") or any(
                     sym.name.startswith(pfx)
@@ -6708,6 +6714,24 @@ def audit_elf_and_hooks(
                 ok = False
                 details.append("FAIL: gapless_trim_publish missing inline position < -1024 overflow guard")
 
+        # Identify intra-function GCC ARM switch jump-table slots (`ldrls pc, [pc, Rm, lsl #2]`)
+        # so legitimate targets inside our own .text cave (>= 0x0035BA78) are not mistaken for
+        # upstream 3.1.1 tail-cave literals.
+        intra_func_jtab_offs: set[int] = set()
+        for f_start, f_end in func_ranges:
+            f_off0 = max(0, f_start - TEXT_BASE)
+            f_off1 = min(len(text_bytes), f_end - TEXT_BASE)
+            for j_off in range(f_off0, f_off1 - 8, 4):
+                if (word(text_bytes, j_off) & 0xFFFFFFF0) == 0x979FF100:
+                    t_off = j_off + 8
+                    while t_off + 4 <= f_off1:
+                        t_val = word(text_bytes, t_off)
+                        if (t_val & 3) == 0 and f_start <= t_val < f_end:
+                            intra_func_jtab_offs.add(t_off)
+                            t_off += 4
+                        else:
+                            break
+
         # Scan every 32-bit word in .text/.rodata for PP5020 unshifted IRAM or 3.1.1 denylist addresses
         bad_iram: list[tuple[int, int]] = []
         bad_311: list[tuple[int, int]] = []
@@ -6716,7 +6740,7 @@ def audit_elf_and_hooks(
             vaddr = TEXT_BASE + off
             if 0x40015000 <= val <= 0x40017FFF:
                 bad_iram.append((vaddr, val))
-            if val in DENYLIST_311_ADDRS:
+            if val in DENYLIST_311_ADDRS and off not in intra_func_jtab_offs:
                 bad_311.append((vaddr, val))
 
         if bad_iram:
@@ -35696,8 +35720,8 @@ def verify_settings_submenus_rom_strict(
             if len(feat_set) == 1:
                 assert int(sec_m["text"]) == 0 and int(sec_m["rodata"]) == 0 and int(sec_m["bss"]) == 0 and int(sec_m["elf_bytes"]) == 0
             elif feat_set == set(build_enhanced_141.DEFAULT_FEATURES.split(",")):
-                exp_txt = 160344 if target_name == "mini2g" else 160300
-                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9096 and int(sec_m["bss"]) == 34216
+                exp_txt = 161876 if target_name == "mini2g" else 161832
+                assert int(sec_m["text"]) == exp_txt and int(sec_m["rodata"]) == 9132 and int(sec_m["bss"]) == 34216
 
         assert 0 < max_excursion < 2560
         details.append(
@@ -41934,8 +41958,8 @@ def verify_screensaver_rom_strict(
         assert _send_ui_ev(em, st, env, ev_tm) == (True, 1)
         assert em.read32(g_ss_act) == 1 and (em.read8(mm) & 0x20) == 0x20
         px_h2 = _fb_2bpp_pixels(em, int(env["fb_ptr"]))
-        # Classic Hold ON + Battery % Off: gx = (138 - (11 + 14 + 42)) // 2 = 35, 11x15 2bpp padlock @ (35, 64..78)
-        lock_shades = {px_h2[y][x] for y in range(64, 79) for x in range(35, 46)}
+        # Classic Hold ON + Battery % Off: gx = (138 - (14 + 14 + 42)) // 2 = 34, 14x18 2bpp padlock @ (34, 63..80)
+        lock_shades = {px_h2[y][x] for y in range(63, 81) for x in range(34, 48)}
         assert {1, 2, 3} <= lock_shades, f"Expected 2bpp anti-aliased padlock shades 1/2/3, got {lock_shades}"
 
         # Mash all 5 buttons + Type-1 & Type-2 wheel while Hold ON; verify 'F' (0x46) still passes through
@@ -41967,7 +41991,7 @@ def verify_screensaver_rom_strict(
         assert _send_ui_ev(em, st, env, ev_hoff)[0] is False  # forwarded to stock 0x07B380!
         assert em.read32(g_ss_act) == 0 and em.read8(mm) == 0 and int(st["root_invs"]) == invs0 + 1
         details.append(
-            f"PASS: SS-HOLD-2 ({target_name}) Hold ON entry (11x15 2bpp padlock), 5-button + Type-1/2 wheel pocket mash swallowed, "
+            f"PASS: SS-HOLD-2 ({target_name}) Hold ON entry (14x18 2bpp padlock), 5-button + Type-1/2 wheel pocket mash swallowed, "
             "100ms HoldThread debounce untouched & 0x33000011 Hold OFF passthrough wake verified."
         )
     except (AssertionError, RuntimeError) as exc:
@@ -41997,10 +42021,10 @@ def verify_screensaver_rom_strict(
         assert _send_ui_ev(em, st, env, ev_hon)[0] is False  # forwarded to stock!
         assert em.read32(g_ss_act) == 1 and st["bl_wakes"] == 0  # stays active, backlight stays OFF!
         px_locked = _fb_2bpp_pixels(em, int(env["fb_ptr"]))
-        # Padlock replaced Play in-place at gx=35..45 (no 3rd icon; x=0..34 & gap x=46..59 are 100% white!)
-        assert {1, 2, 3} <= {px_locked[y][x] for y in range(64, 79) for x in range(35, 46)}
-        assert all(px_locked[y][x] == 0 for y in range(60, 84) for x in range(0, 35))
-        assert all(px_locked[y][x] == 0 for y in range(60, 84) for x in range(46, 60))
+        # Padlock replaced Play in-place at gx=34..47, y=63..80 (no 3rd icon; x=0..33 & gap x=48..61 are 100% white!)
+        assert {1, 2, 3} <= {px_locked[y][x] for y in range(63, 81) for x in range(34, 48)}
+        assert all(px_locked[y][x] == 0 for y in range(60, 84) for x in range(0, 34))
+        assert all(px_locked[y][x] == 0 for y in range(60, 84) for x in range(48, 62))
 
         # Mash buttons/wheel while locked -> slide Hold OFF -> immediate first-click & wheel responsiveness!
         ev_kd = em.alloc(0x20); em.write32(ev_kd + 4, 0x6B44776E); em.write32(ev_kd + 16, 0x6F << 16)
@@ -42016,7 +42040,7 @@ def verify_screensaver_rom_strict(
         assert _send_bl_ev(em, st, env, ev_kup)[0] is False
         assert _send_bl_ev(em, st, env, ev_wl)[0] is False and em.read16(ev_wl + 10) == 5
         details.append(
-            f"PASS: SS-HOLD-3 ({target_name}) Hold ON while active swaps Play->11x15 Padlock in-place (backlight OFF), "
+            f"PASS: SS-HOLD-3 ({target_name}) Hold ON while active swaps Play->14x18 Padlock in-place (backlight OFF), "
             "absorbs pocket mashing, wakes on Hold OFF & passes very next click/wheel on 1st try."
         )
     except (AssertionError, RuntimeError) as exc:
@@ -42086,8 +42110,29 @@ def verify_screensaver_rom_strict(
             sl_scr = next(aid for aid, (_, _, _, bc) in t_funcs_sl.items() if _tcmd_call(1718, _tcmd_int(0x615A)) in bc)
             sl_cmd_turn_on = (sl_scr - 3) * 4 + 2
             sl_cmd_set_combo = (sl_scr - 2) * 4 + 2
+            sl_cmd_lock_open = (sl_scr - 1) * 4 + 2
             sl_cmd_lock_screen = sl_scr * 4 + 2
             sl_cmd_lock_leave = (sl_scr + 1) * 4 + 2
+            sl_cmd_select = (sl_scr + 2) * 4 + 2
+            sl_cmd_pop = (sl_scr + 7) * 4 + 2
+
+            def _sl_vm_send(e: ARMv4TEmu) -> None:
+                cmd_v = e.regs[0]
+                st["cmds"].append(cmd_v)
+                if cmd_v == sl_cmd_lock_open:
+                    e.write16(env["focus_view"] + 0x1C, 0x615A)
+                    sr = list(e.regs)
+                    e.reset_regs(); e.regs[13] = sr[13] - 0x80
+                    e.regs[0], e.regs[1] = sl_cmd_lock_screen, 0
+                    e.run(syms["screen_lock_dispatch"])
+                    e.regs = sr
+                elif cmd_v == sl_cmd_pop:
+                    e.write16(env["focus_view"] + 0x1C, 0x261E)
+                e.regs[0] = 1
+
+            em.stubs[A["send_cmd"]] = _sl_vm_send
+            em.stubs[A["script_disp_stock"]] = _sl_vm_send
+            em.write32(env["ui"] + 0x19B4, 1)
 
             em.write8(env["prefs"] + 0xB22, 0x90)  # pin_set=1 (0x80) + Timer=15s (0x10)
             em.write8(env["prefs"] + 0xB23, 0x12); em.write8(env["prefs"] + 0xB29, 0x34)
@@ -42099,44 +42144,80 @@ def verify_screensaver_rom_strict(
             assert env["call"](syms["screensaver_is_inhibited"]) == 1
 
             # Settled locked PIN tumbler (View 0x615A, mask == 0x01) -> Screensaver overlays (mask == 0x21)
+            st["play_state"] = 1
             env["call"](syms["screen_lock_dispatch"], sl_cmd_turn_on, 0)
-            env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_screen, 0)
-            em.write16(env["focus_view"] + 0x1C, 0x615A)
-            assert em.read32(g_sl_locked) == 1 and em.read8(mm) == 0x01
+            assert em.read32(g_sl_locked) == 1 and em.read32(g_sl + 0x00) == 1 and em.read8(mm) == 0x01
+            assert em.read16(env["focus_view"] + 0x1C) == 0x615A
             assert env["call"](syms["screensaver_is_inhibited"]) == 0
             env["call"](syms["screensaver_activate"])
             assert em.read32(g_ss_act) == 1 and (em.read8(mm) & 0x21) == 0x21
 
-            # Wake via Select click -> returns straight to locked 0-0-0-0 PIN tumbler (mask == 0x01, zero PIN bypass!)
+            # SS-HOLD-5b-1: Stock MediaUI Now Playing (View 0x261E) displaces View 0x615A (view_visible=0) while music plays
+            # & user already entered digit 1 at slot 0 -> wake via Select re-pushes View 0x615A preserving digits & slot!
+            em.write8(g_sl + 0x20, 1); em.write32(g_sl + 0x14, 1)
+            env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_leave, 0)
+            em.write16(env["focus_view"] + 0x1C, 0x261E)
+            assert em.read32(g_sl + 0x00) == 0 and em.read16(env["focus_view"] + 0x1C) == 0x261E
+            st["cmds"].clear()
             ev_sel = em.alloc(0x20); em.write32(ev_sel + 4, 0x6B44776E); em.write32(ev_sel + 16, 0x6F << 16)
             assert _send_bl_ev(em, st, env, ev_sel) == (True, 1)
             em.write32(ev_sel + 4, 0x6B557020)
             assert _send_bl_ev(em, st, env, ev_sel) == (True, 1)
             assert em.read32(g_ss_act) == 0 and em.read8(mm) == 0x01 and em.read32(g_sl_locked) == 1
-            assert [em.read8(g_sl + 0x20 + i) for i in range(4)] == [0, 0, 0, 0]
+            assert sl_cmd_lock_open in st["cmds"] and em.read32(g_sl + 0x00) == 1
+            assert em.read16(env["focus_view"] + 0x1C) == 0x615A
+            assert [em.read8(g_sl + 0x20 + i) for i in range(4)] == [1, 0, 0, 0] and em.read32(g_sl + 0x14) == 1
             # Next button press is caught by Screen Lock PIN tumbler (not deadlocked, not leaked to OS!)
             ev_nx = em.alloc(0x20); em.write32(ev_nx + 4, 0x6B44776E); em.write32(ev_nx + 16, 0x5A << 16)
             assert _send_bl_ev(em, st, env, ev_nx) == (True, 1)
 
-            # Re-overlay & wake via Hold ON -> Hold OFF -> still locked on View 0x615A!
+            # SS-HOLD-5b-2: Re-overlay & displace ViewMgr focus directly to Now Playing (0x261E) without lock_leave,
+            # wake via Hold ON -> Hold OFF (0x33000011) -> re-pushes View 0x615A -> Wheel + Select unlocks PIN 1-2-3-4 cleanly!
             env["call"](syms["screensaver_activate"])
             _set_hold_hw(em, env, 1)
             ev_hon = em.alloc(0x20); em.write32(ev_hon + 4, 0x33000010)
             ev_hoff = em.alloc(0x20); em.write32(ev_hoff + 4, 0x33000011)
             assert _send_ui_ev(em, st, env, ev_hon)[0] is False and em.read32(g_ss_act) == 1
+            em.write16(env["focus_view"] + 0x1C, 0x261E)
+            st["cmds"].clear()
             _set_hold_hw(em, env, 0)
             assert _send_ui_ev(em, st, env, ev_hoff)[0] is False
             assert em.read32(g_ss_act) == 0 and em.read8(mm) == 0x01 and em.read32(g_sl_locked) == 1
+            assert sl_cmd_lock_open in st["cmds"] and em.read16(env["focus_view"] + 0x1C) == 0x615A and em.read32(g_sl + 0x00) == 1
+            # Complete all 4 PIN digits 1, 2, 3, 4 (reset to 0-0-0-0 on 0x33000011 Hold OFF) via real Wheel detents + Select!
+            wev_sl = em.alloc(0x20); em.write32(wev_sl, 1); em.write32(wev_sl + 4, 0x5765656C); em.write16(wev_sl + 10, 1)
+            for want_d in (1, 2, 3, 4):
+                for _ in range(want_d * 3):
+                    assert env["call"](syms["screen_lock_ui_event"], env["owner"], wev_sl) == 1
+                assert env["call"](syms["screen_lock_dispatch"], sl_cmd_select, 0) == 1
+            assert em.read32(g_sl_locked) == 0 and sl_cmd_pop in st["cmds"] and em.read16(env["focus_view"] + 0x1C) == 0x261E
+            env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_leave, 0)
+            assert em.read8(mm) == 0x00
+            # Orphaned sl_lock_screen underneath Now Playing auto-pops on MENU instead of showing ghost PIN screen!
+            st["cmds"].clear()
+            env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_screen, 0)
+            assert sl_cmd_pop in st["cmds"] and em.read32(g_sl + 0x00) == 0
+
+            # SS-HOLD-5b-3: Direct screen_lock_on_event self-heal when view_visible==0 while Screensaver is inactive
+            env["call"](syms["screen_lock_dispatch"], sl_cmd_turn_on, 0)
+            em.write32(g_sl + 0x00, 0); em.write32(g_sl + 0x04, 0); em.write16(env["focus_view"] + 0x1C, 0x261E)
+            st["cmds"].clear()
+            em.write32(ev_sel + 4, 0x6B44776E)
+            assert _send_bl_ev(em, st, env, ev_sel) == (True, 1)
+            assert sl_cmd_lock_open in st["cmds"] and em.read32(g_sl + 0x00) == 1 and em.read16(env["focus_view"] + 0x1C) == 0x615A
+            em.write32(ev_sel + 4, 0x6B557020)
+            assert _send_bl_ev(em, st, env, ev_sel) == (True, 1) and em.read32(g_sl + 0x14) == 0
+            em.write32(ev_sel + 4, 0x6B44776E)
+            assert _send_bl_ev(em, st, env, ev_sel)[0] is False  # very next Select passes straight to View 0x615A!
 
             # Unlocked Set Combination modal inhibits Screensaver!
             em.write32(g_sl_locked, 0)
             env["call"](syms["screen_lock_dispatch"], sl_cmd_set_combo, 0)
-            env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_screen, 0)
             assert em.read32(g_sl_locked) == 0 and env["call"](syms["screensaver_is_inhibited"]) == 1
             env["call"](syms["screen_lock_dispatch"], sl_cmd_lock_leave, 0)
             details.append(
-                f"PASS: SS-HOLD-5 ({target_name}) Screen Lock 0x615A overlay (mask 0x21->0x01, 0 PIN bypass, 0 deadlock) "
-                "& unlocked PIN setup inhibition verified."
+                f"PASS: SS-HOLD-5/5b ({target_name}) Screen Lock 0x615A displacement recovery over Now Playing (0x261E), "
+                "screen_lock_on_event self-heal, Wheel+Select PIN unlock & unlocked setup inhibition verified."
             )
         except (AssertionError, RuntimeError) as exc:
             ok = False; details.append(f"FAIL: SS-HOLD-5 ({target_name}): {exc}")
@@ -42257,6 +42338,8 @@ def verify_screensaver_rom_strict(
                     lt = _read_cstr(_call(A["get_left_text"], mi))
                     rt = _read_cstr(_call(A["get_right_text"], mi))
                     assert lt and rt
+                    if row_j == 1 and st_b43 == 0x04:
+                        assert rt == "Plus", f"{lcode} Str 0x6217 expected 'Plus', got {rt!r}"
                     for fn_obj in fonts.values():
                         assert not fn_obj.measure(lt)[1] and not fn_obj.measure(rt)[1]
                     w10 = f10.measure(lt)[0] + 6 + f10.measure(rt)[0]
@@ -42569,20 +42652,27 @@ def verify_screensaver_rom_strict(
             assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=6_000_000) == 1
             return _fb_2bpp_pixels(em, fb_ptr)
 
-        # 1. 12h vs 24h anti-aliased BMap clock @ y=22..45 (9:05 12h x=40..96 vs 09:05 24h x=32..104; 16:05 -> 4:05 vs 16:05)
-        px_12h = _render_classic(9, 5, is_24h=0, play_st=1, hold_on=0, batt_pct_on=0)
-        px_24h = _render_classic(9, 5, is_24h=1, play_st=1, hold_on=0, batt_pct_on=0)
-        assert all(px_12h[y][x] == 0 for y in range(22, 46) for x in list(range(0, 40)) + list(range(97, 138)))
+        # 1. 12h (with Espy 9B AM/PM @ x=clock_right+4, base=43) vs 24h (0 AM/PM pixels) anti-aliased BMap clock @ y=22..45
+        px_12h = _render_classic(9, 30, is_24h=0, play_st=1, hold_on=0, batt_pct_on=0)   # 9:30 AM (3 digits x=40..96, AM @ x=101..)
+        px_24h = _render_classic(9, 30, is_24h=1, play_st=1, hold_on=0, batt_pct_on=0)   # 09:30 (4 digits x=32..104, no AM/PM)
+        assert all(px_12h[y][x] == 0 for y in range(22, 46) for x in range(0, 40))
+        assert sum(1 for y in range(33, 46) for x in range(101, 126) if px_12h[y][x] > 0) >= 25, "Missing 12h AM glyph on Classic 9:30!"
+        assert all(px_24h[y][x] == 0 for y in range(22, 48) for x in range(106, 138)), "24h mode drew unexpected AM/PM pixels on Classic!"
         assert sum(1 for y in range(22, 46) for x in range(32, 40) if px_24h[y][x] > 0) > 20
         assert any(px_12h[y][x] in (1, 2) for y in range(22, 46) for x in range(40, 97)), "Missing 2bpp anti-aliased clock shades!"
-        px_pm12 = _render_classic(16, 5, is_24h=0, play_st=0, hold_on=0, batt_pct_on=0)
-        px_pm24 = _render_classic(16, 5, is_24h=1, play_st=0, hold_on=0, batt_pct_on=0)
-        assert all(px_pm12[y][x] == 0 for y in range(22, 46) for x in range(0, 40))
-        assert sum(1 for y in range(22, 46) for x in range(32, 40) if px_pm24[y][x] > 0) > 15
+
+        px_am0 = _render_classic(0, 15, is_24h=0, play_st=0, hold_on=0, batt_pct_on=0)   # 12:15 AM (4 digits x=32..104, AM @ x=109..)
+        px_pm0 = _render_classic(12, 15, is_24h=0, play_st=0, hold_on=0, batt_pct_on=0)  # 12:15 PM (4 digits x=32..104, PM @ x=109..)
+        px_pm12 = _render_classic(12, 30, is_24h=0, play_st=0, hold_on=0, batt_pct_on=0) # 12:30 PM
+        px_pm22 = _render_classic(22, 42, is_24h=0, play_st=0, hold_on=0, batt_pct_on=0) # 10:42 PM
+        px_pm24 = _render_classic(22, 42, is_24h=1, play_st=0, hold_on=0, batt_pct_on=0) # 22:42 (24h, 0 AM/PM pixels)
+        for lbl_c, px_c in (("00:15 AM", px_am0), ("12:30 PM", px_pm12), ("22:42 PM", px_pm22)):
+            assert sum(1 for y in range(33, 46) for x in range(109, 134) if px_c[y][x] > 0) >= 25, f"Missing AM/PM on Classic {lbl_c}"
+            assert all(px_c[y][x] == 0 for y in range(33, 46) for x in range(134, 138)), f"AM/PM clipped right margin on {lbl_c}"
+        assert [row[109:132] for row in px_am0[33:46]] != [row[109:132] for row in px_pm0[33:46]], "12:15 AM vs 12:15 PM must differ!"
+        assert all(px_pm24[y][x] == 0 for y in range(22, 48) for x in range(106, 138))
 
         # 2. Unlocked Playing vs Paused vs Hold ON (Battery % Off: 42x20 gauge with shade-2 fill)
-        # Playing unlocked (left_w=16, gap=14, right_w=42 -> gx=33, rx=63): 16x17 Play @ x=33..48, 14px blank gap x=49..62, 42x20 gauge @ x=63..104
-        # Wait: (138 - (16 + 14 + 42)) // 2 == (138 - 72) // 2 == 33! Wait: earlier Play had left_w=16 -> 138-72=66 -> 66//2 = 33? No, 66/2 = 33! Wait: 16+14+42 = 72, 138-72 = 66, 66/2 = 33! Wait why did SS-HOLD-3 see col 34 & 49? Let's check: 16+14+42=72 -> 138-72=66 -> gx=33..48! (In SS-HOLD-3 col 33 has 17 rows, col 34 has 15, col 48 has 1? Wait: w = 1 + (8*15)/8 = 16 -> x=33..48 -> col 48 has 1 apex row, col 49 is gap!)
         gx_play, rx_play = (138 - (16 + 14 + 42)) // 2, (138 - (16 + 14 + 42)) // 2 + 30
         assert sum(1 for y in range(63, 80) if px_12h[y][gx_play] == 3) == 17
         assert sum(1 for y in range(63, 80) if px_12h[y][gx_play + 15] == 3) == 1 and px_12h[71][gx_play + 15] == 3
@@ -42595,36 +42685,69 @@ def verify_screensaver_rom_strict(
         assert all(px_pm12[y][x] == 0 for y in range(63, 81) for x in range(gx_pau + 5, gx_pau + 9))
         assert all(px_pm12[y][x] == 0 for y in range(60, 84) for x in range(gx_pau + 14, rx_pau))
 
-        # Hold ON (Playing vs Paused): 11x15 2bpp Padlock replaces Play/Pause in-place (gx=35, rx=60); left slot bit-identical!
+        # Hold ON (Playing vs Paused): 14x18 2bpp Padlock replaces Play/Pause in-place (gx=34, y=63..80, rx=62); left slot bit-identical!
         px_lk_play = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=0, pct=73, ext=1, chg=1)
         px_lk_pau = _render_classic(12, 34, is_24h=1, play_st=0, hold_on=1, batt_pct_on=0, pct=73, ext=1, chg=1)
         assert px_lk_play == px_lk_pau, "Classic Hold ON must render identically whether Playing or Paused (2-slot in-place lock)!"
-        exp_lock_rows = (
-            (0x02, 0xFE, 0x00), (0x0B, 0xDF, 0x80), (0x0F, 0x47, 0xC0),
-            (0x0F, 0x03, 0xC0), (0x0F, 0x03, 0xC0), (0x0F, 0x03, 0xC0), (0x0F, 0x03, 0xC0),
-            (0xBF, 0xFF, 0xF8), (0xFF, 0xFF, 0xFC), (0xFF, 0xFF, 0xFC), (0xFF, 0xFF, 0xFC),
-            (0xFF, 0xFF, 0xFC), (0xFF, 0xFF, 0xFC), (0xFF, 0xFF, 0xFC), (0xBF, 0xFF, 0xF8),
+        exp_lock_14x18 = (
+            "    .####.    ",
+            "   :######:   ",
+            "   ##:..:##   ",
+            "   ##.  .##   ",
+            "   ##    ##   ",
+            "   ##    ##   ",
+            "   ##    ##   ",
+            "   ##    ##   ",
+            ":############:",
+            "##############",
+            "##############",
+            "##############",
+            "##############",
+            "##############",
+            "##############",
+            "##############",
+            "##############",
+            ":############:",
         )
-        gx_lk, rx_lk = (138 - (11 + 14 + 42)) // 2, (138 - (11 + 14 + 42)) // 2 + 25
-        for ry, (b0, b1, b2) in enumerate(exp_lock_rows):
-            v24 = (b0 << 16) | (b1 << 8) | b2
-            want_row = [(v24 >> (22 - 2 * rx_i)) & 3 for rx_i in range(11)]
-            got_row = [px_lk_play[64 + ry][gx_lk + rx_i] for rx_i in range(11)]
-            assert got_row == want_row, f"11x15 2bpp padlock row {ry} mismatch: {got_row} != {want_row}"
-        assert all(px_lk_play[y][x] == 0 for y in range(60, 84) for x in list(range(0, gx_lk)) + list(range(gx_lk + 11, rx_lk)))
-        # Charging bolt inside 42x20 gauge (shade-3 bolt pixels inside gauge interior!)
+        ch_to_sh = {" ": 0, ".": 1, ":": 2, "#": 3}
+        gx_lk, rx_lk = (138 - (14 + 14 + 42)) // 2, (138 - (14 + 14 + 42)) // 2 + 28
+        for ry, rstr in enumerate(exp_lock_14x18):
+            want_row = [ch_to_sh[c] for c in rstr]
+            got_row = [px_lk_play[63 + ry][gx_lk + rx_i] for rx_i in range(14)]
+            assert got_row == want_row, f"14x18 2bpp padlock row {ry} mismatch: {got_row} != {want_row}"
+        assert all(px_lk_play[y][x] == 0 for y in range(60, 84) for x in list(range(0, gx_lk)) + list(range(gx_lk + 14, rx_lk)))
         assert sum(1 for y in range(66, 78) for x in range(rx_lk + 14, rx_lk + 26) if px_lk_play[y][x] == 3) >= 20
 
-        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): Chicago 12 "73%" on battery vs "73%" + 9x12 bolt when charging
-        px_pct_bat = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=73, ext=0, chg=0)
-        px_pct_chg = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=73, ext=1, chg=1)
-        assert sum(1 for y in range(62, 82) for x in range(55, 115) if px_pct_bat[y][x] == 2) == 0  # no 42x20 shade-2 bar!
-        ink_bat = sum(1 for y in range(64, 80) for x in range(40, 115) if px_pct_bat[y][x] > 0)
-        ink_chg = sum(1 for y in range(64, 80) for x in range(40, 115) if px_pct_chg[y][x] > 0)
-        assert ink_chg >= ink_bat + 12, f"Expected 9x12 bolt ink in Battery % On charging ({ink_chg} vs {ink_bat})"
+        # 3. Battery % On (prefs[0xB43] bit 0 = 0x01): Chicago 12 "XX%" + 10x18 vertical battery (@ y=63..80) [+ 9x12 bolt]
+        f_chic = fonts["Chicago12"]
+        pw_20 = f_chic.measure("20%")[0]
+        pw_90 = f_chic.measure("90%")[0]
+        px_pct_20 = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=20, ext=0, chg=0)
+        px_pct_90 = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=90, ext=0, chg=0)
+        px_pct_chg = _render_classic(12, 34, is_24h=1, play_st=1, hold_on=1, batt_pct_on=1, pct=90, ext=1, chg=1)
+        assert sum(1 for y in range(62, 82) for x in range(55, 115) if px_pct_90[y][x] == 2) == 0  # no 42x20 shade-2 horizontal bar!
+        gx_90 = (138 - (14 + 14 + (pw_90 + 14))) // 2
+        rx_90 = gx_90 + 28
+        bx_90 = rx_90 + pw_90 + 4
+        assert sum(1 for y in range(65, 80) for x in range(rx_90, rx_90 + pw_90) if px_pct_90[y][x] > 0) >= 30  # "90%" text ink
+        # 10x18 vertical battery geometry: 4x2 cap @ y=63..64, 10x16 body border @ y=65..80, 1px white inner margin, bottom-up fill
+        assert all(px_pct_90[y][bx_90 + c] == 3 for y in (63, 64) for c in (3, 4, 5, 6))
+        assert all(px_pct_90[y][bx_90 + c] == 0 for y in (63, 64) for c in (0, 1, 2, 7, 8, 9))
+        assert all(px_pct_90[65][bx_90 + c] == 3 and px_pct_90[80][bx_90 + c] == 3 for c in range(10))
+        assert all(px_pct_90[y][bx_90] == 3 and px_pct_90[y][bx_90 + 9] == 3 for y in range(66, 80))
+        assert all(px_pct_90[y][bx_90 + 1] == 0 and px_pct_90[y][bx_90 + 8] == 0 for y in range(66, 80))
+        assert all(px_pct_90[66][bx_90 + c] == 0 and px_pct_90[79][bx_90 + c] == 0 for c in range(1, 9))
+        gx_20 = (138 - (14 + 14 + (pw_20 + 14))) // 2
+        bx_20 = gx_20 + 28 + pw_20 + 4
+        fill_90 = sum(1 for y in range(67, 79) if px_pct_90[y][bx_90 + 4] == 3)
+        fill_20 = sum(1 for y in range(67, 79) if px_pct_20[y][bx_20 + 4] == 3)
+        assert fill_90 == 11 and fill_20 == 2 and px_pct_20[78][bx_20 + 4] == 3 and px_pct_20[75][bx_20 + 4] == 0
+        ink_90 = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_90[y][x] > 0)
+        ink_chg = sum(1 for y in range(63, 81) for x in range(20, 125) if px_pct_chg[y][x] > 0)
+        assert ink_chg >= ink_90 + 12, f"Expected 9x12 bolt ink in Battery % On charging ({ink_chg} vs {ink_90})"
         details.append(
-            f"PASS: SS-ROM-3 ({target_name}) un-stubbed 138x110 2bpp Classic render (12h/24h BMap clock @ y=22, "
-            "mutually exclusive [Play | Pause | 11x15 2bpp Padlock] + [Battery % Off 42x20 gauge | On Chicago 12 % + bolt]) verified."
+            f"PASS: SS-ROM-3 ({target_name}) un-stubbed 138x110 2bpp Classic render (12h AM/PM & 24h BMap clock @ y=22, "
+            "mutually exclusive [Play | Pause | 14x18 2bpp Padlock] + [Battery % Off 42x20 | On Chicago 12 % + 10x18 vert battery]) verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-ROM-3 ({target_name}): {exc}")
@@ -42647,10 +42770,11 @@ def verify_screensaver_rom_strict(
         assert sum(1 for y in range(4, 14) for x in range(6, 14) if px_ext0[y][x] > 0) >= 20
         assert sum(1 for y in range(4, 14) for x in range(107, 132) if px_ext0[y][x] > 0) >= 40
         assert sum(1 for y in range(30, 54) for x in range(32, 105) if px_ext0[y][x] > 0) > 200
+        assert all(px_ext0[y][x] == 0 for y in range(30, 56) for x in range(106, 138)), "24h Plus drew unexpected AM/PM pixels!"
         assert sum(1 for y in range(80, 93) for x in range(35, 103) if px_ext0[y][x] > 0) > 60
 
-        # Playing + long UTF-16LE Title (>130 px -> '...' ellipsis within x=4..134) + Artist under query+0xA70 DB lock
-        t_raw = "Symphonic Extended Dashboard Very Long Track Title Test".encode("utf-16le")
+        # Playing + 12h AM/PM (@ y=30, base=51) + Battery % On ([bolt] XX% + 6x10 vertical mini-battery @ x=126..131, y=4..13)
+        t_raw = "Symphonic Plus Dashboard Very Long Track Title Test".encode("utf-16le")
         a_raw = "Boards of Canada".encode("utf-16le")
         t_ptr, a_ptr = em.alloc(len(t_raw) + 4), em.alloc(len(a_raw) + 4)
         em.write_bytes(t_ptr, t_raw); em.write_bytes(a_ptr, a_raw)
@@ -42660,20 +42784,48 @@ def verify_screensaver_rom_strict(
         em.write32(item_e + 0x00, env["queue"]); em.write32(item_e + 0x20, trk_e)
         em.write32(env["audio"] + 0x2A8, item_e)
         st["play_state"] = 1
-        em.write8(env["prefs"] + 0xB43, 0x05)  # Extended + Battery % On
+        em.write8(env["prefs"] + 0xB24, 0)     # 12h mode -> AM/PM active!
+        em.write8(env["prefs"] + 0xB43, 0x05)  # Plus + Battery % On
         env["seed_batt"](88, 1, 1)
+        st["rtc"] = (2026, 12, 26, 22, 42, 0)  # 10:42 PM
         st["db_locks"] = st["db_unlocks"] = 0
         em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
         assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
         assert st["db_locks"] == 1 and st["db_unlocks"] == 1
         px_ext1 = _fb_2bpp_pixels(em, fb_ptr)
         assert sum(1 for y in range(4, 15) for x in range(6, 29) if px_ext1[y][x] > 0) >= 35  # Play + Hold padlock
+        # 6x10 header-scale vertical mini-battery @ x=126..131, y=4..13 (4x1 cap @ y=4, 6x9 border @ y=5..13, 1px white margin, fh(88%)=4)
+        assert all(px_ext1[4][126 + c] == 3 for c in (1, 2, 3, 4)) and px_ext1[4][126] == 0 and px_ext1[4][131] == 0
+        assert all(px_ext1[5][126 + c] == 3 and px_ext1[13][126 + c] == 3 for c in range(6))
+        assert all(px_ext1[y][126] == 3 and px_ext1[y][131] == 3 for y in range(6, 13))
+        assert all(px_ext1[y][127] == 0 and px_ext1[y][130] == 0 for y in range(6, 13))
+        assert sum(1 for y in range(7, 12) if px_ext1[y][128] == 3) == 4  # 88% -> 4/5 px bottom-up fill (rows 8..11)
+        assert sum(1 for y in range(5, 14) for x in range(85, 124) if px_ext1[y][x] > 0) >= 30  # bolt + "88%" text
+        assert sum(1 for y in range(41, 54) for x in range(109, 134) if px_ext1[y][x] > 0) >= 25  # "PM" @ y_base=51
         assert sum(1 for y in range(72, 85) for x in range(4, 134) if px_ext1[y][x] > 0) > 100
         assert sum(1 for y in range(87, 100) for x in range(15, 123) if px_ext1[y][x] > 0) > 60
         assert all(px_ext1[y][x] == 0 for y in range(70, 102) for x in (0, 1, 2, 135, 136, 137))
+
+        # Also verify Plus 12h AM ("00:15" & "09:30") vs PM ("12:15") & low battery 20% -> 1/5 px vertical fill
+        env["seed_batt"](20, 0, 0)
+        st["rtc"] = (2026, 12, 26, 0, 15, 0)
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
+        px_ext_am = _fb_2bpp_pixels(em, fb_ptr)
+        assert sum(1 for y in range(7, 12) if px_ext_am[y][128] == 3) == 1 and px_ext_am[11][128] == 3
+        st["rtc"] = (2026, 12, 26, 12, 15, 0)
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
+        px_ext_pm = _fb_2bpp_pixels(em, fb_ptr)
+        assert [row[109:132] for row in px_ext_am[41:54]] != [row[109:132] for row in px_ext_pm[41:54]]
+        st["rtc"] = (2026, 12, 26, 9, 30, 0)
+        em.write_bytes(fb_ptr, b"\x00" * (36 * 110))
+        assert env["call"](syms["screensaver_check_and_repaint"], 1, max_steps=8_000_000) == 1
+        px_ext_930 = _fb_2bpp_pixels(em, fb_ptr)
+        assert sum(1 for y in range(41, 54) for x in range(101, 126) if px_ext_930[y][x] > 0) >= 25
         details.append(
-            f"PASS: SS-ROM-4 ({target_name}) un-stubbed 138x110 2bpp Extended render (top bar, y=30 clock, "
-            "locked-DB UTF-16LE Title/Artist '...' clip & YYYY-MM-DD stopped fallback) verified."
+            f"PASS: SS-ROM-4 ({target_name}) un-stubbed 138x110 2bpp Plus render (top bar % + 6x10 vert battery, "
+            "y=30 12h AM/PM & 24h clock, locked-DB UTF-16LE Title/Artist '...' clip & YYYY-MM-DD fallback) verified."
         )
     except (AssertionError, RuntimeError) as exc:
         ok = False; details.append(f"FAIL: SS-ROM-4 ({target_name}): {exc}")
@@ -42773,7 +42925,7 @@ def verify_screensaver_rom_strict(
         if manifest is not None:
             if len(feat_set) == 1:
                 assert int(manifest["sections"]["rodata"]) < 512
-            assert int(manifest["remaining_tail_bytes"]) >= 15000
+            assert int(manifest["remaining_tail_bytes"]) >= 13000
         if target_name == "mini1g":
             assert 0x40016CA4 < 0x40018000
             m2g_osos_p = ROOT / "build" / "mini2g_141_enhanced_osos.bin"
@@ -42881,7 +43033,7 @@ def run_verification(
                 + (2700 if "screen_lock" in feat_set else 0)
                 + (1724 if "lyrics" in feat_set else 0)
                 + (2740 if "search" in feat_set else 0)
-                + (1264 if "screensaver" in feat_set else 0)
+                + ((1248 if "i18n" in feat_set else 1260) if "screensaver" in feat_set else 0)
                 + (2308 if "settings_submenus" in feat_set else 0)
                 + (15332 if "i18n" in feat_set else 0)
                 + (4 if "np_actions" in feat_set else 0)

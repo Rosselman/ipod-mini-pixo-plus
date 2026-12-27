@@ -231,11 +231,11 @@ def suite_m3_0_static_audit(
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 160300
-        assert int(manifest["sections"]["rodata"]) == 9096
-        assert int(manifest["sections"]["resource_tail"]) == 148036
+        assert int(manifest["sections"]["text"]) == 161832
+        assert int(manifest["sections"]["rodata"]) == 9132
+        assert int(manifest["sections"]["resource_tail"]) == 148020
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 15136
+        assert int(manifest["remaining_tail_bytes"]) == 13584
         assert heap_start == 0x10538950, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
@@ -532,7 +532,7 @@ def suite_m3_1_pixo_i18n_and_parity(
         for sid, exp_b in (
             (0x620F, b"Screensaver\x00"), (0x6211, b"Timer\x00"), (0x6212, b"Style\x00"),
             (0x6213, b"15s\x00"), (0x6214, b"30s\x00"), (0x6215, b"1m\x00"),
-            (0x6216, b"Classic\x00"), (0x6217, b"Extended\x00"),
+            (0x6216, b"Classic\x00"), (0x6217, b"Plus\x00"),
         ):
             so, ss_sz = main_e["Str "][sid]
             assert enhanced_osos[so : so + ss_sz] == exp_b
@@ -3404,7 +3404,7 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     )
                     assert sr_s_ok, f"search_solo SR-ROM failed: {sr_s_det}"
                 elif tag == "screensaver_solo":
-                    assert int(man_s["sections"]["resource_tail"]) == 56256
+                    assert int(man_s["sections"]["resource_tail"]) == 56252
                     assert int(man_s["sections"]["rodata"]) < 512
                     ss_s_ok, ss_s_det = verify_screensaver_rom_strict(
                         osos_s, elf_s, feats, target_name="mini1g", manifest=man_s
