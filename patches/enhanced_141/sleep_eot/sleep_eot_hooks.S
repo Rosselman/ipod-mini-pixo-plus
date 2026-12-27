@@ -46,8 +46,11 @@ sleep_eot_do_sleep_hook:
     ldr r12, =g_sleep_eot_armed
     mov r2, #0
     str r2, [r12]
-#if defined(SLEEP_EOT_WITH_UP_NEXT) || defined(SLEEP_EOT_WITH_LYRICS)
+#if defined(SLEEP_EOT_WITH_SCREENSAVER) || defined(SLEEP_EOT_WITH_UP_NEXT) || defined(SLEEP_EOT_WITH_LYRICS)
     push {r0-r3, r12, lr}
+#ifdef SLEEP_EOT_WITH_SCREENSAVER
+    bl screensaver_on_sleep
+#endif
 #ifdef SLEEP_EOT_WITH_UP_NEXT
     bl up_next_on_sleep
 #endif

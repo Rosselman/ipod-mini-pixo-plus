@@ -83,6 +83,9 @@ extern int pomo_ui_event(void *owner, void *event);
 #ifdef SL_WITH_UP_NEXT
 extern int up_next_ui_event(void *owner, void *event);
 #endif
+#ifdef SL_WITH_SCREENSAVER
+extern void screensaver_dismiss_for_lock(void);
+#endif
 
 typedef struct {
     u32 view_visible;   /* +0x00 */
@@ -309,6 +312,10 @@ void screen_lock_reset_prefs(void) {
 
 int screen_lock_is_view_open(void) {
     return (g_sl.view_visible != 0u || g_sl.pending_push != 0u) ? 1 : 0;
+}
+
+int screen_lock_is_push_pending(void) {
+    return g_sl.pending_push != 0u ? 1 : 0;
 }
 
 static int sl_next_dispatch(u32 command, void *event) {
@@ -673,6 +680,9 @@ int screen_lock_dispatch(u32 command, void *event) {
             g_sl.mode = SL_MODE_UNLOCK;
             g_sl.arm_after_save = 0u;
         } else {
+#ifdef SL_WITH_SCREENSAVER
+            screensaver_dismiss_for_lock();
+#endif
             g_sl.mode = SL_MODE_SETUP_NEW;
             g_sl.arm_after_save = 1u;
         }
@@ -684,6 +694,9 @@ int screen_lock_dispatch(u32 command, void *event) {
         return sl_next_dispatch(SL_CMD_LOCK_OPEN, event);
     }
     if (command == SL_CMD_SET_COMBO) {
+#ifdef SL_WITH_SCREENSAVER
+        screensaver_dismiss_for_lock();
+#endif
         u8 *prefs = sl_get_prefs();
         g_sl.mode = sl_read_pin(prefs, (u8 *)0) ? SL_MODE_CHANGE_VERIFY : SL_MODE_SETUP_NEW;
         g_sl.arm_after_save = 0u;

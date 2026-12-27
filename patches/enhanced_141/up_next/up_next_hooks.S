@@ -68,6 +68,9 @@ up_next_tick_hook:
 .type up_next_do_sleep_hook, %function
 up_next_do_sleep_hook:
     push    {r0, r1, r2, r3, ip, lr}
+#ifdef UP_NEXT_WITH_SCREENSAVER
+    bl      screensaver_on_sleep
+#endif
     bl      up_next_on_sleep
 #ifdef UP_NEXT_WITH_LYRICS
     bl      lyrics_on_sleep

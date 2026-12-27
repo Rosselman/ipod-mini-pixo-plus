@@ -34,6 +34,9 @@ bt_acc_power_hook:
 bt_acc_do_sleep_hook:
     push    {r0-r3, r12, lr}
     bl      bt_acc_on_sleep
+#ifdef BT_ACC_WITH_SCREENSAVER
+    bl      screensaver_on_sleep
+#endif
 #ifdef BT_ACC_WITH_UP_NEXT
     bl      up_next_on_sleep
 #endif
@@ -58,6 +61,9 @@ bt_acc_do_sleep_hook:
 bt_acc_deep_sleep_hook:
     push    {r0-r3, r12, lr}
     bl      bt_acc_on_sleep
+#ifdef BT_ACC_WITH_SCREENSAVER
+    bl      screensaver_on_sleep
+#endif
     pop     {r0-r3, r12, lr}
     push    {r4, r5, lr}
     ldr     pc, =FW_A_000CA2B8
@@ -74,6 +80,9 @@ bt_acc_wake_hook:
     bl      bt_acc_on_wake
 #ifdef BT_ACC_WITH_SCREEN_LOCK
     bl      screen_lock_on_wake
+#endif
+#ifdef BT_ACC_WITH_SCREENSAVER
+    bl      screensaver_on_wake
 #endif
 #ifdef BT_ACC_WITH_NP_ACTIONS
     bl      npc_reset

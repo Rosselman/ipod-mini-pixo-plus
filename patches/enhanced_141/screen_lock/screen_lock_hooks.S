@@ -16,7 +16,9 @@ screen_lock_prefs_load_hook:
     mov     r0, r4
     bl      screen_lock_sync_prefs
     pop     {r0-r3, r12, lr}
-#if defined(SL_NEXT_PREFS_DISPLAY_OPTS)
+#if defined(SL_NEXT_PREFS_SCREENSAVER)
+    b       screensaver_prefs_load_hook
+#elif defined(SL_NEXT_PREFS_DISPLAY_OPTS)
     b       display_opts_prefs_load_hook
 #elif defined(SL_NEXT_PREFS_BT_ACC)
     b       bt_acc_prefs_load_hook
@@ -51,7 +53,9 @@ screen_lock_prefs_reset_hook:
     push    {r0-r3, r12, lr}
     bl      screen_lock_reset_prefs
     pop     {r0-r3, r12, lr}
-#if defined(SL_NEXT_PREFS_DISPLAY_OPTS)
+#if defined(SL_NEXT_PREFS_SCREENSAVER)
+    b       screensaver_prefs_reset_hook
+#elif defined(SL_NEXT_PREFS_DISPLAY_OPTS)
     b       display_opts_prefs_reset_hook
 #elif defined(SL_NEXT_PREFS_BT_ACC)
     b       bt_acc_prefs_reset_hook
@@ -87,7 +91,9 @@ screen_lock_settings_get_hook:
     ldr     r11, =0x000027A2            /* 'Off' fallback */
     ldr     pc, =FW_A_0007099C
 .Lsl_sget_next:
-#if defined(SL_NEXT_STOPWATCH)
+#if defined(SL_NEXT_SCREENSAVER)
+    b       screensaver_settings_get_hook
+#elif defined(SL_NEXT_STOPWATCH)
     b       stopwatch_settings_get_hook
 #elif defined(SL_NEXT_DISPLAY_OPTS)
     b       display_opts_settings_get_hook
@@ -137,7 +143,9 @@ screen_lock_settings_set_hook:
     mov     r8, #1
     ldr     pc, =FW_A_000C5E40
 .Lsl_sset_next:
-#if defined(SL_NEXT_STOPWATCH)
+#if defined(SL_NEXT_SCREENSAVER)
+    b       screensaver_settings_set_hook
+#elif defined(SL_NEXT_STOPWATCH)
     b       stopwatch_settings_set_hook
 #elif defined(SL_NEXT_DISPLAY_OPTS)
     b       display_opts_settings_set_hook
@@ -176,7 +184,7 @@ screen_lock_settings_set_hook:
     .type screen_lock_input_hook, %function
 screen_lock_input_hook:
     ldr     r12, =g_active_modal_mask
-    ldrb    r12, [r12]
+    ldrh    r12, [r12]
     cmp     r12, #0
     pusheq  {r3, r4, r5, lr}
     ldreq   pc, =FW_A_000A965C
@@ -188,8 +196,19 @@ screen_lock_input_hook:
     bl      np_ctx_note_input           /* observe-only: Now Playing menu idle reset */
     ldmia   sp, {r0-r3}
     ldr     r12, =g_active_modal_mask
-    ldrb    r12, [r12]
+    ldrh    r12, [r12]
 .Lsl_skip_np_ctx:
+#endif
+#ifdef SL_WITH_SCREENSAVER
+    tst     r12, #GATE_SCREENSAVER
+    beq     .Lsl_skip_ss
+    bl      screensaver_on_event
+    cmp     r0, #0
+    bne     .Lsl_input_consumed
+    ldmia   sp, {r0-r3}
+    ldr     r12, =g_active_modal_mask
+    ldrb    r12, [r12]
+.Lsl_skip_ss:
 #endif
     tst     r12, #BIT_SCREEN_LOCK
     beq     .Lsl_input_pass
@@ -265,6 +284,9 @@ screen_lock_restore_hook:
     mov     r0, r4
     mov     r1, r5
     bl      screen_lock_on_db_loaded
+#ifdef SL_WITH_SCREENSAVER
+    bl      screensaver_on_db_loaded
+#endif
     pop     {r0-r3, r12, lr}
     ldr     r1, =0x00003A98
     ldr     pc, =FW_A_000CC2D0
@@ -278,6 +300,9 @@ screen_lock_restore_hook:
 screen_lock_wake_hook:
     push    {r0-r3, r12, lr}
     bl      screen_lock_on_wake
+#ifdef SL_WITH_SCREENSAVER
+    bl      screensaver_on_wake
+#endif
 #ifdef SL_WITH_NP_CTX_TIMEOUT
     bl      npc_reset
 #endif
@@ -294,6 +319,9 @@ screen_lock_wake_hook:
 screen_lock_unmount_hook:
     push    {r0-r3, r12, lr}
     bl      screen_lock_on_disk_mode
+#ifdef SL_WITH_SCREENSAVER
+    bl      screensaver_on_usb_mount
+#endif
 #ifdef SL_WITH_SEARCH
     bl      search_on_disk_mode
 #endif
@@ -308,7 +336,7 @@ screen_lock_unmount_hook:
 #endif
     ldr     r12, =g_active_modal_mask
     mov     r0, #0
-    strb    r0, [r12]
+    strh    r0, [r12]
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
     ldr     pc, =FW_A_000CC98C

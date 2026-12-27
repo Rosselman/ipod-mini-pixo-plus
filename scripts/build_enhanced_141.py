@@ -33,7 +33,7 @@ DEFAULT_FEATURES = (
     "album_view,gapless,menu_scroll,artists_comp,hold_menu,volume_limit,perf_fixes,"
     "np_actions,sleep_shortcut,otg_actions,letters_scroll,disc_headings,scroll_hotpaths,"
     "lcd_serialization,timer_recovery,alarm_light,alarm_pattern,pomodoro,clock_shortcuts,"
-    "media_filter,media_actions,skip_guard,about_battery,play_next,queue_actions,browse_actions,header_battery,sleep_eot,media_restart,jack_resume,np_spoken_meta,hw_tone,artist_chrono,browse_backstack,up_next,smart_scrobble,iem_audio,playlist_actions,bt_accessory,i18n,skip_shuffle,stopwatch,screen_lock,lyrics,search,settings_submenus"
+    "media_filter,media_actions,skip_guard,about_battery,play_next,queue_actions,browse_actions,header_battery,sleep_eot,media_restart,jack_resume,np_spoken_meta,hw_tone,artist_chrono,browse_backstack,up_next,smart_scrobble,iem_audio,playlist_actions,bt_accessory,i18n,skip_shuffle,stopwatch,screen_lock,lyrics,search,screensaver,settings_submenus"
 )
 
 SECTOR = 0x200
@@ -126,6 +126,7 @@ CANONICAL_RESOURCE_STAGE_ORDER = (
     "screen_lock",
     "lyrics",
     "search",
+    "screensaver",
     "settings_submenus",
     "i18n",
 )
@@ -161,6 +162,7 @@ FEATURE_DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "screen_lock": (),
     "lyrics": (),
     "search": (),
+    "screensaver": (),
     "settings_submenus": (),
 }
 
@@ -1337,8 +1339,7 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
     prop_id = 0x6169
     view_id = 0x616A
     bmp_id = 0x616C
-    no_lyr_str_id = 0x61EF
-    for k in (prop_id, view_id, bmp_id, no_lyr_str_id):
+    for k in (prop_id, view_id, bmp_id):
         for tag in composer.headers:
             if composer.has_key(tag, k):
                 raise ValueError(f"lyrics key {tag} 0x{k:04X} already allocated")
@@ -1392,7 +1393,6 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
     new_rows = rows[:insert_at] + [bytes(lyr_row)] + rows[insert_at:]
     composer.put("Menu", 0x278D, struct.pack("<I", len(new_rows)) + b"".join(new_rows))
     composer.put("Str ", prop_id, b"Lyrics\x00", require_new=True)
-    composer.put("Str ", no_lyr_str_id, b"No lyrics\x00", require_new=True)
 
     # 3. TCmd 0x2380: allocate 13 lyrics atoms & patch 1868, 1893, 1894, 1900
     tcmd_blob = composer.get("TCmd", 0x2380)
@@ -1680,7 +1680,7 @@ def mutate_lyrics_resources(composer: PixoResourceComposer) -> dict:
         "menu": "0x278D",
         "menu_rows": len(new_rows),
         "menu_index": insert_at,
-        "str_ids": [f"0x{prop_id:04X}", f"0x{no_lyr_str_id:04X}"],
+        "str_ids": [f"0x{prop_id:04X}"],
         "tcmd_atoms": list(range(lyr_base, lyr_base + 13)),
     }
     composer.change_log.append(info)
@@ -6173,11 +6173,151 @@ def mutate_screen_lock_resources(composer: PixoResourceComposer) -> dict:
     return info
 
 
+def mutate_screensaver_resources(composer: PixoResourceComposer) -> dict:
+    """Compose Phase 41B Settings -> Display -> Screensaver (0x620F..0x6217) Menu, View, Str & TCmd resources."""
+    menu_id = 0x620F
+    screen_view_id = 0x6210
+    prop_timer = 0x6211
+    prop_style = 0x6212
+
+    for k in range(0x620F, 0x6218):
+        for tag in composer.headers:
+            if composer.has_key(tag, k):
+                raise ValueError(f"screensaver key {tag} 0x{k:04X} already allocated")
+        for code in composer.locales:
+            if composer.has_locale_str(code, k):
+                raise ValueError(f"screensaver locale {code!r} Str 0x{k:04X} already allocated")
+
+    # 1. Views: Root View 0x250D registration + View 0x6210 (screen container -> 0x620F) + View 0x620F (MenuView)
+    root_rows = _append_root_view_row(composer, 0x2790, screen_view_id)
+
+    v261a = bytearray(composer.get("View", 0x261A))
+    if (
+        len(v261a) != 96
+        or word(v261a, 0) != 1
+        or word(v261a, 8) != 0x1800
+        or struct.unpack_from("<3I", v261a, 32) != (0, 0x80000002, 1)
+    ):
+        raise ValueError("Unexpected stock View 0x261A layout for screensaver")
+    struct.pack_into("<II", v261a, 16, menu_id, 0xFFFFFFFF)
+    composer.put("View", screen_view_id, bytes(v261a), require_new=True)
+
+    v278d = composer.get("View", 0x278D)
+    v278d_recs = pixo_records(v278d)
+    if (
+        len(v278d) != 84
+        or len(v278d_recs) != 1
+        or word(v278d_recs[0], 4) != 0x1780
+        or word(v278d_recs[0], 12) != 0xFF1E
+    ):
+        raise ValueError("Unexpected stock View 0x278D layout for screensaver")
+    composer.put("View", menu_id, v278d, require_new=True)
+
+    # 2. TCmd 0x2380: allocate 2 atoms (ss_open, ss_screen) with Frame-1 header title
+    tcmd_blob = composer.get("TCmd", 0x2380)
+    max_atom, head, _, _, explicit_ids, footer, orig_funcs = tcmd_parse(tcmd_blob)
+    ss_base = max(max_atom, 2287)
+    ss_open, ss_screen = ss_base, ss_base + 1
+    composer.meta["screensaver_atoms"] = (ss_open, ss_screen)
+
+    opening = (
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(menu_id))
+        + tcmd_method(0x74, tcmd_sym(ss_screen), owner=0x8A9)
+        + tcmd_call(1802)
+        + b"\x43\x05"
+    )
+    screen = (
+        tcmd_call(1751, tcmd_int(0x80), tcmd_int(menu_id))
+        + tcmd_call(1744)
+        + tcmd_method(0x88, tcmd_int(0x261D), owner=0x8AA)
+        + tcmd_call(1718, tcmd_int(screen_view_id))
+        + b"\x43\x05"
+    )
+    new_tcmd = tcmd_serialize(
+        tcmd_blob,
+        ss_screen + 1,
+        head,
+        explicit_ids + (ss_open, ss_screen),
+        footer,
+        list(orig_funcs) + [
+            (ss_open, 1, 0, 4, opening),
+            (ss_screen, 1, 0, 4, screen),
+        ],
+    )
+    validate_tcmd_profile(composer.base_osos, new_tcmd, target=composer.target)
+    composer.put("TCmd", 0x2380, new_tcmd)
+
+    # 3. Insert 'Screensaver >' chevron row in Menu 0x278D right after Backlight Timer (0x27A3 / w8=0xFFAB)
+    #    (harvested into Settings -> Display Menu 0x6174[1] when settings_submenus is active),
+    #    and emit 2-row Menu 0x620F (Timer 0x6211, Style 0x6212).
+    rows = pixo_records(composer.get("Menu", 0x278D))
+    bl_idxs = [i for i, r in enumerate(rows) if len(r) == 40 and word(r, 32) == 0xFFAB]
+    mainmenu_matches = [
+        r for r in rows if len(r) == 40 and word(r, 24) == 0x278F and word(r, 28) == 0x2780 and word(r, 32) == 0xFFAE
+    ]
+    repeat_matches = [r for r in rows if len(r) == 40 and word(r, 24) == 0x27B9]
+    if len(bl_idxs) != 1 or len(mainmenu_matches) != 1 or len(repeat_matches) != 1:
+        raise ValueError(
+            f"Unexpected Settings Menu 0x278D layout for screensaver "
+            f"(bl={bl_idxs}, mm={len(mainmenu_matches)}, repeat={len(repeat_matches)})"
+        )
+    chev = bytearray(mainmenu_matches[0])
+    for off, val in ((4, 0x22), (12, ss_open * 4 + 2), (16, 0), (20, menu_id), (32, menu_id)):
+        struct.pack_into("<I", chev, off, val)
+    insert_at = bl_idxs[0] + 1
+    new_278d = rows[:insert_at] + [bytes(chev)] + rows[insert_at:]
+    composer.put("Menu", 0x278D, struct.pack("<I", len(new_278d)) + b"".join(new_278d))
+
+    template = repeat_matches[0]
+    if (word(template, 4), word(template, 8), word(template, 12), word(template, 28)) != (
+        0x26,
+        0x1B42,
+        2007 * 4 + 2,
+        0x2780,
+    ):
+        raise ValueError("Unexpected Settings Menu 0x278D Repeat template row for screensaver")
+    sub_rows: list[bytes] = []
+    for key in (prop_timer, prop_style):
+        row = bytearray(template)
+        for off, val in ((16, 0), (20, key), (24, key), (32, key)):
+            struct.pack_into("<I", row, off, val)
+        sub_rows.append(bytes(row))
+    composer.put("Menu", menu_id, struct.pack("<I", len(sub_rows)) + b"".join(sub_rows), require_new=True)
+
+    # 4. MAIN Str entries 0x620F, 0x6211..0x6217
+    str_entries = (
+        (0x620F, b"Screensaver\x00"),
+        (0x6211, b"Timer\x00"),
+        (0x6212, b"Style\x00"),
+        (0x6213, b"15s\x00"),
+        (0x6214, b"30s\x00"),
+        (0x6215, b"1m\x00"),
+        (0x6216, b"Classic\x00"),
+        (0x6217, b"Extended\x00"),
+    )
+    for key, blob in str_entries:
+        composer.put("Str ", key, blob, require_new=True)
+
+    info = {
+        "feature": "screensaver",
+        "root_view_rows": root_rows,
+        "views": [f"0x{menu_id:04X}", f"0x{screen_view_id:04X}"],
+        "menu": f"0x{menu_id:04X}",
+        "menu_rows": len(sub_rows),
+        "menu_278d_index": insert_at,
+        "menu_278d_rows": len(new_278d),
+        "tcmd_atoms": [ss_open, ss_screen],
+        "str_ids": [f"0x{key:04X}" for key, _ in str_entries],
+    }
+    composer.change_log.append(info)
+    return info
+
+
 def mutate_settings_submenus_resources(composer: PixoResourceComposer) -> dict:
     """Reorganize Settings Menu 0x278D into Sound (0x6173), Display (0x6174), and Playback (0x6175) submenus."""
     specs = (
         (0x6173, 0x6110, 0x6113, b"Sound\x00", (0x6120, 0x6201, 0x27BE, 0x61E0, 0x6182, 0xFF9F, 0x61D4, 0x61B9, 0xFF9D)),
-        (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
+        (0x6174, 0x6111, 0x6114, b"Display\x00", (0xFFAB, 0x620F, 0x6150, 0xFF9E, 0x61B0, 0x61BE, 0x6169, 0x61F0, 0x6200, 0x61BF)),
         (0x6175, 0x6112, 0x6115, b"Playback\x00", (0xFFDE, 0x617E, 0x6178, 0x6179)),
     )
     reserved_ids = (0x6173, 0x6174, 0x6175, 0x6110, 0x6111, 0x6112, 0x6113, 0x6114, 0x6115)
@@ -6700,6 +6840,7 @@ def build_media_filter_feature(
 
 def build_hold_menu_feature(
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_stopwatch: bool = False,
     with_display_opts: bool = False,
     with_bt_accessory: bool = False,
@@ -6720,6 +6861,7 @@ def build_hold_menu_feature(
     defines: list[str] = []
     for cname, enabled in (
         ("SCREEN_LOCK", with_screen_lock),
+        ("SCREENSAVER", with_screensaver),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
@@ -6732,6 +6874,7 @@ def build_hold_menu_feature(
             break
     for cname, enabled in (
         ("SCREEN_LOCK", with_screen_lock),
+        ("SCREENSAVER", with_screensaver),
         ("STOPWATCH", with_stopwatch),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
@@ -6873,6 +7016,7 @@ def build_np_actions_feature(
     with_media_restart: bool = False,
     with_browse_backstack: bool = False,
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_bt_accessory: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 Hold-Center Now Playing actions.
@@ -6901,6 +7045,8 @@ def build_np_actions_feature(
     branch_hooks = [BranchHook(0x07C954, 0xE92D4038, "np_ctx_ui_event_hook", "b")]
     if with_screen_lock:
         defines.append("NP_CTX_WITH_SCREEN_LOCK")
+    elif with_screensaver:
+        defines.append("NP_CTX_WITH_SCREENSAVER")
     else:
         keep_syms.append("np_ctx_input_hook")
         branch_hooks.append(BranchHook(0x0A9658, 0xE92D4038, "np_ctx_input_hook", "b"))
@@ -7128,6 +7274,7 @@ def build_alarm_light_feature(
     with_media_actions: bool = False,
     with_skip_guard: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_volume_limit: bool = False,
@@ -7142,7 +7289,7 @@ def build_alarm_light_feature(
         BranchHook(0x15051C, 0x1BFD1141, "alarm_wake", "blne"),
         BranchHook(0x0B8078, 0xE5900058, "alarm_home_reset", "b"),
     ]
-    if not (with_media_actions or with_skip_guard or with_stopwatch or with_screen_lock or with_hold_menu or with_lyrics or with_search):
+    if not (with_media_actions or with_skip_guard or with_stopwatch or with_screensaver or with_screen_lock or with_hold_menu or with_lyrics or with_search):
         branch_hooks[2:2] = [
             BranchHook(0x070A30, 0xE3A00000, "alarm_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "alarm_set_hook", "b"),
@@ -7170,6 +7317,7 @@ def build_media_actions_feature(
     with_volume_limit: bool = False,
     with_skip_guard: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7197,7 +7345,7 @@ def build_media_actions_feature(
         ),
         branch_hooks=(
             ()
-            if (with_skip_guard or with_stopwatch or with_screen_lock or with_hold_menu or with_lyrics or with_search)
+            if (with_skip_guard or with_stopwatch or with_screensaver or with_screen_lock or with_hold_menu or with_lyrics or with_search)
             else (
                 BranchHook(0x070A30, 0xE3A00000, "repeat_one_get_hook", "b"),
                 BranchHook(0x0C5EA8, 0xE3A08000, "repeat_one_set_hook", "b"),
@@ -7214,6 +7362,7 @@ def build_skip_guard_feature(
     with_volume_limit: bool = False,
     with_header_battery: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7242,7 +7391,7 @@ def build_skip_guard_feature(
         ),
         branch_hooks=(
             ()
-            if (with_header_battery or with_stopwatch or with_screen_lock or with_hold_menu or with_lyrics or with_search)
+            if (with_header_battery or with_stopwatch or with_screensaver or with_screen_lock or with_hold_menu or with_lyrics or with_search)
             else (
                 BranchHook(0x070A30, 0xE3A00000, "skip_guard_get_hook", "b"),
                 BranchHook(0x0C5EA8, 0xE3A08000, "skip_guard_set_hook", "b"),
@@ -7301,6 +7450,7 @@ def build_pomodoro_feature(
     with_stopwatch: bool = False,
     with_up_next: bool = False,
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
 ) -> FeatureSpec:
@@ -7324,7 +7474,7 @@ def build_pomodoro_feature(
     rel_vtable_edits = [
         RelVtableEdit(0x0257FC, 0x0257AC, 0x0004B684, "pomo_property"),
     ]
-    if not with_stopwatch and not with_screen_lock and not with_lyrics and not with_search:
+    if not with_stopwatch and not with_screen_lock and not with_screensaver and not with_lyrics and not with_search:
         rel_vtable_edits.insert(
             0, RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "pomo_ui_event")
         )
@@ -7514,6 +7664,7 @@ def build_header_battery_feature(
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7547,7 +7698,7 @@ def build_header_battery_feature(
         and not with_bt_accessory
         and not with_display_opts
         and not with_stopwatch
-       
+        and not with_screensaver
         and not with_screen_lock
         and not with_hold_menu
         and not with_lyrics
@@ -7599,6 +7750,7 @@ def build_sleep_eot_feature(
     with_bt_accessory: bool = False,
     with_up_next: bool = False,
     with_lyrics: bool = False,
+    with_screensaver: bool = False,
 ) -> FeatureSpec:
     """Return the modular FeatureSpec for 1.4.1 End-of-Track Sleep Timer."""
     sdir = PATCHES_DIR / "sleep_eot"
@@ -7626,6 +7778,8 @@ def build_sleep_eot_feature(
     defines: list[str] = []
     if with_gapless:
         defines.append("SLEEP_EOT_WITH_GAPLESS")
+    if with_screensaver and not with_bt_accessory:
+        defines.append("SLEEP_EOT_WITH_SCREENSAVER")
     if with_up_next and not with_bt_accessory:
         defines.append("SLEEP_EOT_WITH_UP_NEXT")
     if with_lyrics and not with_bt_accessory:
@@ -7664,6 +7818,7 @@ def build_jack_resume_feature(
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7701,7 +7856,7 @@ def build_jack_resume_feature(
         and not with_bt_accessory
         and not with_display_opts
         and not with_stopwatch
-       
+        and not with_screensaver
         and not with_screen_lock
         and not with_hold_menu
         and not with_lyrics
@@ -7784,6 +7939,7 @@ def build_hw_tone_feature(
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7817,7 +7973,7 @@ def build_hw_tone_feature(
         BranchHook(0x14E8B8, 0xE92D4070, "hw_tone_output_stop_hook", "b"),
         BranchHook(0x13B504, 0xE59F1010, "hw_tone_reset_outptrs_hook", "b"),
     ]
-    if not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_screen_lock and not with_hold_menu:
+    if not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_screensaver and not with_screen_lock and not with_hold_menu:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "hw_tone_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "hw_tone_prefs_reset_hook", "b"),
@@ -7828,7 +7984,7 @@ def build_hw_tone_feature(
         and not with_bt_accessory
         and not with_display_opts
         and not with_stopwatch
-       
+        and not with_screensaver
         and not with_screen_lock
         and not with_hold_menu
         and not with_lyrics
@@ -7893,6 +8049,7 @@ def build_artist_chrono_feature(
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -7930,12 +8087,12 @@ def build_artist_chrono_feature(
         BranchHook(0x047980, 0xE92D4FFF, "artist_chrono_copy_matching_hook", "b"),
         BranchHook(0x0463F8, 0xE92D4FF8, "artist_chrono_copy_nth_hook", "b"),
     ]
-    if not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_stopwatch and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
+    if not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_stopwatch and not with_screensaver and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "artist_chrono_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "artist_chrono_settings_set_hook", "b"),
         ])
-    if not with_hw_tone and not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_screen_lock and not with_hold_menu:
+    if not with_hw_tone and not with_iem_audio and not with_bt_accessory and not with_display_opts and not with_screensaver and not with_screen_lock and not with_hold_menu:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "artist_chrono_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "artist_chrono_prefs_reset_hook", "b"),
@@ -7974,6 +8131,7 @@ def build_artist_chrono_feature(
 
 def build_browse_backstack_feature(
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_search: bool = False,
     with_lyrics: bool = False,
     with_stopwatch: bool = False,
@@ -7987,6 +8145,8 @@ def build_browse_backstack_feature(
         bb_defs.append("BB_WITH_GAPLESS")
     if with_screen_lock:
         bb_defs.append("BB_WITH_SCREEN_LOCK")
+    if with_screensaver:
+        bb_defs.append("BB_WITH_SCREENSAVER")
     if with_search:
         bb_defs.append("BB_WITH_SEARCH")
     if with_lyrics:
@@ -7995,7 +8155,7 @@ def build_browse_backstack_feature(
         bb_defs.append("BB_WITH_STOPWATCH")
     if with_np_actions:
         bb_defs.append("BB_WITH_NP_ACTIONS")
-    if with_screen_lock or with_search or with_lyrics or with_stopwatch or with_np_actions:
+    if with_screen_lock or with_screensaver or with_search or with_lyrics or with_stopwatch or with_np_actions:
         bb_defs.append("BB_WITH_MODAL_MASK")
     return FeatureSpec(
         name="browse_backstack",
@@ -8037,6 +8197,7 @@ def build_up_next_feature(
     with_bt_accessory: bool = False,
     with_sleep_eot: bool = False,
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
 ) -> FeatureSpec:
@@ -8053,6 +8214,8 @@ def build_up_next_feature(
         defines.append("UP_NEXT_WITH_BT_ACCESSORY")
     if with_sleep_eot:
         defines.append("UP_NEXT_WITH_SLEEP_EOT")
+    if with_screensaver and not with_bt_accessory and not with_sleep_eot:
+        defines.append("UP_NEXT_WITH_SCREENSAVER")
     if with_lyrics and not with_bt_accessory and not with_sleep_eot:
         defines.append("UP_NEXT_WITH_LYRICS")
 
@@ -8083,7 +8246,7 @@ def build_up_next_feature(
         branch_hooks.append(BranchHook(0x0CA444, 0xE92D4010, "up_next_do_sleep_hook", "b"))
 
     rel_vtable_edits: list[RelVtableEdit] = []
-    if not with_stopwatch and not with_pomodoro and not with_screen_lock and not with_lyrics and not with_search:
+    if not with_stopwatch and not with_pomodoro and not with_screen_lock and not with_screensaver and not with_lyrics and not with_search:
         defines.append("UP_NEXT_OWN_UI_EVENT")
         rel_vtable_edits.append(
             RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "up_next_ui_event")
@@ -8171,6 +8334,7 @@ def build_iem_audio_feature(
     with_bt_accessory: bool = False,
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -8231,12 +8395,12 @@ def build_iem_audio_feature(
     ]
     if not with_bt_accessory:
         branch_hooks.insert(0, BranchHook(0x146440, 0xE92D407C, "iem_audio_wm8711_vol_hook", "b"))
-    if not with_bt_accessory and not with_display_opts and not with_screen_lock and not with_hold_menu:
+    if not with_bt_accessory and not with_display_opts and not with_screensaver and not with_screen_lock and not with_hold_menu:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "iem_audio_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "iem_audio_prefs_reset_hook", "b"),
         ])
-    if not with_bt_accessory and not with_display_opts and not with_stopwatch and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
+    if not with_bt_accessory and not with_display_opts and not with_stopwatch and not with_screensaver and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "iem_audio_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "iem_audio_settings_set_hook", "b"),
@@ -8272,6 +8436,7 @@ def build_bt_accessory_feature(
     with_display_opts: bool = False,
     with_stopwatch: bool = False,
     with_up_next: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -8291,6 +8456,8 @@ def build_bt_accessory_feature(
         defines.append("BT_ACC_WITH_SLEEP_EOT")
     if with_up_next:
         defines.append("BT_ACC_WITH_UP_NEXT")
+    if with_screensaver:
+        defines.append("BT_ACC_WITH_SCREENSAVER")
     if with_screen_lock:
         defines.append("BT_ACC_WITH_SCREEN_LOCK")
     if with_np_actions:
@@ -8345,12 +8512,12 @@ def build_bt_accessory_feature(
         BranchHook(0x0CC330, 0xEBFF3685, "bt_acc_wake_hook", "bl"),
         BranchHook(0x146440, 0xE92D407C, "bt_acc_wm8711_vol_hook", "b"),
     ]
-    if not with_display_opts and not with_screen_lock and not with_hold_menu:
+    if not with_display_opts and not with_screensaver and not with_screen_lock and not with_hold_menu:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "bt_acc_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "bt_acc_prefs_reset_hook", "b"),
         ])
-    if not with_display_opts and not with_stopwatch and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
+    if not with_display_opts and not with_stopwatch and not with_screensaver and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "bt_acc_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "bt_acc_settings_set_hook", "b"),
@@ -8389,6 +8556,7 @@ def build_display_opts_feature(
     with_alarm_light: bool = False,
     with_volume_limit: bool = False,
     with_stopwatch: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -8439,12 +8607,12 @@ def build_display_opts_feature(
         "g_display_opts",
     ]
     branch_hooks: list[BranchHook] = []
-    if not with_screen_lock and not with_hold_menu:
+    if not with_screensaver and not with_screen_lock and not with_hold_menu:
         branch_hooks.extend([
             BranchHook(0x0AF228, 0xE8BD8070, "display_opts_prefs_load_hook", "b"),
             BranchHook(0x088CCC, 0xE8BD8038, "display_opts_prefs_reset_hook", "b"),
         ])
-    if not with_stopwatch and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
+    if not with_stopwatch and not with_screensaver and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "display_opts_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "display_opts_settings_set_hook", "b"),
@@ -8503,6 +8671,7 @@ def build_stopwatch_feature(
     with_alarm_light: bool = False,
     with_volume_limit: bool = False,
     with_up_next: bool = False,
+    with_screensaver: bool = False,
     with_screen_lock: bool = False,
     with_hold_menu: bool = False,
     with_lyrics: bool = False,
@@ -8542,13 +8711,13 @@ def build_stopwatch_feature(
     ]
     if not with_screen_lock and not with_lyrics and not with_search:
         branch_hooks.append(BranchHook(0x08C678, 0xEB002D46, "stopwatch_dispatch", "bl"))
-    if not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
+    if not with_screensaver and not with_screen_lock and not with_hold_menu and not with_lyrics and not with_search:
         branch_hooks.extend([
             BranchHook(0x070A30, 0xE3A00000, "stopwatch_settings_get_hook", "b"),
             BranchHook(0x0C5EA8, 0xE3A08000, "stopwatch_settings_set_hook", "b"),
         ])
     rel_vtable_edits: list[RelVtableEdit] = []
-    if not with_screen_lock and not with_lyrics and not with_search:
+    if not with_screensaver and not with_screen_lock and not with_lyrics and not with_search:
         rel_vtable_edits.append(
             RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "stopwatch_ui_event")
         )
@@ -8603,6 +8772,7 @@ def build_screen_lock_feature(
     with_volume_limit: bool = False,
     with_browse_backstack: bool = False,
     with_hold_menu: bool = False,
+    with_screensaver: bool = False,
     with_lyrics: bool = False,
     with_search: bool = False,
     with_np_actions: bool = False,
@@ -8624,12 +8794,15 @@ def build_screen_lock_feature(
         defines.append("SL_WITH_BT_ACCESSORY")
     if with_browse_backstack:
         defines.append("SL_WITH_BROWSE_BACKSTACK")
+    if with_screensaver:
+        defines.append("SL_WITH_SCREENSAVER")
     if with_search:
         defines.append("SL_WITH_SEARCH")
     if with_lyrics:
         defines.append("SL_WITH_LYRICS")
 
     for cname, enabled in (
+        ("SCREENSAVER", with_screensaver),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
         ("IEM_AUDIO", with_iem_audio),
@@ -8642,6 +8815,7 @@ def build_screen_lock_feature(
             break
 
     for cname, enabled in (
+        ("SCREENSAVER", with_screensaver),
         ("STOPWATCH", with_stopwatch),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
@@ -8704,7 +8878,7 @@ def build_screen_lock_feature(
     if not with_lyrics and not with_search:
         branch_hooks.append(BranchHook(0x08C678, 0xEB002D46, "screen_lock_dispatch", "bl"))
     rel_vtable_edits: list[RelVtableEdit] = []
-    if not with_lyrics and not with_search:
+    if not with_screensaver and not with_lyrics and not with_search:
         rel_vtable_edits.append(
             RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "screen_lock_ui_event")
         )
@@ -8716,7 +8890,8 @@ def build_screen_lock_feature(
                 RelVtableEdit(0x0212C4, 0x021260, 0x00037354, "screen_lock_bmpview_paint_hook")
             )
     keep_syms.append("screen_lock_window_draw_hook")
-    branch_hooks.append(BranchHook(0x0DB9E0, 0xE92D40F0, "screen_lock_window_draw_hook", "b"))
+    if not with_screensaver:
+        branch_hooks.append(BranchHook(0x0DB9E0, 0xE92D40F0, "screen_lock_window_draw_hook", "b"))
     keep_syms.append("screen_lock_restore_hook")
     branch_hooks.append(BranchHook(0x0CC2CC, 0xE59F1030, "screen_lock_restore_hook", "b"))
     if not with_bt_accessory:
@@ -8743,6 +8918,7 @@ def build_lyrics_feature(
     with_gapless: bool = False,
     with_hold_menu: bool = False,
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_stopwatch: bool = False,
     with_pomodoro: bool = False,
     with_up_next: bool = False,
@@ -8767,6 +8943,8 @@ def build_lyrics_feature(
     defines: list[str] = []
     if with_screen_lock:
         defines.append("LYRICS_WITH_SCREEN_LOCK")
+    if with_screensaver:
+        defines.append("LYRICS_WITH_SCREENSAVER")
     if with_gapless:
         defines.append("LYRICS_WITH_GAPLESS")
     if with_browse_backstack:
@@ -8788,6 +8966,7 @@ def build_lyrics_feature(
     for cname, enabled in (
         ("HOLD_MENU", with_hold_menu),
         ("SCREEN_LOCK", with_screen_lock),
+        ("SCREENSAVER", with_screensaver),
         ("STOPWATCH", with_stopwatch),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
@@ -8883,10 +9062,16 @@ def build_lyrics_feature(
             ),
         ),
         rel_vtable_edits=(
-            (
-                RelVtableEdit(0x0212C4, 0x021260, 0x00037354, "lyrics_bmpview_paint_hook"),
-                RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "lyrics_ui_event"),
-            ) if not with_search else ()
+            *(
+                (RelVtableEdit(0x0212C4, 0x021260, 0x00037354, "lyrics_bmpview_paint_hook"),)
+                if not with_search
+                else ()
+            ),
+            *(
+                (RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "lyrics_ui_event"),)
+                if (not with_search and not with_screensaver)
+                else ()
+            ),
         ),
         resource_mutator=mutate_lyrics_resources,
     )
@@ -8894,6 +9079,7 @@ def build_lyrics_feature(
 
 def build_search_feature(
     with_screen_lock: bool = False,
+    with_screensaver: bool = False,
     with_gapless: bool = False,
     with_play_next: bool = False,
     with_browse_backstack: bool = False,
@@ -8920,6 +9106,8 @@ def build_search_feature(
     defines: list[str] = []
     if with_screen_lock:
         defines.append("SEARCH_WITH_SCREEN_LOCK")
+    if with_screensaver:
+        defines.append("SEARCH_WITH_SCREENSAVER")
     if with_gapless:
         defines.append("SEARCH_WITH_GAPLESS")
     if with_play_next:
@@ -8941,6 +9129,7 @@ def build_search_feature(
         ("LYRICS", with_lyrics),
         ("HOLD_MENU", with_hold_menu),
         ("SCREEN_LOCK", with_screen_lock),
+        ("SCREENSAVER", with_screensaver),
         ("STOPWATCH", with_stopwatch),
         ("DISPLAY_OPTS", with_display_opts),
         ("BT_ACC", with_bt_accessory),
@@ -9031,6 +9220,186 @@ def build_search_feature(
     )
 
 
+def build_screensaver_feature(
+    with_hold_menu: bool = False,
+    with_screen_lock: bool = False,
+    with_search: bool = False,
+    with_lyrics: bool = False,
+    with_stopwatch: bool = False,
+    with_pomodoro: bool = False,
+    with_up_next: bool = False,
+    with_sleep_eot: bool = False,
+    with_display_opts: bool = False,
+    with_bt_accessory: bool = False,
+    with_iem_audio: bool = False,
+    with_artist_chrono: bool = False,
+    with_hw_tone: bool = False,
+    with_jack_resume: bool = False,
+    with_header_battery: bool = False,
+    with_about_battery: bool = False,
+    with_skip_guard: bool = False,
+    with_media_actions: bool = False,
+    with_alarm_light: bool = False,
+    with_volume_limit: bool = False,
+    with_browse_backstack: bool = False,
+    with_np_actions: bool = False,
+) -> FeatureSpec:
+    """Return the modular FeatureSpec for Phase 41B Settings -> Display -> Screensaver (0x620F..0x6217)."""
+    sdir = PATCHES_DIR / "screensaver"
+    cdir = PATCHES_DIR / "common"
+    defines: list[str] = []
+    if with_screen_lock:
+        defines.append("SCREENSAVER_WITH_SCREEN_LOCK")
+    elif with_np_actions:
+        defines.append("SCREENSAVER_WITH_NP_CTX_TIMEOUT")
+    if with_bt_accessory:
+        defines.append("SCREENSAVER_SLEEP_PIGGYBACK")
+    has_dosleep_owner = with_bt_accessory or with_sleep_eot or with_up_next or with_lyrics
+    if has_dosleep_owner:
+        defines.append("SCREENSAVER_DOSLEEP_PIGGYBACK")
+    has_wake_owner = with_bt_accessory or with_screen_lock
+    if has_wake_owner:
+        defines.append("SCREENSAVER_WAKE_PIGGYBACK")
+    has_unmount_owner = with_browse_backstack or with_screen_lock or with_search or with_lyrics
+    if has_unmount_owner:
+        defines.append("SCREENSAVER_UNMOUNT_PIGGYBACK")
+    else:
+        if with_stopwatch:
+            defines.append("SCREENSAVER_WITH_STOPWATCH")
+        if with_np_actions:
+            defines.append("SCREENSAVER_WITH_NP_ACTIONS")
+
+    for cname, enabled in (
+        ("DISPLAY_OPTS", with_display_opts),
+        ("BT_ACC", with_bt_accessory),
+        ("IEM_AUDIO", with_iem_audio),
+        ("HW_TONE", with_hw_tone),
+        ("ARTIST_CHRONO", with_artist_chrono),
+        ("VOLUME_LIMIT", with_volume_limit),
+    ):
+        if enabled:
+            defines.append(f"SCREENSAVER_NEXT_PREFS_{cname}")
+            break
+
+    for cname, enabled in (
+        ("STOPWATCH", with_stopwatch),
+        ("DISPLAY_OPTS", with_display_opts),
+        ("BT_ACC", with_bt_accessory),
+        ("IEM_AUDIO", with_iem_audio),
+        ("ARTIST_CHRONO", with_artist_chrono),
+        ("HW_TONE", with_hw_tone),
+        ("JACK_RESUME", with_jack_resume),
+        ("HEADER_BATTERY", with_header_battery),
+        ("SKIP_GUARD", with_skip_guard),
+        ("MEDIA_ACTIONS", with_media_actions),
+        ("ALARM_LIGHT", with_alarm_light),
+        ("VOLUME_LIMIT", with_volume_limit),
+    ):
+        if enabled:
+            defines.append(f"SCREENSAVER_NEXT_{cname}")
+            break
+
+    for cname, enabled in (
+        ("LYRICS", with_lyrics),
+        ("SCREEN_LOCK", with_screen_lock),
+        ("STOPWATCH", with_stopwatch),
+        ("POMODORO", with_pomodoro),
+        ("UP_NEXT", with_up_next),
+    ):
+        if enabled:
+            defines.append(f"SCREENSAVER_NEXT_UI_{cname}")
+            break
+
+    has_batt_owner = with_header_battery or with_about_battery
+    c_sources = (sdir / "screensaver.c",) if has_batt_owner else (cdir / "battery_pct.c", sdir / "screensaver.c")
+    keep_syms = [
+        "screensaver_prefs_load_hook",
+        "screensaver_prefs_reset_hook",
+        "screensaver_settings_get_hook",
+        "screensaver_settings_set_hook",
+        "screensaver_window_draw_hook",
+        "screensaver_sync_prefs",
+        "screensaver_reset_prefs",
+        "screensaver_get",
+        "screensaver_set",
+        "screensaver_set_external_inhibit",
+        "screensaver_is_inhibited",
+        "screensaver_maybe_arm_boot_timer",
+        "screensaver_activate",
+        "screensaver_dismiss",
+        "screensaver_dismiss_for_lock",
+        "screensaver_check_and_repaint",
+        "screensaver_on_window_draw",
+        "screensaver_on_event",
+        "screensaver_ui_event",
+        "screensaver_on_sleep",
+        "screensaver_on_wake",
+        "screensaver_on_usb_mount",
+        "screensaver_on_db_loaded",
+        "g_screensaver_active",
+        "g_ss",
+        "batt_pct_format_buf",
+    ]
+    if not has_batt_owner:
+        keep_syms.extend([
+            "g_batt_state",
+            "batt_adc_q4_to_pct",
+            "batt_pct_get_state",
+            "batt_pct_poll_sample",
+            "batt_pct_get_current",
+        ])
+
+    branch_hooks: list[BranchHook] = [
+        BranchHook(0x0DB9E0, 0xE92D40F0, "screensaver_window_draw_hook", "b"),
+    ]
+    if not with_hold_menu and not with_screen_lock:
+        branch_hooks.extend([
+            BranchHook(0x0AF228, 0xE8BD8070, "screensaver_prefs_load_hook", "b"),
+            BranchHook(0x088CCC, 0xE8BD8038, "screensaver_prefs_reset_hook", "b"),
+        ])
+    if not with_search and not with_lyrics and not with_hold_menu and not with_screen_lock:
+        branch_hooks.extend([
+            BranchHook(0x070A30, 0xE3A00000, "screensaver_settings_get_hook", "b"),
+            BranchHook(0x0C5EA8, 0xE3A08000, "screensaver_settings_set_hook", "b"),
+        ])
+    if not with_screen_lock:
+        keep_syms.extend(["screensaver_input_hook", "screensaver_restore_hook"])
+        branch_hooks.extend([
+            BranchHook(0x0A9658, 0xE92D4038, "screensaver_input_hook", "b"),
+            BranchHook(0x0CC2CC, 0xE59F1030, "screensaver_restore_hook", "b"),
+        ])
+    if not with_bt_accessory:
+        keep_syms.append("screensaver_deep_sleep_hook")
+        branch_hooks.append(BranchHook(0x0CA2B4, 0xE92D4030, "screensaver_deep_sleep_hook", "b"))
+    if not has_dosleep_owner:
+        keep_syms.append("screensaver_do_sleep_hook")
+        branch_hooks.append(BranchHook(0x0CA444, 0xE92D4010, "screensaver_do_sleep_hook", "b"))
+    if not has_wake_owner:
+        keep_syms.append("screensaver_wake_hook")
+        branch_hooks.append(BranchHook(0x0CC330, 0xEBFF3685, "screensaver_wake_hook", "bl"))
+    if not has_unmount_owner:
+        keep_syms.append("screensaver_unmount_hook")
+        branch_hooks.append(BranchHook(0x0CC988, 0xE92D40F8, "screensaver_unmount_hook", "b"))
+
+    rel_vtable_edits = (
+        (RelVtableEdit(0x0257D0, 0x0257AC, 0x000571A8, "screensaver_ui_event"),)
+        if not with_search
+        else ()
+    )
+
+    return FeatureSpec(
+        name="screensaver",
+        c_sources=c_sources,
+        asm_sources=(sdir / "screensaver_hooks.S",),
+        include_dirs=(sdir, cdir),
+        defines=tuple(defines),
+        keep_symbols=tuple(keep_syms),
+        branch_hooks=tuple(branch_hooks),
+        rel_vtable_edits=rel_vtable_edits,
+        resource_mutator=mutate_screensaver_resources,
+    )
+
+
 FEATURE_REGISTRY = {
     "album_view": build_album_view_feature,
     "gapless": build_gapless_feature,
@@ -9077,6 +9446,7 @@ FEATURE_REGISTRY = {
     "screen_lock": build_screen_lock_feature,
     "lyrics": build_lyrics_feature,
     "search": build_search_feature,
+    "screensaver": build_screensaver_feature,
     "settings_submenus": build_settings_submenus_feature,
 }
 
@@ -9179,7 +9549,7 @@ def compile_and_link_features(
         return b"", 0, {}, {"text": 0, "rodata": 0, "text_rodata": 0, "bss": 0, "elf_bytes": 0}
 
     feat_names = {f.name for f in features}
-    modal_mask_features = {"np_actions", "stopwatch", "screen_lock", "lyrics", "search"}
+    modal_mask_features = {"np_actions", "stopwatch", "screen_lock", "lyrics", "search", "screensaver"}
     if feat_names & modal_mask_features:
         mm_obj = tmp_dir / "common_modal_mask.o"
         run_cmd([
@@ -9192,7 +9562,7 @@ def compile_and_link_features(
             str(mm_obj),
         ])
         objects.append(mm_obj)
-        keep_syms.append("g_active_modal_mask")
+        keep_syms.extend(["g_modal_gate_bytes", "g_active_modal_mask", "g_ss_idle_armed"])
 
     rendered_ld = tmp_dir / "linker.ld"
     run_cmd([
@@ -9262,7 +9632,7 @@ def compile_and_link_features(
         + (4 if "alarm_pattern" in feat_names else 0)
         + (720 if "pomodoro" in feat_names else 0)
         + (4 if "play_next" in feat_names else 0)
-        + (8 if ("about_battery" in feat_names or "header_battery" in feat_names) else 0)
+        + (8 if ("about_battery" in feat_names or "header_battery" in feat_names or "screensaver" in feat_names) else 0)
         + (4 if "sleep_eot" in feat_names else 0)
         + (4 if "jack_resume" in feat_names else 0)
         + (16 if "np_spoken_meta" in feat_names else 0)
@@ -9278,6 +9648,7 @@ def compile_and_link_features(
         + (4 if "hold_menu" in feat_names else 0)
         + (7316 if "lyrics" in feat_names else 0)
         + (976 if "search" in feat_names else 0)
+        + (100 if "screensaver" in feat_names else 0)
     )
     if bss_size != expected_bss:
         raise ValueError(f"Unexpected .bss size {bss_size}B (expected {expected_bss}B)")
@@ -10173,7 +10544,7 @@ def main() -> int:
         if name == "volume_limit":
             upstream_prefs = any(
                 f in feature_set
-                for f in ("hold_menu", "screen_lock", "bt_accessory", "iem_audio", "hw_tone", "artist_chrono")
+                for f in ("hold_menu", "screen_lock", "screensaver", "bt_accessory", "iem_audio", "hw_tone", "artist_chrono")
             ) or has_display_opts
             upstream_settings = any(
                 f in feature_set
@@ -10182,6 +10553,7 @@ def main() -> int:
                     "lyrics",
                     "hold_menu",
                     "screen_lock",
+                    "screensaver",
                     "stopwatch",
                     "bt_accessory",
                     "iem_audio",
@@ -10207,6 +10579,7 @@ def main() -> int:
                 with_media_restart=("media_restart" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_bt_accessory=("bt_accessory" in feature_set),
             )
         if name == "otg_actions":
@@ -10216,6 +10589,7 @@ def main() -> int:
         if name == "hold_menu":
             return build_hold_menu_feature(
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
                 with_display_opts=has_display_opts,
                 with_bt_accessory=("bt_accessory" in feature_set),
@@ -10245,6 +10619,7 @@ def main() -> int:
                     or "bt_accessory" in feature_set
                 ),
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_volume_limit=("volume_limit" in feature_set),
@@ -10267,6 +10642,7 @@ def main() -> int:
                     or "bt_accessory" in feature_set
                 ),
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10287,6 +10663,7 @@ def main() -> int:
                     or "bt_accessory" in feature_set
                 ),
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10310,6 +10687,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10328,6 +10706,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10347,6 +10726,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10368,6 +10748,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10386,6 +10767,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10394,6 +10776,7 @@ def main() -> int:
         if name == "browse_backstack":
             return build_browse_backstack_feature(
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_search=("search" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
@@ -10415,6 +10798,7 @@ def main() -> int:
                 with_display_opts=has_display_opts,
                 with_stopwatch=("stopwatch" in feature_set),
                 with_up_next=("up_next" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10439,6 +10823,7 @@ def main() -> int:
                 with_stopwatch=("stopwatch" in feature_set),
                 with_up_next=("up_next" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
             )
@@ -10458,6 +10843,7 @@ def main() -> int:
                 with_alarm_light=("alarm_light" in feature_set),
                 with_volume_limit=("volume_limit" in feature_set),
                 with_up_next=("up_next" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
@@ -10482,6 +10868,7 @@ def main() -> int:
                 with_volume_limit=("volume_limit" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
                 with_np_actions=("np_actions" in feature_set),
@@ -10491,6 +10878,7 @@ def main() -> int:
                 with_gapless=("gapless" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
                 with_pomodoro=("pomodoro" in feature_set),
                 with_up_next=("up_next" in feature_set),
@@ -10513,6 +10901,7 @@ def main() -> int:
         if name == "search":
             return build_search_feature(
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_gapless=("gapless" in feature_set),
                 with_play_next=("play_next" in feature_set),
                 with_browse_backstack=("browse_backstack" in feature_set),
@@ -10532,6 +10921,31 @@ def main() -> int:
                 with_media_actions=("media_actions" in feature_set),
                 with_alarm_light=("alarm_light" in feature_set),
                 with_volume_limit=("volume_limit" in feature_set),
+                with_np_actions=("np_actions" in feature_set),
+            )
+        if name == "screensaver":
+            return build_screensaver_feature(
+                with_hold_menu=("hold_menu" in feature_set),
+                with_screen_lock=("screen_lock" in feature_set),
+                with_search=("search" in feature_set),
+                with_lyrics=("lyrics" in feature_set),
+                with_stopwatch=("stopwatch" in feature_set),
+                with_pomodoro=("pomodoro" in feature_set),
+                with_up_next=("up_next" in feature_set),
+                with_sleep_eot=("sleep_eot" in feature_set),
+                with_display_opts=has_display_opts,
+                with_bt_accessory=("bt_accessory" in feature_set),
+                with_iem_audio=("iem_audio" in feature_set),
+                with_artist_chrono=("artist_chrono" in feature_set),
+                with_hw_tone=("hw_tone" in feature_set),
+                with_jack_resume=("jack_resume" in feature_set),
+                with_header_battery=("header_battery" in feature_set),
+                with_about_battery=("about_battery" in feature_set),
+                with_skip_guard=("skip_guard" in feature_set),
+                with_media_actions=("media_actions" in feature_set),
+                with_alarm_light=("alarm_light" in feature_set),
+                with_volume_limit=("volume_limit" in feature_set),
+                with_browse_backstack=("browse_backstack" in feature_set),
                 with_np_actions=("np_actions" in feature_set),
             )
         if name == "play_next":
@@ -10559,6 +10973,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_sleep_eot=("sleep_eot" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
                 with_search=("search" in feature_set),
             )
@@ -10572,6 +10987,7 @@ def main() -> int:
                 with_bt_accessory=("bt_accessory" in feature_set),
                 with_up_next=("up_next" in feature_set),
                 with_lyrics=("lyrics" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
             )
         return FEATURE_REGISTRY[name]()
 
@@ -10592,6 +11008,7 @@ def main() -> int:
                 with_alarm_light=("alarm_light" in feature_set),
                 with_volume_limit=("volume_limit" in feature_set),
                 with_stopwatch=("stopwatch" in feature_set),
+                with_screensaver=("screensaver" in feature_set),
                 with_screen_lock=("screen_lock" in feature_set),
                 with_hold_menu=("hold_menu" in feature_set),
                 with_lyrics=("lyrics" in feature_set),

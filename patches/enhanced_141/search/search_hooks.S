@@ -50,6 +50,8 @@ search_settings_get_hook:
     b       hold_menu_settings_get_hook
 #elif defined(SEARCH_NEXT_SETTINGS_SCREEN_LOCK)
     b       screen_lock_settings_get_hook
+#elif defined(SEARCH_NEXT_SETTINGS_SCREENSAVER)
+    b       screensaver_settings_get_hook
 #elif defined(SEARCH_NEXT_SETTINGS_STOPWATCH)
     b       stopwatch_settings_get_hook
 #elif defined(SEARCH_NEXT_SETTINGS_DISPLAY_OPTS)
@@ -106,6 +108,8 @@ search_settings_set_hook:
     b       hold_menu_settings_set_hook
 #elif defined(SEARCH_NEXT_SETTINGS_SCREEN_LOCK)
     b       screen_lock_settings_set_hook
+#elif defined(SEARCH_NEXT_SETTINGS_SCREENSAVER)
+    b       screensaver_settings_set_hook
 #elif defined(SEARCH_NEXT_SETTINGS_STOPWATCH)
     b       stopwatch_settings_set_hook
 #elif defined(SEARCH_NEXT_SETTINGS_DISPLAY_OPTS)
@@ -182,6 +186,9 @@ search_home_mask_hook:
 search_unmount_hook:
     push    {r0-r3, r12, lr}
     bl      search_on_disk_mode
+#ifdef SEARCH_WITH_SCREENSAVER
+    bl      screensaver_on_usb_mount
+#endif
 #ifdef SEARCH_WITH_LYRICS
     bl      lyrics_on_disk_mode
 #endif
@@ -193,7 +200,7 @@ search_unmount_hook:
 #endif
     ldr     r12, =g_active_modal_mask
     mov     r0, #0
-    strb    r0, [r12]
+    strh    r0, [r12]
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
     ldr     pc, =FW_A_000CC98C
@@ -224,7 +231,7 @@ search_dispatch:
     .type search_ui_event, %function
 search_ui_event:
     ldr     r12, =g_active_modal_mask
-    ldrb    r12, [r12]
+    ldrh    r12, [r12]
 #ifdef SEARCH_WITH_POMODORO
     ldr     r2, =pomo_ui_visible
     ldr     r2, [r2]

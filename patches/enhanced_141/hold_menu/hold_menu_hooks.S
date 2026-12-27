@@ -17,6 +17,8 @@ hold_menu_prefs_load_hook:
     pop     {r0-r3, r12, lr}
 #if defined(HM_NEXT_PREFS_SCREEN_LOCK)
     b       screen_lock_prefs_load_hook
+#elif defined(HM_NEXT_PREFS_SCREENSAVER)
+    b       screensaver_prefs_load_hook
 #elif defined(HM_NEXT_PREFS_DISPLAY_OPTS)
     b       display_opts_prefs_load_hook
 #elif defined(HM_NEXT_PREFS_BT_ACC)
@@ -50,6 +52,8 @@ hold_menu_prefs_reset_hook:
     pop     {r0-r3, r12, lr}
 #if defined(HM_NEXT_PREFS_SCREEN_LOCK)
     b       screen_lock_prefs_reset_hook
+#elif defined(HM_NEXT_PREFS_SCREENSAVER)
+    b       screensaver_prefs_reset_hook
 #elif defined(HM_NEXT_PREFS_DISPLAY_OPTS)
     b       display_opts_prefs_reset_hook
 #elif defined(HM_NEXT_PREFS_BT_ACC)
@@ -92,6 +96,8 @@ hold_menu_settings_get_hook:
 .Lhm_sget_next:
 #if defined(HM_NEXT_SCREEN_LOCK)
     b       screen_lock_settings_get_hook
+#elif defined(HM_NEXT_SCREENSAVER)
+    b       screensaver_settings_get_hook
 #elif defined(HM_NEXT_STOPWATCH)
     b       stopwatch_settings_get_hook
 #elif defined(HM_NEXT_DISPLAY_OPTS)
@@ -142,6 +148,8 @@ hold_menu_settings_set_hook:
 .Lhm_sset_next:
 #if defined(HM_NEXT_SCREEN_LOCK)
     b       screen_lock_settings_set_hook
+#elif defined(HM_NEXT_SCREENSAVER)
+    b       screensaver_settings_set_hook
 #elif defined(HM_NEXT_STOPWATCH)
     b       stopwatch_settings_set_hook
 #elif defined(HM_NEXT_DISPLAY_OPTS)

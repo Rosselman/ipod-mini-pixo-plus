@@ -45,6 +45,7 @@ from verify_build_141 import (  # noqa: E402
     verify_phase38fb_audio_skip_usb_rom_strict,
     verify_phase40b_eu_eq_rom_strict,
     verify_portuguese_locale_rom_strict,
+    verify_screensaver_rom_strict,
     verify_v131_gapless_stale_and_np_ctx_timeout,
     verify_screen_lock_rom_strict,
     verify_search_rom_strict,
@@ -224,18 +225,18 @@ def suite_m3_0_static_audit(
     stock_1g = (ROOT / "baselines" / "mini1g" / "stock_mini1g_osos.bin").read_bytes()
     stock_2g = (ROOT / "extracted" / "stock_osos.bin").read_bytes()
 
-    expected_bss = 34116 if full_40 else None
+    expected_bss = 34216 if full_40 else None
     syms, heap_start, heap_size = _audit_mini1g_elf_and_osos(
         elf_path, enhanced_osos, manifest, expected_bss, "Suite M3-0"
     )
 
     if full_40:
-        assert int(manifest["sections"]["text"]) == 149780
-        assert int(manifest["sections"]["rodata"]) == 8900
-        assert int(manifest["sections"]["resource_tail"]) == 146928
+        assert int(manifest["sections"]["text"]) == 160300
+        assert int(manifest["sections"]["rodata"]) == 9096
+        assert int(manifest["sections"]["resource_tail"]) == 148036
         assert int(manifest["new_osos_len"]) == len(enhanced_osos) <= tgt.text_limit
-        assert int(manifest["remaining_tail_bytes"]) == 26960
-        assert heap_start == 0x105388F0, f"Unexpected heap_floor 0x{heap_start:08X}"
+        assert int(manifest["remaining_tail_bytes"]) == 15136
+        assert heap_start == 0x10538950, f"Unexpected heap_floor 0x{heap_start:08X}"
         assert heap_size > 26 * 1024 * 1024
     assert enhanced_osos[-4:] == b141.END_MARKER and len(enhanced_osos) % 4 == 0
 
@@ -439,7 +440,7 @@ def suite_m3_1_pixo_i18n_and_parity(
     loc_s = _pixo_locale_directory_1g(stock_1g)
 
     if full_40:
-        exp_counts = {"BMap": 98, "LDTm": 1, "Menu": 42, "Str ": 619, "TCmd": 1, "Type": 116, "View": 375}
+        exp_counts = {"BMap": 98, "LDTm": 1, "Menu": 43, "Str ": 626, "TCmd": 1, "Type": 116, "View": 377}
         got_counts = {k: len(v) for k, v in main_e.items()}
         assert got_counts == exp_counts, f"MAIN counts {got_counts} != {exp_counts}"
         m278d_off, m278d_sz = main_e["Menu"][0x278D]
@@ -451,8 +452,8 @@ def suite_m3_1_pixo_i18n_and_parity(
         m6173_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6173][0] : main_e["Menu"][0x6173][0] + main_e["Menu"][0x6173][1]])
         m6174_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6174][0] : main_e["Menu"][0x6174][0] + main_e["Menu"][0x6174][1]])
         m6175_r = b141.pixo_records(enhanced_osos[main_e["Menu"][0x6175][0] : main_e["Menu"][0x6175][0] + main_e["Menu"][0x6175][1]])
-        assert len(m6173_r) == 8 and len(m6174_r) == 9 and len(m6175_r) == 2
-        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 28
+        assert len(m6173_r) == 8 and len(m6174_r) == 10 and len(m6175_r) == 2
+        assert (len(m278d_rows) - 3) + len(m6173_r) + len(m6174_r) + len(m6175_r) == 29
         assert not any(_word(r, 24) == 0x610B for r in m278d_rows), "Hold Menu 0x610B must not reside in Menu 0x278D"
         m278f_o0, m278f_s0 = main_e["Menu"][0x278F]
         m278f_r0 = b141.pixo_records(enhanced_osos[m278f_o0 : m278f_o0 + m278f_s0])
@@ -499,6 +500,7 @@ def suite_m3_1_pixo_i18n_and_parity(
 
     if "lyrics" in feat_set:
         assert 0x616A in main_e["View"]
+        assert 0x61EF not in main_e["Str "]
         v616a_o, v616a_s = main_e["View"][0x616A]
         v616a_recs = b141.pixo_records(enhanced_osos[v616a_o : v616a_o + v616a_s])
         assert len(v616a_recs) == 1 and _word(v616a_recs[0], 4) == 0x1280 and _word(v616a_recs[0], 12) == 0x616C and _word(v616a_recs[0], 16) == 0x2500
@@ -513,6 +515,32 @@ def suite_m3_1_pixo_i18n_and_parity(
         m278d_r2 = b141.pixo_records(enhanced_osos[m278d_o2 : m278d_o2 + m278d_s2])
         lyr_m_idxs = [i for i, r in enumerate(m278d_r2) if _word(r, 24) == 0x6169]
         assert len(lyr_m_idxs) == 1 and _word(m278d_r2[lyr_m_idxs[0]], 32) == 0x6169
+
+    if "screensaver" in feat_set:
+        assert 0x620F in main_e["View"] and 0x6210 in main_e["View"] and 0x620F in main_e["Menu"]
+        v620f_o, v620f_s = main_e["View"][0x620F]
+        v620f_recs = b141.pixo_records(enhanced_osos[v620f_o : v620f_o + v620f_s])
+        assert len(v620f_recs) == 1 and _word(v620f_recs[0], 4) == 0x1780 and _word(v620f_recs[0], 12) == 0xFF1E
+        v6210_o, v6210_s = main_e["View"][0x6210]
+        v6210_recs = b141.pixo_records(enhanced_osos[v6210_o : v6210_o + v6210_s])
+        assert v6210_s == 96 and len(v6210_recs) == 1 and _word(v6210_recs[0], 4) == 0x1800 and _word(v6210_recs[0], 12) == 0x620F
+        v250d_oss, v250d_sss = main_e["View"][0x250D]
+        assert any(_word(r, 12) == 0x6210 for r in b141.pixo_records(enhanced_osos[v250d_oss : v250d_oss + v250d_sss]))
+        m620f_o, m620f_s = main_e["Menu"][0x620F]
+        m620f_r = b141.pixo_records(enhanced_osos[m620f_o : m620f_o + m620f_s])
+        assert m620f_s == 84 and [_word(r, 24) for r in m620f_r] == [0x6211, 0x6212]
+        for sid, exp_b in (
+            (0x620F, b"Screensaver\x00"), (0x6211, b"Timer\x00"), (0x6212, b"Style\x00"),
+            (0x6213, b"15s\x00"), (0x6214, b"30s\x00"), (0x6215, b"1m\x00"),
+            (0x6216, b"Classic\x00"), (0x6217, b"Extended\x00"),
+        ):
+            so, ss_sz = main_e["Str "][sid]
+            assert enhanced_osos[so : so + ss_sz] == exp_b
+        ss_mid = 0x6174 if "settings_submenus" in feat_set else 0x278D
+        ss_mo, ss_ms = main_e["Menu"][ss_mid]
+        ss_mr = b141.pixo_records(enhanced_osos[ss_mo : ss_mo + ss_ms])
+        exp_ss_idx = 1 if ss_mid == 0x6174 else 5
+        assert _word(ss_mr[exp_ss_idx - 1], 32) == 0xFFAB and _word(ss_mr[exp_ss_idx], 32) == 0x620F
 
     if "search" in feat_set:
         assert 0x6123 in main_e["View"]
@@ -605,6 +633,7 @@ def suite_m3_1_pixo_i18n_and_parity(
             0x6144, 0x6145, 0x614B, *range(0x6151, 0x6159), 0x6166, 0x6167,
             0x6172, *range(0x6173, 0x6177), 0x6186, 0x6196, 0x6197, 0x61A3, 0x61A4, 0x61A5, 0x61A9, 0x61AA,
             0x61C0, 0x61D0, 0x61E5, 0x61F5, 0x61F6, 0x61F7, 0x61FD, 0x6202,
+            0x620F, 0x6211, 0x6212, 0x6216, 0x6217,
         }
         toggle_keys = {0x6116, 0x6117, 0x6118, 0x6147, 0x6148, 0x6149, 0x614A, 0x6150, 0x6168, 0x6169, 0x6183, 0x6184, 0x61B0, 0x61BA, 0x61BB, 0x6201}
         manifest_locales = manifest.get("applied", {}).get("resources", {}).get("locales", {})
@@ -666,8 +695,9 @@ def suite_m3_1_pixo_i18n_and_parity(
                 + (3 if "hold_menu" in feat_set else 0)
                 + (12 if "stopwatch" in feat_set else 0)
                 + (9 if "screen_lock" in feat_set else 0)
-                + (2 if "lyrics" in feat_set else 0)
+                + (1 if "lyrics" in feat_set else 0)
                 + (6 if "search" in feat_set else 0)
+                + (5 if "screensaver" in feat_set else 0)
                 + (3 if "settings_submenus" in feat_set else 0)
                 + (1 if "volume_limit" in feat_set else 0)
                 + (3 if "hw_tone" in feat_set else 0)
@@ -676,7 +706,7 @@ def suite_m3_1_pixo_i18n_and_parity(
                 assert len(eloc["entries"]) == exp_loc_cnt, f"Locale {code} count {len(eloc['entries'])} != {exp_loc_cnt}"
 
             # Reserved neutral MAIN-only keys must not leak into locales
-            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB), 0x61EE):
+            for nid in (*range(0x614C, 0x614F), *range(0x617A, 0x617E), *range(0x61E7, 0x61EB), 0x61EE, 0x61EF, *range(0x6213, 0x6216)):
                 assert nid not in eloc["entries"]
 
             for sid in sorted(extra_keys):
@@ -711,6 +741,14 @@ def suite_m3_1_pixo_i18n_and_parity(
                 if sid == 0x610B:
                     hm_max = max(f10.measure(expected_tr[vid])[0] for vid in (0x610C, 0x610D))
                     assert w10 + 6 + hm_max <= 114, f"{code} Hold Menu 0x610B ({text!r}) > 114"
+                if sid == 0x620F:
+                    assert w10 <= 98 and f12.measure(text)[0] <= 98, f"{code} Screensaver header 0x620F ({text!r}) > 98"
+                if sid == 0x6211:
+                    ss_tm_max = max(f10.measure(_loc_str(vid))[0] for vid in (0x27A2, 0x6213, 0x6214, 0x6215))
+                    assert w10 + 6 + ss_tm_max <= 114, f"{code} Screensaver Timer 0x6211 ({text!r}) > 114"
+                if sid == 0x6212:
+                    ss_st_max = max(f10.measure(expected_tr[vid])[0] for vid in (0x6216, 0x6217))
+                    assert w10 + 6 + ss_st_max <= 114, f"{code} Screensaver Style 0x6212 ({text!r}) > 114"
                 if sid == 0x61FE:
                     w7l, miss7l = f7b.measure(f"16384 {text} \u00b7 999h 59m")
                     assert not miss7l and w7l <= 126, f"{code} 0x61FE Pixo7B w={w7l}>126 miss={miss7l}"
@@ -748,7 +786,7 @@ def suite_m3_1_pixo_i18n_and_parity(
                 assert enhanced_osos[o1 : o1 + s1] == enh_2g[o2 : o2 + s2], (
                     f"MAIN {grp} 0x{key:04X} payload mismatch vs Mini 2G"
                 )
-        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (8+9+2=19 rows) + Menu 0x61E0 (6 rows) + Menu 0x6202 (9 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
+        parity_msg = "100% byte-exact Menu 0x278D (12 rows) + 0x6173..0x6175 (8+10+2=20 rows) + Menu 0x61E0 (6 rows) + Menu 0x6202 (9 rows) + Menu 0x620F (2 rows) & Menu 0x278F[0]=0x610B (27 rows), BMap, Str, View & TCmd parity vs Mini 2G"
 
     return True, [
         f"PASS [Suite M3-1]: ALBUM_VIEW_SPANS ({len(span_diffs)} diff bytes), MAIN ({len(main_e['Str '])} Str, "
@@ -1391,6 +1429,24 @@ def suite_m3_2_scriptvm(
         assert ("method", (0x8B9, 0xEE, (-83886078,))) in vm.calls, f"un_leave calls={vm.calls}"
         executed_flows.append("up_next")
 
+    if "screensaver" in feat_set:
+        res_dir_ss = manifest["applied"]["resources"]
+        ss_entry = next(x for x in res_dir_ss["mutations"] if x["feature"] == "screensaver")
+        ss_atoms = [int(a) for a in ss_entry["tcmd_atoms"]]
+        assert len(ss_atoms) == 2, f"Expected 2 screensaver TCmd atoms, got {len(ss_atoms)}"
+        ss_op_a, ss_sc_a = ss_atoms[0], ss_atoms[1]
+        vm = _new_vm()
+        vm.call(ss_op_a, 0)
+        assert ("atom", (1751, (0x80, 0x620F))) in vm.calls
+        assert ("method", (0x8A9, 0x74, (ss_sc_a,))) in vm.calls
+        assert ("atom", (1802, ())) in vm.calls
+        vm.calls.clear()
+        vm.call(ss_sc_a, 0)
+        assert ("atom", (1751, (0x80, 0x620F))) in vm.calls
+        assert ("method", (0x8AA, 0x88, (0x261D,))) in vm.calls
+        assert ("atom", (1718, (0x6210,))) in vm.calls
+        executed_flows.append("screensaver")
+
     if "settings_submenus" in feat_set:
         res_dir_sm = manifest["applied"]["resources"]
         sm_entry = next(x for x in res_dir_sm["mutations"] if x["feature"] == "settings_submenus")
@@ -1441,6 +1497,7 @@ def suite_m3_3_settings_prefs_chain(
     em.stubs[_a1g(0x001054D8)] = lambda m: None  # hal_set_dock_3v3_mode
     ss_owner = em.alloc(0x40)
     em.stubs[_a1g(0x00069604)] = lambda m: setattr_reg0(m, 1000)  # get_ticks_ms
+    em.stubs[_a1g(0x0008385C)] = lambda m: setattr_reg0(m, 1_000_000)  # raw_usec_timer
     em.stubs[_a1g(0x000623FC)] = lambda m: setattr_reg0(m, ss_owner)  # renderer
     em.stubs[_a1g(0x00087184)] = lambda m: m.write32(m.regs[1] + 32, m.regs[0])
     em.stubs[_a1g(0x000C6DB4)] = lambda m: None
@@ -1554,7 +1611,7 @@ def suite_m3_3_settings_prefs_chain(
     em.write8(prefs + 0xB22, 0xB5)
     em.write8(prefs + 0xB23, 0x42)
     em.write8(prefs + 0xB29, 0x19)
-    em.write8(prefs + 0xB43, 0x03)
+    em.write8(prefs + 0xB43, 0x07)
     em.write8(prefs + 0xB39, 0x03)
     em.write8(prefs + 0xB3A, 0x11)
     em.write8(prefs + 0xB3B, 0x22)
@@ -1634,6 +1691,13 @@ def suite_m3_3_settings_prefs_chain(
     assert _sget(0x616B)[0] == 1 and em.read8(prefs + 0xB22) == 0x00
     assert _sset(0x6169, 0x283F) == 1 and _sget(0x6169) == (1, 0x27A2) and em.read8(prefs + 0xB22) == 0x40
     assert _sset(0x6169, 0x27A1) == 1 and _sget(0x6169) == (1, 0x27A1) and em.read8(prefs + 0xB22) == 0x00
+
+    # (0c) screensaver (0x6211 -> prefs[0xB22] bits 4..5, 0x6212 -> prefs[0xB43] bit 2 = 0x04)
+    assert _sget(0x6211) == (1, 0x27A2) and _sget(0x6212) == (1, 0x6216)
+    assert _sset(0x6211, 0x283F) == 1 and _sget(0x6211) == (1, 0x6213) and (em.read8(prefs + 0xB22) & 0x30) == 0x10
+    assert _sset(0x6211, 0x27A2) == 1 and _sget(0x6211) == (1, 0x27A2) and (em.read8(prefs + 0xB22) & 0x30) == 0x00
+    assert _sset(0x6212, 0x283F) == 1 and _sget(0x6212) == (1, 0x6217) and em.read8(prefs + 0xB43) == 0x06
+    assert _sset(0x6212, 0x283F) == 1 and _sget(0x6212) == (1, 0x6216) and em.read8(prefs + 0xB43) == 0x02
 
     # Walk all chained modules head-to-tail:
     # (1) display_opts (0x61BE / 0x61BF -> 0xB22)
@@ -3283,6 +3347,8 @@ def suite_m3_6_containers_slices_and_ipepatch(
                 ("lyrics_screen_lock", ["lyrics", "screen_lock"]),
                 ("search_solo", ["search"]),
                 ("search_screen_lock", ["search", "screen_lock"]),
+                ("screensaver_solo", ["screensaver"]),
+                ("screensaver_screen_lock", ["screensaver", "screen_lock"]),
                 ("settings_submenus_solo", ["settings_submenus"]),
             )
             for tag, feats in slices:
@@ -3307,7 +3373,9 @@ def suite_m3_6_containers_slices_and_ipepatch(
                     7320 if tag == "lyrics_solo" else
                     7408 if tag == "lyrics_screen_lock" else
                     980 if tag == "search_solo" else
-                    1068 if tag == "search_screen_lock" else None
+                    1068 if tag == "search_screen_lock" else
+                    112 if tag == "screensaver_solo" else
+                    200 if tag == "screensaver_screen_lock" else None
                 )
                 _audit_mini1g_elf_and_osos(
                     elf_s,
@@ -3335,6 +3403,13 @@ def suite_m3_6_containers_slices_and_ipepatch(
                         osos_s, elf_s, feats, target_name="mini1g", manifest=man_s
                     )
                     assert sr_s_ok, f"search_solo SR-ROM failed: {sr_s_det}"
+                elif tag == "screensaver_solo":
+                    assert int(man_s["sections"]["resource_tail"]) == 56256
+                    assert int(man_s["sections"]["rodata"]) < 512
+                    ss_s_ok, ss_s_det = verify_screensaver_rom_strict(
+                        osos_s, elf_s, feats, target_name="mini1g", manifest=man_s
+                    )
+                    assert ss_s_ok, f"screensaver_solo SS-ROM failed: {ss_s_det}"
                 slice_count += 1
 
         # 3. /tmp .ipepatch Zero-ROM-Leak Dry-Run
@@ -3576,6 +3651,15 @@ def run_verification(
         details.extend(det)
     else:
         details.append("SKIP [EU-ROM/HT-EQ/MA-2]: Partial feature slice omits Phase 40B modules.")
+
+    if "screensaver" in feat_set:
+        ok, det = verify_screensaver_rom_strict(
+            enhanced_osos, elf_path, list(manifest["features"]), target_name="mini1g", manifest=manifest
+        )
+        all_ok = all_ok and ok
+        details.extend(det)
+    else:
+        details.append("SKIP [SS-HOLD/SS-ROM]: Partial feature slice omits screensaver.")
 
     ok, det = suite_m3_6_containers_slices_and_ipepatch(
         enhanced_osos, manifest, run_modular_slices=full_40

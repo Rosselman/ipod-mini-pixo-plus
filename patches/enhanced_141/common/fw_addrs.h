@@ -466,6 +466,7 @@
 #define FW_A_103902C2            0x103902C2  /* SDRAM_CACHED */
 #define FW_A_1039030C            0x1039030C  /* SDRAM_CACHED */
 #define FW_A_10390514            0x10390514  /* SDRAM_CACHED: ADDR_RAW_VOL */
+#define FW_A_1039D9CC            0x1039D9FC  /* SDRAM_CACHED: +0 hold_wake_latch, +1 input_init_ready (READ-ONLY) */
 #define FW_A_1039E3DC            0x1039E40C  /* SDRAM_CACHED: VFS::handle_table */
 #define FW_A_103C9948            0x103C9978  /* SDRAM_CACHED: FW_TPLY_TIMER_BASE */
 #define FW_A_103C9EB8            0x103C9EE8  /* SDRAM_CACHED */
@@ -477,6 +478,7 @@
 #define FW_A_10419544            0x10419574  /* SDRAM_CACHED: PIEZO */
 #define FW_A_10419554            0x10419584  /* SDRAM_CACHED */
 #define FW_A_104195E4            0x10419614  /* SDRAM_CACHED: ADDR_ACC_MGR_PTR */
+#define FW_A_10419754            0x10419784  /* SDRAM_CACHED: FW_HOLD_OBJ_SLOT (READ-ONLY) */
 #define FW_A_10419760            0x10419790  /* SDRAM_CACHED: FW_HP_OBJ_SLOT */
 #define FW_A_10419764            0x10419794  /* SDRAM_CACHED: ADDR_HP_DETECT, FW_HP_CACHED_VAL */
 #define FW_A_10419796            0x104197C6  /* SDRAM_CACHED */
@@ -960,6 +962,7 @@
 #define FW_A_103902C2            0x103902C2  /* SDRAM_CACHED */
 #define FW_A_1039030C            0x1039030C  /* SDRAM_CACHED */
 #define FW_A_10390514            0x10390514  /* SDRAM_CACHED: ADDR_RAW_VOL */
+#define FW_A_1039D9CC            0x1039D9CC  /* SDRAM_CACHED: +0 hold_wake_latch, +1 input_init_ready (READ-ONLY) */
 #define FW_A_1039E3DC            0x1039E3DC  /* SDRAM_CACHED: VFS::handle_table */
 #define FW_A_103C9948            0x103C9948  /* SDRAM_CACHED: FW_TPLY_TIMER_BASE */
 #define FW_A_103C9EB8            0x103C9EB8  /* SDRAM_CACHED */
@@ -971,6 +974,7 @@
 #define FW_A_10419544            0x10419544  /* SDRAM_CACHED: PIEZO */
 #define FW_A_10419554            0x10419554  /* SDRAM_CACHED */
 #define FW_A_104195E4            0x104195E4  /* SDRAM_CACHED: ADDR_ACC_MGR_PTR */
+#define FW_A_10419754            0x10419754  /* SDRAM_CACHED: FW_HOLD_OBJ_SLOT (READ-ONLY) */
 #define FW_A_10419760            0x10419760  /* SDRAM_CACHED: FW_HP_OBJ_SLOT */
 #define FW_A_10419764            0x10419764  /* SDRAM_CACHED: ADDR_HP_DETECT, FW_HP_CACHED_VAL */
 #define FW_A_10419796            0x10419796  /* SDRAM_CACHED */

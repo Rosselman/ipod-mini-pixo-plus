@@ -29,7 +29,7 @@ np_ctx_ui_event_hook:
     .ltorg
     .size np_ctx_ui_event_hook, .-np_ctx_ui_event_hook
 
-#if !defined(NP_CTX_WITH_SCREEN_LOCK)
+#if !defined(NP_CTX_WITH_SCREEN_LOCK) && !defined(NP_CTX_WITH_SCREENSAVER)
 /* Standalone hook: BacklightFilter::on_event (0x0A9658 2G / 0x0A9324 1G, orig: push {r3, r4, r5, lr}).
  * Live: r0 = filter, r1 = app, r2 = event. Fast-path clobbers r12 + CPSR only when BIT_NP_CTX == 0.
  * With screen_lock, screen_lock_input_hook owns this site and calls np_ctx_note_input.

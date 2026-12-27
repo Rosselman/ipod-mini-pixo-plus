@@ -54,6 +54,8 @@ lyrics_settings_get_hook:
     b       hold_menu_settings_get_hook
 #elif defined(LYRICS_NEXT_SETTINGS_SCREEN_LOCK)
     b       screen_lock_settings_get_hook
+#elif defined(LYRICS_NEXT_SETTINGS_SCREENSAVER)
+    b       screensaver_settings_get_hook
 #elif defined(LYRICS_NEXT_SETTINGS_STOPWATCH)
     b       stopwatch_settings_get_hook
 #elif defined(LYRICS_NEXT_SETTINGS_DISPLAY_OPTS)
@@ -106,6 +108,8 @@ lyrics_settings_set_hook:
     b       hold_menu_settings_set_hook
 #elif defined(LYRICS_NEXT_SETTINGS_SCREEN_LOCK)
     b       screen_lock_settings_set_hook
+#elif defined(LYRICS_NEXT_SETTINGS_SCREENSAVER)
+    b       screensaver_settings_set_hook
 #elif defined(LYRICS_NEXT_SETTINGS_STOPWATCH)
     b       stopwatch_settings_set_hook
 #elif defined(LYRICS_NEXT_SETTINGS_DISPLAY_OPTS)
@@ -184,6 +188,9 @@ lyrics_progress_tick_hook:
 lyrics_unmount_hook:
     push    {r0-r3, r12, lr}
     bl      lyrics_on_disk_mode
+#ifdef LYRICS_WITH_SCREENSAVER
+    bl      screensaver_on_usb_mount
+#endif
 #ifdef LYRICS_WITH_STOPWATCH
     bl      stopwatch_on_disk_mode
 #endif
@@ -192,7 +199,7 @@ lyrics_unmount_hook:
 #endif
     ldr     r12, =g_active_modal_mask
     mov     r0, #0
-    strb    r0, [r12]
+    strh    r0, [r12]
     pop     {r0-r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}
     ldr     pc, =FW_A_000CC98C
@@ -206,6 +213,9 @@ lyrics_unmount_hook:
     .type lyrics_do_sleep_hook, %function
 lyrics_do_sleep_hook:
     push    {r0-r3, r12, lr}
+#ifdef LYRICS_WITH_SCREENSAVER
+    bl      screensaver_on_sleep
+#endif
     bl      lyrics_on_sleep
     pop     {r0-r3, r12, lr}
     push    {r4, lr}

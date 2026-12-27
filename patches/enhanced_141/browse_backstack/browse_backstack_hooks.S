@@ -35,6 +35,9 @@ bb_query_clear_all_trampoline:
 #ifdef BB_WITH_SCREEN_LOCK
     bl      screen_lock_on_disk_mode
 #endif
+#ifdef BB_WITH_SCREENSAVER
+    bl      screensaver_on_usb_mount
+#endif
 #ifdef BB_WITH_SEARCH
     bl      search_on_disk_mode
 #endif
@@ -50,7 +53,7 @@ bb_query_clear_all_trampoline:
 #ifdef BB_WITH_MODAL_MASK
     ldr     r12, =g_active_modal_mask
     mov     r0, #0
-    strb    r0, [r12]
+    strh    r0, [r12]
 #endif
     pop     {r0, r1, r2, r3, r12, lr}
     push    {r3, r4, r5, r6, r7, lr}

@@ -102,6 +102,9 @@ extern int stopwatch_dispatch(u32 command, void *event);
 extern int pomo_dispatch(u32 command, void *event);
 #endif
 
+#ifdef SEARCH_WITH_SCREENSAVER
+extern int screensaver_ui_event(void *owner, void *event);
+#endif
 #ifdef SEARCH_NEXT_UI_LYRICS
 extern int lyrics_ui_event(void *owner, void *event);
 #endif
@@ -1433,6 +1436,10 @@ int search_ui_event_slow(void *owner, void *event) {
             search_invalidate_owner(owner ? owner : search_renderer());
         return 1;
     }
+#ifdef SEARCH_WITH_SCREENSAVER
+    if (screensaver_ui_event(owner, event))
+        return 1;
+#endif
 #ifdef SEARCH_NEXT_UI_LYRICS
     return lyrics_ui_event(owner, event);
 #elif defined(SEARCH_NEXT_UI_SCREEN_LOCK)

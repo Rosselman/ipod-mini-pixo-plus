@@ -1776,6 +1776,14 @@ static void lyr_sync_after_load(u8 *audio) {
     }
 }
 
+static void lyrics_request_exit_np(void) {
+    lyr_stop_timer();
+    g_lyr.visible = 0u;
+    g_lyr.preview_active = 0u;
+    modal_mask_clear(BIT_LYRICS);
+    CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
+}
+
 void lyrics_on_progress_tick(u8 *ui) {
     if (g_lyr.visible == 0u)
         return;
@@ -1791,16 +1799,26 @@ void lyrics_on_progress_tick(u8 *ui) {
     if (!audible) {
         g_lyr.track_ptr = 0u;
         lyr_clear_payload();
-        CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
+        lyrics_request_exit_np();
         return;
     }
     if (lyr_transition_unsettled(audio))
         return;
-    if ((u32)audible == g_lyr.track_ptr)
+    if ((u32)audible == g_lyr.track_ptr) {
+        if (g_lyr.mode == LYR_NONE)
+            lyrics_request_exit_np();
         return;
+    }
 
-    g_lyr.io_retries = 0u;
+    if (g_lyr.track_ptr != 0u)
+        g_lyr.io_retries = 0u;
     (void)lyrics_ensure_loaded(ui, audible, 1);
+    if (g_lyr.track_ptr == 0u)
+        return;
+    if (g_lyr.mode == LYR_NONE) {
+        lyrics_request_exit_np();
+        return;
+    }
     lyr_sync_after_load(audio);
     lyr_invalidate(lyr_renderer());
 }
@@ -2051,10 +2069,7 @@ int lyrics_ui_event(void *owner, void *event) {
         if (!audible) {
             g_lyr.track_ptr = 0u;
             lyr_clear_payload();
-            lyr_stop_timer();
-            g_lyr.visible = 0u;
-            modal_mask_clear(BIT_LYRICS);
-            CALL(FW_A_0008C664, int (*)(u32, void *))(LYR_CMD_EXIT_NP, (void *)0);
+            lyrics_request_exit_np();
             return 1;
         }
 
@@ -2063,9 +2078,22 @@ int lyrics_ui_event(void *owner, void *event) {
                 lyr_arm_timer_ms(owner, 200u);
                 return 1;
             }
+            if (g_lyr.track_ptr != 0u)
+                g_lyr.io_retries = 0u;
             (void)lyrics_ensure_loaded(ui, audible, 1);
+            if (g_lyr.track_ptr == 0u) {
+                lyr_arm_timer_ms(owner, 200u);
+                return 1;
+            }
+            if (g_lyr.mode == LYR_NONE) {
+                lyrics_request_exit_np();
+                return 1;
+            }
             lyr_sync_after_load(audio);
             changed = 1;
+        } else if (!lyr_transition_unsettled(audio) && g_lyr.mode == LYR_NONE) {
+            lyrics_request_exit_np();
+            return 1;
         }
 
         if (g_lyr.mode == LYR_SYNCED) {
@@ -2425,13 +2453,6 @@ void lyrics_paint(void *view) {
             u32 thumb_h = lyrics_udiv(84u * 6u, (u32)g_lyr.vline_count);
             lyr_draw_scrollbar(ctx, (u32)g_lyr.top_vline, max_top, thumb_h, grey, black);
         }
-    } else {
-        const char *no_lyr = CALL(FW_A_0006F6A0, const char *(*)(u32, u32))(0x53747220u, 0x61EFu);
-        if (!no_lyr || !no_lyr[0])
-            no_lyr = "No lyrics";
-        CALL(FW_A_000C3DAC, void (*)(void *, const void *, void *, void *))(view, style_espy10, ctx, &align);
-        CALL(FW_A_000C3DA4, void (*)(void *, const void *))(ctx, &dgrey);
-        lyr_draw_centered_slice(ctx, no_lyr, lyr_cstr_len(no_lyr), 49, 130, (u32)align);
     }
 
     CALL(FW_A_000F98A4, void (*)(void *, u32))(ctx, 0u);
